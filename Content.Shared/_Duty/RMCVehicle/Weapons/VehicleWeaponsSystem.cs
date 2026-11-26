@@ -201,7 +201,10 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
             return;
         }
 
-        var remaining = args.Used.Comp.NextFire - _timing.CurTime;
+        // _Duty-start: у танка перезарядка идёт от автомата заряжания, а не от Gun.NextFire
+        GetGunCooldown(args.Used.Owner, args.Used.Comp, out var remainingSeconds, out _);
+        var remaining = TimeSpan.FromSeconds(remainingSeconds);
+        // _Duty-end
         if (remaining <= TimeSpan.Zero)
             return;
 

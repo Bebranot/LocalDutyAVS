@@ -517,7 +517,8 @@ public sealed partial class VehicleSystem : EntitySystem
         if (ent.Comp.EntryPoints.Count == 0)
             return true;
 
-        var bypassEntry = HasComp<GhostComponent>(user) || IsFrameDestroyed(ent.Owner);
+        // _Duty: EnterFromAnySide
+        var bypassEntry = ent.Comp.EnterFromAnySide || HasComp<GhostComponent>(user) || IsFrameDestroyed(ent.Owner);
 
         var vehicleXform = Transform(ent.Owner);
         var userXform = Transform(user);
@@ -528,7 +529,8 @@ public sealed partial class VehicleSystem : EntitySystem
         var vehiclePos = _transform.GetWorldPosition(vehicleXform);
         var userPos = _transform.GetWorldPosition(userXform);
         var delta = userPos - vehiclePos;
-        var localDelta = (-vehicleXform.LocalRotation).RotateVec(delta);
+        // _Duty: delta мировая, поэтому и поворот мировой — с LocalRotation точка входа съезжала на повёрнутых гридах
+        var localDelta = (-_transform.GetWorldRotation(vehicleXform)).RotateVec(delta);
 
         if (bypassEntry)
         {
@@ -597,13 +599,9 @@ public sealed partial class VehicleSystem : EntitySystem
             return true;
         }
 
-        if (!IsFrameDestroyed(vehicleUid))
-        {
-            _popup.PopupEntity(Loc.GetString("rmc-vehicle-exit-blocked"), user, user, PopupType.SmallCaution);
-            return false;
-        }
-
-        if (TryGetDestroyedExitCoordinates(vehicleUid, user, out var fallbackMapCoords))
+        // _Duty: если корма упёрлась в стену, вылезаем на любой свободный тайл рядом, а не сидим взаперти
+        if ((enter.EnterFromAnySide || IsFrameDestroyed(vehicleUid)) &&
+            TryGetDestroyedExitCoordinates(vehicleUid, user, out var fallbackMapCoords))
         {
             HandlePulling(user, fallbackMapCoords);
             UntrackOccupant(user, vehicleUid);

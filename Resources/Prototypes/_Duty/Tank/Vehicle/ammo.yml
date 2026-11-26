@@ -72,7 +72,21 @@
 
 # --- Пули ---
 
-# Бронебойный подкалиберный: огромный пробой, взрыва нет
+# Общее для всех 125 мм:
+# - fixture «projectile» длинный и симметричный: при projectileSpeed 60 и физике 60 Гц снаряд проходит
+#   ровно клетку за подшаг, а CCD в движке нет — короткий хитбокс ванильной пули (0.4) проскакивал бы человека;
+# - reflective: None — 125 мм не отражает ни щит, ни отражающий жилет;
+# - lifetime 1.6 с ≈ 95 клеток: ShootAtFixedPoint у нас не останавливает снаряд в точке клика
+#   (система FlyEndTime не портирована), без этого снаряд летел бы 10 с ≈ 600 клеток через пол-карты;
+# - попадание в свой корпус уже отсекает GridVehicleMoveSystem (DutyIsOwnProjectile), экипаж — на карте интерьера.
+
+# Бронебойный подкалиберный («лом»): кинетика, взрыва нет.
+# Прошивает людей насквозь и летит дальше (до 4 тел), на стене/технике/структуре останавливается.
+# Механизм — готовый AimPenetrationComponent (прошивание лёжа): серверный ProjectileSystem.TryPenetrate
+# при penetrationThreshold = 0 пропускает снаряд, пока Hits < MaxTargets, а AimPenetrationSystem
+# считает только MobState-цели и на любой немоб сразу выставляет Hits = MaxTargets.
+# Раньше тут был penetrationThreshold + требование Structural: у людей нет ни Structural, ни Destructible,
+# поэтому «лом» всегда застревал в первом же человеке.
 - type: entity
   parent: BaseBullet
   id: DutyBullet125APFSDS
@@ -83,18 +97,42 @@
     damage:
       types:
         Piercing: 220
-        Structural: 520
-    penetrationThreshold: 700
-    penetrationDamageTypeRequirement:
-    - Structural
+        Structural: 600
     soundHit:
       path: /Audio/_Duty/T90M/Impacts/pierce_ap_1.ogg
+  - type: AimPenetration
+    maxTargets: 4
+    # Каждому следующему телу — 85% (не накопительно): 220 → 187, всё ещё смертельно
+    falloffMultiplier: 0.85
   - type: DutyBallistics
     armorPenetration: 0.95
     arteryBonus: 0.05
     fractureChance: 0.1
+  - type: Reflective
+    reflective: None
+  - type: TimedDespawn
+    lifetime: 1.6
+  - type: Fixtures
+    fixtures:
+      projectile:
+        shape: !type:PhysShapeAabb
+          bounds: "-0.1,-0.6,0.1,0.6"
+        hard: false
+        mask:
+        - Impassable
+        - BulletImpassable
+      fly-by:
+        shape: !type:PhysShapeCircle
+          radius: 1.5
+        layer:
+        - Impassable
+        - MidImpassable
+        - HighImpassable
+        - LowImpassable
+        hard: false
 
-# Осколочно-фугасный: умеренный прямой урон, малый взрыв
+# Осколочно-фугасный: рвётся при любом контакте (люди тоже — TriggerOnCollide на hard-фикстуре),
+# осколочный взрыв радиусом ~3 клетки против пехоты; прямой урон и Structural скромные — против брони слаб.
 - type: entity
   parent: BaseBulletTrigger
   id: DutyBullet125HEFrag
@@ -108,10 +146,33 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 60
-        Structural: 80
+        Piercing: 40
+        Blunt: 30
+        Structural: 60
     soundHit:
       path: /Audio/_Duty/T90M/Impacts/he_burst_small.ogg
+  - type: Reflective
+    reflective: None
+  - type: TimedDespawn
+    lifetime: 1.6
+  - type: Fixtures
+    fixtures:
+      projectile:
+        shape: !type:PhysShapeAabb
+          bounds: "-0.15,-0.5,0.15,0.5"
+        hard: false
+        mask:
+        - Impassable
+        - BulletImpassable
+      fly-by:
+        shape: !type:PhysShapeCircle
+          radius: 1.5
+        layer:
+        - Impassable
+        - MidImpassable
+        - HighImpassable
+        - LowImpassable
+        hard: false
   - type: ExplodeOnTrigger
   - type: Explosive
     explosionType: DutyTank125HE
@@ -125,7 +186,9 @@
     color: orange
     energy: 0.5
 
-# Кумулятивный: большой урон по одной цели и маленький взрыв
+# Кумулятивный: рвётся при контакте, урон сосредоточен в цели (упор в Heat — рама танка его не любит, ×1.5),
+# плюс маленький взрыв. Пробития нет: раньше penetrationThreshold пропускал снаряд сквозь разрушенную
+# стену, а TriggerOnCollide (maxTriggers 1) уже отработал — дальше летела «болванка» без взрыва.
 - type: entity
   parent: BaseBulletTrigger
   id: DutyBullet125HEAT
@@ -139,22 +202,42 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 160
-        Heat: 60
+        Piercing: 80
+        Heat: 90
         Structural: 380
-    penetrationThreshold: 450
-    penetrationDamageTypeRequirement:
-    - Structural
     soundHit:
       path: /Audio/_Duty/T90M/Impacts/pierce_heat.ogg
   - type: DutyBallistics
     armorPenetration: 0.8
+  - type: Reflective
+    reflective: None
+  - type: TimedDespawn
+    lifetime: 1.6
+  - type: Fixtures
+    fixtures:
+      projectile:
+        shape: !type:PhysShapeAabb
+          bounds: "-0.15,-0.5,0.15,0.5"
+        hard: false
+        mask:
+        - Impassable
+        - BulletImpassable
+      fly-by:
+        shape: !type:PhysShapeCircle
+          radius: 1.5
+        layer:
+        - Impassable
+        - MidImpassable
+        - HighImpassable
+        - LowImpassable
+        hard: false
   - type: ExplodeOnTrigger
   - type: Explosive
     explosionType: DutyTank125HEAT
-    maxIntensity: 8
+    # Малый радиус: центр ~90 урона по живому, соседняя клетка ~45
+    maxIntensity: 6
     intensitySlope: 3
-    totalIntensity: 60
+    totalIntensity: 30
     maxTileBreak: 0
     canCreateVacuum: false
   - type: PointLight

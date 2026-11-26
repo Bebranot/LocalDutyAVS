@@ -80,3 +80,5 @@ rmc-vehicle-weapons-ui-stabilization-off = Stabilization: Off
 rmc-vehicle-weapons-ui-stabilization-on = Stabilization: On
 
 duty-tank-warp-point = Tank
+
+tiles-duty-tank-interior = tank interior floor

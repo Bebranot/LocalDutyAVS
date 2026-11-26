@@ -54,6 +54,13 @@ public sealed partial class VehicleEnterComponent : Component
     [DataField]
     public List<VehicleEntryPoint> EntryPoints = new();
 
+    /// <summary>
+    /// _Duty: залезать можно с любой стороны корпуса, точки входа задают только место внутри и место выхода.
+    /// Люк на спрайте не нарисован, и игрок не может догадаться, где именно надо встать.
+    /// </summary>
+    [DataField]
+    public bool EnterFromAnySide;
+
     [DataField]
     public float EnterDoAfter = 0f;
 

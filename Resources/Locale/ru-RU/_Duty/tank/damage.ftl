@@ -1,0 +1,39 @@
+duty-tank-damage-module-engine = двигатель
+duty-tank-damage-module-transmission = трансмиссия
+duty-tank-damage-module-fuel = топливная система
+duty-tank-damage-module-battery = аккумуляторы
+duty-tank-damage-module-turretdrive = привод башни
+duty-tank-damage-module-autoloader = автомат заряжания
+duty-tank-damage-module-optics = прицельные приборы
+duty-tank-damage-module-lefttrack = левая гусеница
+duty-tank-damage-module-righttrack = правая гусеница
+
+duty-tank-damage-module-failed = { CAPITALIZE($module) } выведен из строя!
+duty-tank-damage-track-dropped-left = Сброшена левая гусеница!
+duty-tank-damage-track-dropped-right = Сброшена правая гусеница!
+duty-tank-damage-fire-started = Пожар в МТО!
+duty-tank-damage-fire-out = Пожар потушен.
+
+duty-tank-damage-ppo-no-fire = Пожара нет.
+duty-tank-damage-ppo-empty = Баллоны ППО пусты!
+duty-tank-damage-ppo-fired = Сработала ППО, огонь погашен. Баллонов осталось: { $left }.
+
+duty-tank-damage-verb-repair-category = Ремонт
+duty-tank-damage-verb-repair = { CAPITALIZE($module) } ({ $percent }%)
+duty-tank-damage-repair-burning = Танк горит, ремонт невозможен.
+duty-tank-damage-repaired = { CAPITALIZE($module) }: отремонтировано.
+duty-tank-damage-track-restored = Гусеница натянута обратно.
+duty-tank-damage-verb-extinguish = Потушить МТО
+duty-tank-damage-verb-insert-cylinder = Вставить баллон
+duty-tank-damage-cylinder-inserted = Баллон ППО установлен ({ $count }/{ $max }).
+duty-tank-damage-verb-charge = Зарядить АКБ
+duty-tank-damage-cell-empty = Ячейка пуста.
+duty-tank-damage-charged = Аккумуляторы заряжены до { $percent }%.
+
+duty-tank-damage-examine-fire = [color=red]Из моторного отделения идёт огонь и дым![/color]
+duty-tank-damage-examine-track-left = [color=orange]Левая гусеница сброшена.[/color]
+duty-tank-damage-examine-track-right = [color=orange]Правая гусеница сброшена.[/color]
+duty-tank-damage-examine-broken = [color=orange]Выведено из строя: { $module }.[/color]
+
+ent-DutyTankFireEffect = огонь
+    .desc = Пламя над моторным отделением.

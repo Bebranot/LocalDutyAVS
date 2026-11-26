@@ -1,0 +1,13 @@
+<!--
+SPDX-FileCopyrightText: 2026 LocalDuty
+SPDX-License-Identifier: MIT
+-->
+
+<ui:FancyWindow xmlns="https://spacestation14.io"
+                xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls"
+                Title="{Loc 'duty-tank-ui-title'}"
+                SetSize="640 450"
+                MinSize="640 430">
+    <!-- Содержимое собирается в коде: приборы и лампы рисуются своими контролами. -->
+    <BoxContainer Name="Root" Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True"/>
+</ui:FancyWindow>

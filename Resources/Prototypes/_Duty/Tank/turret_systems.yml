@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Автомат заряжания и дымовые гранаты 902В «Туча» Т-90М.
+
+- type: soundCollection
+  id: DutyT90AutoloaderEjector
+  files:
+  - /Audio/_Duty/T90M/Turret/autoloader_ejector_down.ogg
+  - /Audio/_Duty/T90M/Turret/autoloader_ejector_up.ogg
+  - /Audio/_Duty/T90M/Turret/autoloader_ejector_servo.ogg
+
+- type: soundCollection
+  id: DutyT90AutoloaderCarousel
+  files:
+  - /Audio/_Duty/T90M/Turret/autoloader_carousel.ogg
+  - /Audio/_Duty/T90M/Turret/autoloader_carousel_2.ogg
+
+- type: soundCollection
+  id: DutyT90SmokeLauncherFire
+  files:
+  - /Audio/_Duty/T90M/Weapons/smoke_launcher_fire_1.ogg
+  - /Audio/_Duty/T90M/Weapons/smoke_launcher_fire_2.ogg
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankSmoke
+  name: Smoke Screen
+  description: Fires a salvo of four 902V smoke grenades in a fan ahead of the turret.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    useDelay: 2
+    priority: 10
+  - type: Sprite
+    sprite: Objects/Weapons/Grenades/smoke.rsi
+    layers:
+    - state: icon
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyTankSmokeActionEvent

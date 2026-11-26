@@ -25,12 +25,69 @@
     node: hull
   # Танк проламывает обычные стены/шлюзы/окна (с предохранителем от космоса)
   - type: DutyTankSmasher
+  # Давит толпу: один проезд насмерть для безбронного. На форсаже моб под корпусом ~0.9 с, это минимум 3 шага давки
+  - type: DutyTankCrusher
+    damage:
+      types:
+        Blunt: 70
   - type: Vehicle
     transferDamage: false
     requiresHands: false
   # VehicleLock не ставим: танк самодельный, ездит кто угодно
+  # Корпус поворачивается плавно, поэтому рисуется видом сверху с одним направлением
   - type: Sprite
-    sprite: _Duty/Tank/t90m.rsi
+    sprite: _Duty/Tank/t90m_topdown.rsi
+  - type: Fixtures
+    fixtures:
+      world:
+        shape:
+          !type:PhysShapeAabb
+          bounds: -1.1,-1.7,1.1,1.7
+        density: 1500
+        mask:
+        - Impassable
+        - HighImpassable
+        - LowImpassable
+        - LargeMobLayer
+        layer:
+        - LargeMobLayer
+      mob:
+        shape:
+          !type:PhysShapeAabb
+          bounds: -1.1,-1.7,1.1,1.7
+        density: 1500
+        mask:
+        - MidImpassable
+        - LargeMobLayer
+        layer:
+        - LargeMobLayer
+  # Ход, двигатель и узлы — см. Content.Shared/_Duty/Tank
+  - type: DutyTankDrive
+  - type: DutyTankEngine
+  - type: DutyTankModules
+  - type: DutyTankDamage
+  - type: DutyTankSmokeLauncher
+  - type: DutyTankAudio
+  # Моторы и гусеницы звучат через DutyTankAudio, петля RMC не нужна
+  - type: VehicleSound
+    runningSound: null
+  # Форсаж — момент, а не скорость: ×1.25 к тяге и перегрев
+  - type: VehicleOvercharge
+    speedMultiplier: 1.25
+    duration: 8
+    cooldown: 20
+    overchargeSound: /Audio/_Duty/T90M/Engine/engine_load_2.ogg
+  # 1 ед. = 2 л: баки 1200 л
+  - type: Solution
+    id: fuel
+    solution:
+      maxVol: 600
+      canReact: false
+  - type: RefillableSolution
+    solution: fuel
+    refillTime: 1
+  - type: ExaminableSolution
+    solution: fuel
   - type: ItemSlots
     slots:
       armor:
@@ -83,6 +140,7 @@
     enterDoAfter: 1.0
     exitDoAfter: 1.0
     maxPassengers: 3
+    enterFromAnySide: true
     entryPoints:
     - offset: 0,2
       radius: 1
@@ -165,15 +223,15 @@
     stabilizedRotation: true
     rotationSpeed: 45
     showOverlay: true
-    overlayRsi: _Duty/Tank/t90m.rsi
+    overlayRsi: _Duty/Tank/t90m_topdown.rsi
     overlayState: tank_turret_0
     overlayDamagedState: tank_turret_1
-    # погон на спрайтах корпуса не в центре кадра; смещение зависит от курса корпуса, не башни
-    useDirectionalOffsets: true
-    pixelOffsetNorth: "0,4"
-    pixelOffsetEast: "6,10"
-    pixelOffsetSouth: "0,1"
-    pixelOffsetWest: "-6,10"
+    # Корпус вида сверху вращается плавно: смещение погона задано в системе корпуса (нос на юг) и крутится вместе с ним
+    dutyOffsetRotatesWithVehicle: true
+    pixelOffset: "0,1"
+  # Электропривод башни с инерцией и общий автомат заряжания для трёх типов снарядов
+  - type: DutyTankTurretDrive
+  - type: DutyTankAutoloader
   - type: ItemSlots
     slots:
       turret-cannon:

@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Язык пламени над МТО горящего танка. Живёт пару секунд, система повреждений спавнит новый.
+- type: entity
+  id: DutyTankFireEffect
+  name: fire
+  description: Flames over the engine compartment.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Effects/fire.rsi
+    state: 2
+    drawdepth: Effects
+    noRot: true
+  - type: PointLight
+    radius: 3
+    energy: 1.2
+    color: "#ff8a30"
+  - type: TimedDespawn
+    lifetime: 2.5
+  - type: Tag
+    tags:
+    - HideContextMenu

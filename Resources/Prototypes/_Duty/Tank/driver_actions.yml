@@ -1,0 +1,156 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Действия мехвода на хотбаре. Выдаются местом мехвода (DutyTankDriverSeatComponent.Actions).
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankEngine
+  name: Start / Stop Engine
+  description: Starts the engine with auto start or stops it.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 0
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: engine
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyTankDriverActionEvent
+      button: ToggleEngine
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankParkingBrake
+  name: Parking Brake
+  description: Apply or release the parking brake.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 1
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: parking_brake
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyTankDriverActionEvent
+      button: ToggleParkingBrake
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankGearUp
+  name: Shift Up
+  description: Shift to a higher gear.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 2
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: gear_up
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyTankDriverActionEvent
+      button: GearUp
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankGearDown
+  name: Shift Down
+  description: Shift to a lower gear.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 3
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: gear_down
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyTankDriverActionEvent
+      button: GearDown
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankGearbox
+  name: Gearbox Mode
+  description: Switch the gearbox between automatic and manual.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 4
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: gearbox
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyTankDriverActionEvent
+      button: ToggleGearbox
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankTda
+  name: Smoke Screen (TDA)
+  description: Toggle the thermal smoke system.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 5
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: tda
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyTankDriverActionEvent
+      button: ToggleTda
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankExtinguisher
+  name: Fire Extinguisher
+  description: Fire the suppression system.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 6
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: extinguisher
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyTankDriverActionEvent
+      button: Extinguisher
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankPanel
+  name: Driver Panel
+  description: Open the driver's instrument panel.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 7
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: panel
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyTankDriverActionEvent
+      button: OpenPanel

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Content.Shared._Duty.RMCVehicle.Gun;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.UserInterface;
@@ -232,6 +233,28 @@ public sealed partial class VehicleWeaponsSystem
         Dirty(seat, seatComp);
     }
 
+    /// <summary>
+    /// Остаток и полная длительность перезарядки оружия, с. Берётся большее из темпа стрельбы (<c>Gun.NextFire</c>)
+    /// и перезарядки, о которой сообщил обработчик <see cref="DutyGetGunCooldownEvent"/> (автомат заряжания танка).
+    /// </summary>
+    private void GetGunCooldown(EntityUid weapon, GunComponent gun, out float remaining, out float total)
+    {
+        remaining = 0f;
+        total = gun.FireRateModified > 0f ? 1f / gun.FireRateModified : 0f;
+
+        var left = gun.NextFire - _timing.CurTime;
+        if (left > TimeSpan.Zero)
+            remaining = (float) left.TotalSeconds;
+
+        var ev = new DutyGetGunCooldownEvent();
+        RaiseLocalEvent(weapon, ref ev);
+        if (!ev.Handled)
+            return;
+
+        remaining = Math.Max(remaining, ev.Remaining);
+        total = Math.Max(total, ev.Total);
+    }
+
     private VehicleWeaponsUiEntry CreateMountedSlotUiEntry(
         VehicleMountedSlot mountedSlot,
         VehicleWeaponsComponent weapons,
@@ -289,15 +312,9 @@ public sealed partial class VehicleWeaponsSystem
             ammoCapacity = ammoEv.Capacity;
             hasAmmo = ammoEv.Capacity > 0;
 
-            if (gun.FireRateModified > 0f)
-                cooldownTotal = 1f / gun.FireRateModified;
-
-            var remaining = gun.NextFire - _timing.CurTime;
-            if (remaining > TimeSpan.Zero)
-            {
-                cooldownRemaining = (float) remaining.TotalSeconds;
-                isOnCooldown = cooldownRemaining > 0.001f;
-            }
+            // _Duty: перезарядка может быть не от темпа стрельбы, а от автомата заряжания (см. GetGunCooldown).
+            GetGunCooldown(item.Value, gun, out cooldownRemaining, out cooldownTotal);
+            isOnCooldown = cooldownRemaining > 0.001f;
         }
 
         var magazineSize = 0;

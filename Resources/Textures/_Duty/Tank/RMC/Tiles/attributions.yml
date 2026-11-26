@@ -1,0 +1,4 @@
+- files: ["void.png", "floor_1_13.png", "floor_1_14.png", "floor_2.png", "floor_3_10_1.png", "floor_3_13.png", "floor_3_9_1.png"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from RMC-14 (vehicle interior floors, originally CMSS13)"
+  source: "https://github.com/RMC-14/RMC-14"

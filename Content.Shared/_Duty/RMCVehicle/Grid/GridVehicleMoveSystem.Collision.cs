@@ -1,6 +1,8 @@
+using Content.Shared._Duty.Tank;
 using System;
 using System.Numerics;
 using System.Collections.Generic;
+using Content.Shared._Duty.Tank.Drive;
 using Content.Shared.Damage;
 using Content.Shared.Doors.Components;
 using Content.Shared.Foldable;
@@ -88,6 +90,12 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             return true;
 
         var movementAabb = GetMovementAabb(aabb, mover);
+
+        // _Duty: корпус танка поворачивается плавно — нужен точный повёрнутый прямоугольник
+        Box2? dutyHull = null;
+        if (HasComp<DutyTankDriveComponent>(uid) && TryGetFixtureLocalAabb(fixtures, out var dutyLocal))
+            dutyHull = GetMovementAabb(dutyLocal, mover);
+
         _intersecting.Clear();
         _lookup.GetEntitiesIntersecting(world.MapId, aabb, _intersecting, LookupFlags.Dynamic | LookupFlags.Static);
         var hits = _hitsBuffers[_hitsDepth++];
@@ -122,6 +130,8 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
                         aabb,
                         movementAabb,
                         operatorUid,
+                        dutyHull, // _Duty
+                        tx, // _Duty
                         out var candidate))
                 {
                     continue;
@@ -278,6 +288,8 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         Box2 vehicleAabb,
         Box2 movementAabb,
         EntityUid? operatorUid,
+        Box2? dutyHull, // _Duty
+        Transform dutyHullTx, // _Duty
         out CollisionCandidate candidate)
     {
         candidate = default;
@@ -322,6 +334,10 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             return false;
 
         if (!vehicleAabb.Intersects(otherAabb))
+            return false;
+
+        // _Duty: углы описанной рамки вне корпуса — не столкновение
+        if (dutyHull is { } hullLocal && !DutyHullOverlaps(hullLocal, dutyHullTx, otherFixtures, otherTx))
             return false;
 
         var hardCollidable = _physics.IsHardCollidable((vehicle, vehicleFixtures, vehicleBody), (other, otherFixtures, otherBody));
@@ -1025,7 +1041,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             return;
 
         if (TryComp(vehicle, out GridVehicleMoverComponent? vehicleMover) &&
-            MathF.Abs(vehicleMover.CurrentSpeed) < MobCollisionMinKnockdownSpeed)
+            MathF.Abs(vehicleMover.CurrentSpeed) < DutyGetKnockdownSpeed(vehicle))
         {
             return;
         }
@@ -1131,6 +1147,12 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         return vehicleComp.Operator != null && vehicleComp.Operator == _player.LocalEntity;
     }
 
+    // _Duty: танк медленнее порога RMC, у него свой
+    private float DutyGetKnockdownSpeed(EntityUid vehicle)
+    {
+        return TryComp(vehicle, out DutyTankCrusherComponent? crusher) ? crusher.MinSpeed : MobCollisionMinKnockdownSpeed;
+    }
+
     private void PredictRunover(EntityUid vehicle, EntityUid mob, MobStateComponent mobState)
     {
         if (!ShouldPredictVehicleInteractions(vehicle))
@@ -1140,7 +1162,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             return;
 
         if (TryComp(vehicle, out GridVehicleMoverComponent? vehicleMover) &&
-            MathF.Abs(vehicleMover.CurrentSpeed) < MobCollisionMinKnockdownSpeed)
+            MathF.Abs(vehicleMover.CurrentSpeed) < DutyGetKnockdownSpeed(vehicle))
         {
             return;
         }

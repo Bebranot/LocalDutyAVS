@@ -27,3 +27,11 @@ public record struct DutyGunAimEvent(
 /// </summary>
 [ByRefEvent]
 public record struct DutyGetGunEvent(EntityUid? Gun = null);
+
+/// <summary>
+/// Поднимается на оружии, когда UI техники считает полоску перезарядки. Если у оружия своя перезарядка
+/// (автомат заряжания танка), обработчик отдаёт настоящие остаток и полную длительность, а UI берёт
+/// большее из них и из <c>Gun.NextFire</c>. Без обработчика полоска остаётся по темпу стрельбы.
+/// </summary>
+[ByRefEvent]
+public record struct DutyGetGunCooldownEvent(float Remaining = 0f, float Total = 0f, bool Handled = false);

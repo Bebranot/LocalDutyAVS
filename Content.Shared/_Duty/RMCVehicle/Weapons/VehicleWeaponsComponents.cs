@@ -111,6 +111,11 @@ public sealed partial class VehicleTurretComponent : Component
     [DataField, AutoNetworkedField]
     public Vector2 PixelOffset = Vector2.Zero;
 
+    // _Duty: у танка с плавным курсом корпус (и его 1-направленный спрайт) вращается вместе с сущностью, поэтому
+    // PixelOffset задан в системе корпуса (лицом на юг) и не привязан к четырём сторонам света.
+    [DataField, AutoNetworkedField]
+    public bool DutyOffsetRotatesWithVehicle = false;
+
     [DataField, AutoNetworkedField]
     public string OverlayRsi = string.Empty;
 

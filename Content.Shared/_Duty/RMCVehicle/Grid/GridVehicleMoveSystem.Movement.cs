@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Content.Shared._Duty.Tank.Drive;
 using Content.Shared.Vehicle;
 using Content.Shared.Vehicle.Components;
 using Content.Shared._RMC14.Vehicle;
@@ -34,6 +35,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             if (!canRunEvent.CanRun)
             {
                 StopMover(mover);
+                DutyIdleDrive(uid, frameTime); // _Duty: дизель тарахтит и без хода
                 SetGridPosition(uid, grid, mover.Position);
                 Dirty(uid, mover);
                 return;
@@ -50,9 +52,13 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             mover.PushDirection = Vector2i.Zero;
         }
 
+        // _Duty: у танка свой ход — плавный курс и трансмиссия вместо сеточной езды
+        var dutyDrive = CompOrNull<DutyTankDriveComponent>(uid);
         var moved = pushing
             ? UpdatePushMovement(uid, mover, grid, gridComp, inputDir, frameTime)
-            : UpdateDriveMovement(uid, mover, grid, gridComp, inputDir, frameTime);
+            : dutyDrive != null
+                ? DutyUpdateDrive(uid, dutyDrive, mover, vehicle, grid, gridComp, frameTime)
+                : UpdateDriveMovement(uid, mover, grid, gridComp, inputDir, frameTime);
 
         UpdateDerivedTileState(grid, gridComp, mover);
         mover.IsMoving = MathF.Abs(mover.CurrentSpeed) > MinVehicleSpeed;

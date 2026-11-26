@@ -37,7 +37,7 @@ namespace Content.IntegrationTests.Tests._Duty;
 /// которые не ловят ни сборка, ни линтер: вход, езда, выстрел наружу, снос стен с предохранителем.
 /// </summary>
 [TestFixture]
-public sealed class DutyTankTests : GameTest
+public sealed partial class DutyTankTests : GameTest
 {
     [SidedDependency(Side.Server)] private readonly SharedMapSystem _map = null!;
     [SidedDependency(Side.Server)] private readonly ItemSlotsSystem _slots = null!;
@@ -235,6 +235,8 @@ public sealed class DutyTankTests : GameTest
         await SetUpTank();
         await Sit("RMCSeatTankDriver");
 
+        await StartTank();
+
         var walls = new List<EntityUid>();
         await Server.WaitAssertion(() =>
         {
@@ -247,7 +249,7 @@ public sealed class DutyTankTests : GameTest
 
             var input = SEntMan.GetComponent<InputMoverComponent>(_crew);
 #pragma warning disable RA0002
-            input.HeldMoveButtons = MoveButtons.Down;
+            input.HeldMoveButtons = MoveButtons.Up; // корпус при нулевом угле смотрит на юг, «вверх» — газ
 #pragma warning restore RA0002
         });
 
@@ -306,6 +308,76 @@ public sealed class DutyTankTests : GameTest
         await RunSeconds(1f);
 
         await ClickExit();
+    }
+
+    /// <summary>
+    /// Готовый танк собран и заряжен, а залезть в него по Alt+клику и обычным кликом можно с любой стороны корпуса,
+    /// в том числе на повёрнутом гриде. Если корма упёрта в стену, экипаж всё равно вылезает.
+    /// </summary>
+    [Test]
+    [TestCase(0.5f, 2.9f, 0f, true)]
+    [TestCase(0.5f, -1.9f, 0f, true)]
+    [TestCase(2.3f, 0.5f, 0f, true)]
+    [TestCase(-1.3f, 0.5f, 0f, true)]
+    [TestCase(2.1f, 2.5f, 0f, true)]
+    [TestCase(2.3f, 0.5f, 0f, false)]
+    [TestCase(0.5f, -1.9f, 130f, true)]
+    public async Task ReadyTankBoardsFromAnySide(float x, float y, float gridAngle, bool alt)
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitPost(() =>
+        {
+            _grid = map.Grid.Owner;
+            for (var tx = -8; tx <= 8; tx++)
+            {
+                for (var ty = -8; ty <= 8; ty++)
+                {
+                    _map.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(tx, ty), map.Tile.Tile);
+                }
+            }
+
+            _transform.SetLocalRotation(_grid, Angle.FromDegrees(gridAngle));
+            _tank = SEntMan.SpawnEntity("DutyVehicleT90MReady", new EntityCoordinates(_grid, 0.5f, 0.5f));
+            _crew = SEntMan.SpawnEntity("MobHuman", new EntityCoordinates(_grid, x, y));
+        });
+        await RunTicksSync(5);
+
+        await Server.WaitAssertion(() =>
+        {
+            foreach (var part in new[] { "DutyHardpointT90Relikt", "DutyHardpointT90TurretLoaded", "DutyHardpointT90Tracks" })
+            {
+                Assert.That(FindProto(_tank, part).IsValid(), Is.True, $"{part} не установлен.");
+            }
+
+            foreach (var (gun, rounds) in new[] { ("CannonAPFSDS", 8), ("CannonHEFrag", 8), ("CannonHEAT", 6), ("PKT", 250), ("Kord", 150) })
+            {
+                var uid = FindProto(_tank, $"DutyHardpointT90{gun}Loaded");
+                Assert.That(uid.IsValid(), Is.True, $"{gun} не установлен.");
+                Assert.That(Ammo(uid), Is.EqualTo(rounds), $"{gun} не заряжен.");
+                Assert.That(SEntMan.GetComponent<VehicleHardpointAmmoComponent>(uid).StoredRoundSlots.Sum(), Is.EqualTo(rounds), $"{gun}: пустая укладка.");
+            }
+
+            _interaction.UserInteraction(_crew, SEntMan.GetComponent<TransformComponent>(_tank).Coordinates, _tank, altInteract: alt);
+        });
+        await RunSeconds(2f);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<TransformComponent>(_crew).MapID,
+                Is.Not.EqualTo(SEntMan.GetComponent<TransformComponent>(_tank).MapID), "Не залез.");
+
+            for (var wx = -1; wx <= 1; wx++)
+            {
+                SEntMan.SpawnEntity("WallSolid", new EntityCoordinates(_grid, wx + 0.5f, 2.5f));
+            }
+        });
+
+        await ClickExit();
+        await Server.WaitAssertion(() =>
+        {
+            var local = SEntMan.GetComponent<TransformComponent>(_crew).LocalPosition;
+            Assert.That(local.X is > -1f and < 2f && local.Y is > 2f and < 3f, Is.False, $"Вылез в стену: {local}.");
+        });
     }
 
     private Task SetMoveButtons(MoveButtons buttons)

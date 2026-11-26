@@ -114,3 +114,26 @@ ent-VehicleSPPTankSmallLocker = ящик танка
 
 ent-VehicleSPPTankAmmoLoader = автомат заряжания
     .desc = Автомат заряжания для оружия техники.
+
+# Готовый танк для админ-спавна
+ent-DutyVehicleT90MReady = { ent-DutyVehicleT90M }
+    .desc = { ent-DutyVehicleT90M.desc }
+    .suffix = Готовый, заряжен
+ent-DutyHardpointT90TurretLoaded = { ent-DutyHardpointT90Turret }
+    .desc = { ent-DutyHardpointT90Turret.desc }
+    .suffix = Заряжен
+ent-DutyHardpointT90CannonAPFSDSLoaded = { ent-DutyHardpointT90CannonAPFSDS }
+    .desc = { ent-DutyHardpointT90CannonAPFSDS.desc }
+    .suffix = Заряжен
+ent-DutyHardpointT90CannonHEFragLoaded = { ent-DutyHardpointT90CannonHEFrag }
+    .desc = { ent-DutyHardpointT90CannonHEFrag.desc }
+    .suffix = Заряжен
+ent-DutyHardpointT90CannonHEATLoaded = { ent-DutyHardpointT90CannonHEAT }
+    .desc = { ent-DutyHardpointT90CannonHEAT.desc }
+    .suffix = Заряжен
+ent-DutyHardpointT90PKTLoaded = { ent-DutyHardpointT90PKT }
+    .desc = { ent-DutyHardpointT90PKT.desc }
+    .suffix = Заряжен
+ent-DutyHardpointT90KordLoaded = { ent-DutyHardpointT90Kord }
+    .desc = { ent-DutyHardpointT90Kord.desc }
+    .suffix = Заряжен

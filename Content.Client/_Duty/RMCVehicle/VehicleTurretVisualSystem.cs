@@ -192,7 +192,10 @@ public sealed class VehicleTurretVisualSystem : EntitySystem
         var baseFacingAngle = _turret.GetVehicleFacingAngle(vehicle, vehicleRot);
         var anchorFacingAngle = GetRenderFacing(anchorTurret, anchorTurret, vehicleRot, baseFacingAngle, eyeRot);
         var anchorPixelOffset = _turret.GetPixelOffset(anchorTurret, anchorFacingAngle) / PixelsPerMeter;
-        var anchorLocalOffset = GetVehicleLocalOffset(anchorTurret, anchorPixelOffset, vehicleRot, eyeRot);
+        // _Duty: у танка смещение задано в системе корпуса и вращается вместе с ним
+        var anchorLocalOffset = anchorTurret.DutyOffsetRotatesWithVehicle
+            ? anchorTurret.PixelOffset / PixelsPerMeter
+            : GetVehicleLocalOffset(anchorTurret, anchorPixelOffset, vehicleRot, eyeRot);
 
         var targetLocalRotation = anchorTurret.RotateToCursor ? anchorTurret.WorldRotation : Angle.Zero;
         localOffset = anchorLocalOffset;
@@ -217,6 +220,10 @@ public sealed class VehicleTurretVisualSystem : EntitySystem
             {
                 turretLocalOffset = targetLocalRotation.RotateVec(worldOffset);
             }
+        }
+        else if (turret.DutyOffsetRotatesWithVehicle)
+        {
+            turretLocalOffset = turret.PixelOffset / PixelsPerMeter;
         }
         else
         {

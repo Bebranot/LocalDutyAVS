@@ -1,0 +1,120 @@
+// SPDX-FileCopyrightText: 2026 LocalDuty <https://github.com/Bebranot/LocalDuty_Reserve>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+using Content.Shared._Duty.Tank.Modules;
+using Content.Shared.DoAfter;
+using Robust.Shared.Audio;
+using Robust.Shared.Serialization;
+
+namespace Content.Shared._Duty.Tank.Damage;
+
+/// <summary>
+/// Модель повреждений Т-90М: попадания по узлам, пожар МТО и ППО, сброс гусениц, ремонт и заправка.
+/// Здоровье узлов лежит в <see cref="DutyTankModulesComponent"/>, здесь — настройки и серверные таймеры.
+/// Состояние не сетевое: клиенту оно не нужно, всё видно через модули.
+/// </summary>
+[RegisterComponent]
+public sealed partial class DutyTankDamageComponent : Component
+{
+    // --- Настройка ---
+
+    /// <summary>Суммарный урон попадания, с которого узлы вообще страдают.</summary>
+    [DataField]
+    public float HitThreshold = 40f;
+
+    /// <summary>С этого урона страдают сразу два узла.</summary>
+    [DataField]
+    public float DoubleHitThreshold = 80f;
+
+    /// <summary>Боковое ускорение (клеток/с²), выше которого гусеница может слететь.</summary>
+    [DataField]
+    public float TrackLateralLimit = 3.6f;
+
+    [DataField]
+    public float RepairTime = 8f;
+
+    [DataField]
+    public float RepairAmount = 25f;
+
+    /// <summary>Сколько возвращает натяжка гусеницы, слетевшей совсем.</summary>
+    [DataField]
+    public float TrackRestoreAmount = 60f;
+
+    [DataField]
+    public float ExtinguishTime = 5f;
+
+    /// <summary>Заряд ячейки, соответствующий полным аккумуляторам танка.</summary>
+    [DataField]
+    public float CellChargePerFullBattery = 720f;
+
+    [DataField]
+    public string FireEffect = "DutyTankFireEffect";
+
+    [DataField]
+    public string SmokeEffect = "Smoke";
+
+    [DataField]
+    public SoundSpecifier FireSound = new SoundPathSpecifier("/Audio/_Duty/T90M/Impacts/module_fire.ogg");
+
+    [DataField]
+    public SoundSpecifier ExtinguisherSound = new SoundPathSpecifier("/Audio/_Duty/T90M/Impacts/extinguisher.ogg");
+
+    [DataField]
+    public SoundSpecifier RepairSound = new SoundPathSpecifier("/Audio/_Duty/T90M/Impacts/repair.ogg");
+
+    [DataField]
+    public SoundSpecifier TrackDropSound = new SoundPathSpecifier("/Audio/_Duty/T90M/Impacts/crash_suspension_skew.ogg");
+
+    [DataField]
+    public SoundSpecifier TrackScreechSound = new SoundPathSpecifier("/Audio/_Duty/T90M/Engine/tracks_screech_1.ogg");
+
+    // --- Только сервер ---
+
+    [ViewVariables]
+    public TimeSpan BurnStart;
+
+    /// <summary>Через сколько горения огонь начинает жечь раму.</summary>
+    [ViewVariables]
+    public TimeSpan FrameBurnAt;
+
+    [ViewVariables]
+    public TimeSpan NextFire;
+
+    [ViewVariables]
+    public TimeSpan NextFrameDamage;
+
+    [ViewVariables]
+    public TimeSpan NextFx;
+
+    [ViewVariables]
+    public TimeSpan NextFireSound;
+
+    [ViewVariables]
+    public TimeSpan NextTda;
+}
+
+/// <summary>Ремонт узла снаружи закончен.</summary>
+[Serializable, NetSerializable]
+public sealed partial class DutyTankRepairDoAfterEvent : DoAfterEvent
+{
+    public DutyTankModule Module;
+
+    public DutyTankRepairDoAfterEvent()
+    {
+    }
+
+    public DutyTankRepairDoAfterEvent(DutyTankModule module)
+    {
+        Module = module;
+    }
+
+    public override DoAfterEvent Clone()
+    {
+        return new DutyTankRepairDoAfterEvent(Module);
+    }
+}
+
+/// <summary>Ручное тушение МТО огнетушителем закончено.</summary>
+[Serializable, NetSerializable]
+public sealed partial class DutyTankFireFightDoAfterEvent : SimpleDoAfterEvent;

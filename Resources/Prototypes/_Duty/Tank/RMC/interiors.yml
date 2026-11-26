@@ -130,6 +130,16 @@
     mode: SnapgridCenter
   components:
   - type: VehicleDriverSeat
+  - type: DutyTankDriverSeat
+    actions:
+    - DutyActionTankEngine
+    - DutyActionTankParkingBrake
+    - DutyActionTankPanel
+    - DutyActionTankGearbox
+    - DutyActionTankGearUp
+    - DutyActionTankGearDown
+    - DutyActionTankTda
+    - DutyActionTankExtinguisher
   - type: VehicleWeaponsSeat
     isPrimaryOperatorSeat: false
     allowUiSelection: false
@@ -138,6 +148,8 @@
     - HardpointTypeSupport
   - type: UserInterface
     interfaces:
+      enum.DutyTankDriverUiKey.Key:
+        type: DutyTankDriverBoundUserInterface
       enum.VehicleWeaponsUiKey.Key:
         type: VehicleWeaponsBoundUserInterface
 
@@ -152,6 +164,7 @@
     isPrimaryOperatorSeat: true
     allowUiSelection: true
     allowHotbarSelection: true
+  - type: DutyTankSmokeSeat
   - type: UserInterface
     interfaces:
       enum.VehicleWeaponsUiKey.Key:
@@ -173,6 +186,7 @@
     baseViewCursorPvsIncrease: 0.5
     allowedHardpointTypes:
     - HardpointTypeSecondary
+  - type: DutyTankSmokeSeat
   - type: UserInterface
     interfaces:
       enum.VehicleWeaponsUiKey.Key:
@@ -213,6 +227,18 @@
     anchored: false
   - type: Physics
     bodyType: Static
+  # Хитбокс шкафа из RMC: с квадратом BaseStructureDynamic ящик налезает на кресло наводчика и выталкивает из него
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.25,-0.48,0.25,0.48"
+        density: 75
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
   - type: WallMount
     arc: 360
   - type: Sprite

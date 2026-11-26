@@ -54,8 +54,10 @@
     maxIntegrity: 500
   - type: VehicleTurretAttachment
   - type: ShootAtFixedPoint
+  # Темп задаёт автомат заряжания (DutyTankAutoloader), а не пушка
+  - type: DutyTankCannon
   - type: Gun
-    fireRate: 0.2
+    fireRate: 1
     projectileSpeed: 60
     selectedMode: SemiAuto
     availableModes:
@@ -221,7 +223,7 @@
     pixelOffsetSouth: "0,10"
     pixelOffsetWest: "10,0"
     showOverlay: true
-    overlayRsi: _Duty/Tank/t90m.rsi
+    overlayRsi: _Duty/Tank/t90m_topdown.rsi
     overlayState: t60p3m_0
     overlayDamagedState: t60p3m_1
   - type: HardpointVisual

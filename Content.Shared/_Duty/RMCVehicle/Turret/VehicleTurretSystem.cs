@@ -1,4 +1,7 @@
 using Content.Shared._Duty.RMCVehicle.Gun;
+using Content.Shared._Duty.Tank.Drive;
+using Content.Shared._Duty.Tank.Modules;
+using Content.Shared._Duty.Tank.Turret;
 using System;
 using System.Numerics;
 using Content.Shared._RMC14.Weapons.Ranged;
@@ -30,6 +33,8 @@ public sealed class VehicleTurretSystem : EntitySystem
     [Dependency] private readonly ISharedPlayerManager _player = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
+    // _Duty: питание привода башни танка
+    [Dependency] private readonly DutyTankTurretPowerSystem _dutyPower = default!;
 
     public override void Initialize()
     {
@@ -205,7 +210,7 @@ public sealed class VehicleTurretSystem : EntitySystem
         var vehicleRot = _transform.GetWorldRotation(vehicle);
         var baseFacingAngle = GetVehicleFacingAngle(vehicle, vehicleRot);
         var anchorFacingAngle = GetOffsetFacing(anchorTurret, anchorTurret, vehicleRot, baseFacingAngle);
-        var anchorLocalOffset = (-vehicleRot).RotateVec(GetPixelOffset(anchorTurret, anchorFacingAngle) / PixelsPerMeter);
+        var anchorLocalOffset = GetAnchorLocalOffset(anchorTurret, anchorFacingAngle, vehicleRot);
         var localRot = Angle.Zero;
         if (anchorTurret.RotateToCursor)
             localRot = anchorTurret.WorldRotation;
@@ -244,6 +249,12 @@ public sealed class VehicleTurretSystem : EntitySystem
                     relativeAnchorOffset = worldOffset;
                     turretLocalOffset = localRot.RotateVec(relativeAnchorOffset);
                 }
+            }
+            else if (turret.DutyOffsetRotatesWithVehicle)
+            {
+                // _Duty: смещение задано в системе корпуса
+                turretLocalOffset = turret.PixelOffset / PixelsPerMeter;
+                relativeAnchorOffset = (-localRot).RotateVec(turretLocalOffset);
             }
             else
             {
@@ -314,7 +325,7 @@ public sealed class VehicleTurretSystem : EntitySystem
         var vehicleRot = _transform.GetWorldRotation(vehicle);
         var baseFacingAngle = GetVehicleFacingAngle(vehicle, vehicleRot);
         var anchorFacingAngle = GetOffsetFacing(anchorTurret, anchorTurret, vehicleRot, baseFacingAngle);
-        var localOffset = (-vehicleRot).RotateVec(GetPixelOffset(anchorTurret, anchorFacingAngle) / PixelsPerMeter);
+        var localOffset = GetAnchorLocalOffset(anchorTurret, anchorFacingAngle, vehicleRot);
         var localRot = anchorTurret.RotateToCursor
             ? anchorTurret.WorldRotation
             : Angle.Zero;
@@ -339,6 +350,10 @@ public sealed class VehicleTurretSystem : EntitySystem
                     turretLocalOffset = localRot.RotateVec(worldOffset);
                 }
             }
+            else if (turret.DutyOffsetRotatesWithVehicle)
+            {
+                turretLocalOffset = turret.PixelOffset / PixelsPerMeter;
+            }
             else
             {
                 turretLocalOffset = (-vehicleRot).RotateVec(worldOffset);
@@ -350,6 +365,18 @@ public sealed class VehicleTurretSystem : EntitySystem
         origin = new EntityCoordinates(vehicle, localOffset);
         worldRotation = (vehicleRot + localRot).Reduced();
         return true;
+    }
+
+    /// <summary>
+    /// Смещение якорной башни в локальных координатах корпуса. С <c>DutyOffsetRotatesWithVehicle</c> оно уже задано в системе
+    /// корпуса: сущность-потомок вращается вместе с ним на любой угол, поэтому поворот сокращается и остаётся само смещение.
+    /// </summary>
+    public Vector2 GetAnchorLocalOffset(VehicleTurretComponent anchorTurret, Angle anchorFacingAngle, Angle vehicleRot)
+    {
+        if (anchorTurret.DutyOffsetRotatesWithVehicle)
+            return anchorTurret.PixelOffset / PixelsPerMeter;
+
+        return (-vehicleRot).RotateVec(GetPixelOffset(anchorTurret, anchorFacingAngle) / PixelsPerMeter);
     }
 
     public Vector2 GetPixelOffset(VehicleTurretComponent turret, Angle facing)
@@ -395,6 +422,10 @@ public sealed class VehicleTurretSystem : EntitySystem
 
     public Angle GetVehicleFacingAngle(EntityUid vehicle, Angle vehicleRot)
     {
+        // _Duty: у гусеничного танка курс плавный, четыре стороны из CurrentDirection дали бы скачки. Фрейм прежний — локальный к гриду.
+        if (HasComp<DutyTankDriveComponent>(vehicle))
+            return Transform(vehicle).LocalRotation;
+
         if (TryComp(vehicle, out GridVehicleMoverComponent? mover) && mover.CurrentDirection != Vector2i.Zero)
             return new Vector2(mover.CurrentDirection.X, mover.CurrentDirection.Y).ToWorldAngle();
 
@@ -632,7 +663,8 @@ public sealed class VehicleTurretSystem : EntitySystem
         {
             var dirty = false;
 
-            if (turret.LastVehicleRotationValid)
+            // _Duty: без питания привода башня не стабилизирована и едет вместе с корпусом
+            if (turret.LastVehicleRotationValid && IsStabilizationAvailable(turretUid, vehicle))
             {
                 var rotDelta = Angle.ShortestDistance(turret.LastVehicleRotation, vehicleRot);
                 if (rotDelta.Theta != 0.0)
@@ -674,6 +706,13 @@ public sealed class VehicleTurretSystem : EntitySystem
             ? (turret.TargetRotation - vehicleRot).Reduced()
             : turret.TargetRotation;
 
+        // _Duty: привод с инерцией (танк)
+        if (turret.RotationSpeed > 0f && TryComp(turretUid, out DutyTankTurretDriveComponent? dutyDrive))
+        {
+            StepDutyDrive(turretUid, turret, dutyDrive, vehicle, target, frameTime);
+            return;
+        }
+
         if (turret.RotationSpeed <= 0f)
         {
             if (turret.WorldRotation != target)
@@ -704,6 +743,69 @@ public sealed class VehicleTurretSystem : EntitySystem
         {
             turret.WorldRotation = next;
             Dirty(turretUid, turret);
+        }
+    }
+
+    private bool IsStabilizationAvailable(EntityUid turretUid, EntityUid vehicle)
+    {
+        return !HasComp<DutyTankTurretDriveComponent>(turretUid) ||
+               _dutyPower.IsPowered(vehicle, DutyTankModule.TurretDrive);
+    }
+
+    /// <summary>
+    /// Шаг привода башни: скорость набирается и сбрасывается по ускорению, тормозить начинаем заранее (v²/2a),
+    /// чтобы не проскочить цель. Без питания работает только ручной привод.
+    /// </summary>
+    private void StepDutyDrive(
+        EntityUid turretUid,
+        VehicleTurretComponent turret,
+        DutyTankTurretDriveComponent drive,
+        EntityUid vehicle,
+        Angle target,
+        float frameTime)
+    {
+        if (frameTime <= 0f)
+            return;
+
+        var powered = _dutyPower.IsPowered(vehicle, DutyTankModule.TurretDrive);
+        var maxSpeed = drive.ManualSpeed;
+        if (powered)
+        {
+            var weak = _dutyPower.GetFraction(vehicle, DutyTankModule.TurretDrive) < 0.5f;
+            maxSpeed = weak ? drive.MaxSpeed * 0.5f : drive.MaxSpeed;
+        }
+
+        var accel = MathF.Max(drive.Acceleration, 0.01f);
+        var dist = (float) Angle.ShortestDistance(turret.WorldRotation, target).Degrees;
+        var absDist = MathF.Abs(dist);
+
+        var brakeSpeed = MathF.Sqrt(2f * accel * absDist);
+        var desired = MathF.Sign(dist) * MathF.Min(maxSpeed, brakeSpeed);
+        var speed = drive.CurrentSpeed;
+        var dv = accel * frameTime;
+        var diff = desired - speed;
+        speed = MathF.Abs(diff) <= dv ? desired : speed + MathF.Sign(diff) * dv;
+
+        var step = speed * frameTime;
+        if (absDist <= MathF.Abs(step) || (absDist < 0.05f && MathF.Abs(speed) < 2f))
+        {
+            speed = 0f;
+            if (turret.WorldRotation != target)
+            {
+                turret.WorldRotation = target;
+                Dirty(turretUid, turret);
+            }
+        }
+        else
+        {
+            turret.WorldRotation = (turret.WorldRotation + Angle.FromDegrees(step)).Reduced();
+            Dirty(turretUid, turret);
+        }
+
+        if (MathF.Abs(speed - drive.CurrentSpeed) > 0.001f)
+        {
+            drive.CurrentSpeed = speed;
+            Dirty(turretUid, drive);
         }
     }
 

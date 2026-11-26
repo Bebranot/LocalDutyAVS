@@ -80,3 +80,5 @@ rmc-vehicle-weapons-ui-stabilization-off = Стабилизация: выкл.
 rmc-vehicle-weapons-ui-stabilization-on = Стабилизация: вкл.
 
 duty-tank-warp-point = Танк
+
+tiles-duty-tank-interior = пол отсека танка

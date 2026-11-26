@@ -46,7 +46,13 @@ public sealed class VehicleTurretMuzzleSystem : EntitySystem
         EntityCoordinates baseCoords)
     {
         var offset = GetWorldOffset(uid, muzzle);
-        return offset == Vector2.Zero ? baseCoords : baseCoords.Offset(offset);
+        if (offset == Vector2.Zero)
+            return baseCoords;
+
+        // _Duty: offset — мировой вектор, а Offset() прибавляет его в осях родителя (корпуса). Повёрнутый на любой угол
+        // корпус давал бы дуло не там, где нарисован ствол, поэтому складываем на карте.
+        var baseMap = _transform.ToMapCoordinates(baseCoords);
+        return _transform.ToCoordinates(new MapCoordinates(baseMap.Position + offset, baseMap.MapId));
     }
 
     public Vector2 GetWorldOffset(
