@@ -21,22 +21,22 @@ public sealed class VehicleHardpointVisualizerSystem : VisualizerSystem<VehicleH
 
         foreach (var entry in layers.Layers)
         {
-            UpdateLayer(sprite, entry.Layer, entry.State);
+            UpdateLayer((uid, sprite), entry.Layer, entry.State);
         }
     }
 
-    private void UpdateLayer(SpriteComponent sprite, string layerMap, string state)
+    private void UpdateLayer(Entity<SpriteComponent?> sprite, string layerMap, string state)
     {
-        if (!sprite.LayerMapTryGet(layerMap, out var layer))
+        if (!SpriteSystem.LayerMapTryGet(sprite, layerMap, out var layer, false))
             return;
 
         if (string.IsNullOrWhiteSpace(state))
         {
-            sprite.LayerSetVisible(layer, false);
+            SpriteSystem.LayerSetVisible(sprite, layer, false);
             return;
         }
 
-        sprite.LayerSetState(layer, state);
-        sprite.LayerSetVisible(layer, true);
+        SpriteSystem.LayerSetRsiState(sprite, layer, state);
+        SpriteSystem.LayerSetVisible(sprite, layer, true);
     }
 }

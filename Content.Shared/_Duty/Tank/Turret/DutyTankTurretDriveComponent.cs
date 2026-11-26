@@ -25,7 +25,11 @@ public sealed partial class DutyTankTurretDriveComponent : Component
     [DataField]
     public float ManualSpeed = 4f;
 
-    /// <summary>Текущая скорость поворота, град/с, со знаком.</summary>
+    /// <summary>
+    /// Текущая скорость поворота, град/с, со знаком. Сетевое: клиент предсказывает поворот и при откате
+    /// должен вернуть и скорость, иначе башня у наводчика разгоняется от накопленного значения.
+    /// Dirty — только при изменении (разгон/торможение), на постоянной скорости и в покое трафика нет.
+    /// </summary>
     [DataField, AutoNetworkedField]
     public float CurrentSpeed;
 }

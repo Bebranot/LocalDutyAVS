@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Content.Client.Movement.Systems;
@@ -10,6 +11,7 @@ using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.Player;
 using Robust.Shared.Map;
+using Robust.Shared.Timing;
 
 namespace Content.Client._RMC14.Vehicle.Hardpoint;
 
@@ -20,8 +22,15 @@ public sealed class VehicleGunnerCursorOffsetSystem : EntitySystem
     [Dependency] private readonly IEyeManager _eyeManager = default!;
     [Dependency] private readonly IInputManager _inputManager = default!;
     [Dependency] private readonly IPlayerManager _player = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
 
     private readonly Dictionary<EntityUid, Vector2> _currentPositions = new();
+    private readonly Dictionary<EntityUid, TimeSpan> _lastSampleTimes = new();
+    private readonly List<EntityUid> _pruneBuffer = new();
+
+    // CursorOffsetSpeed исторически задан «за вызов» при ~60 Гц; пересчитываем в «за секунду».
+    private const float ReferenceRate = 60f;
+    private const float MaxStepSeconds = 0.1f;
     private const float EdgeOffset = 0.9f;
 
     public override void Initialize()
@@ -34,13 +43,19 @@ public sealed class VehicleGunnerCursorOffsetSystem : EntitySystem
     public override void Update(float frameTime)
     {
         if (_player.LocalEntity is not { } user)
+        {
+            _currentPositions.Clear();
+            _lastSampleTimes.Clear();
             return;
+        }
+
+        PruneOthers(user);
 
         if (!TryComp<VehicleGunnerViewUserComponent>(user, out var gunner) ||
             gunner.CursorMaxOffset <= 0f ||
             !TryComp<EyeComponent>(user, out var eye))
         {
-            _currentPositions.Remove(user);
+            ForgetEntity(user);
             return;
         }
 
@@ -51,7 +66,7 @@ public sealed class VehicleGunnerCursorOffsetSystem : EntitySystem
     {
         if (ent.Comp.CursorMaxOffset <= 0f)
         {
-            _currentPositions.Remove(ent.Owner);
+            ForgetEntity(ent.Owner);
             return;
         }
 
@@ -60,6 +75,37 @@ public sealed class VehicleGunnerCursorOffsetSystem : EntitySystem
             return;
 
         args.Offset += offset.Value;
+    }
+
+    private void ForgetEntity(EntityUid uid)
+    {
+        _currentPositions.Remove(uid);
+        _lastSampleTimes.Remove(uid);
+    }
+
+    /// <summary>Убирает записи всех сущностей, кроме локального игрока (сменил тело, сущность удалена).</summary>
+    private void PruneOthers(EntityUid keep)
+    {
+        if (_currentPositions.Count == 0 && _lastSampleTimes.Count == 0)
+            return;
+
+        _pruneBuffer.Clear();
+        foreach (var key in _currentPositions.Keys)
+        {
+            if (key != keep)
+                _pruneBuffer.Add(key);
+        }
+
+        foreach (var key in _lastSampleTimes.Keys)
+        {
+            if (key != keep)
+                _pruneBuffer.Add(key);
+        }
+
+        foreach (var key in _pruneBuffer)
+        {
+            ForgetEntity(key);
+        }
     }
 
     private Vector2? OffsetAfterMouse(EntityUid uid, VehicleGunnerViewUserComponent component)
@@ -86,12 +132,20 @@ public sealed class VehicleGunnerCursorOffsetSystem : EntitySystem
         if (mouseActualRelativePos.Length() > component.CursorMaxOffset)
             mouseActualRelativePos = mouseActualRelativePos.Normalized() * component.CursorMaxOffset;
 
+        // Шаг зависит от реального времени, а не от числа вызовов: событие приходит не раз в кадр.
+        var now = _timing.RealTime;
+        var dt = _lastSampleTimes.TryGetValue(uid, out var last)
+            ? Math.Clamp((float) (now - last).TotalSeconds, 0f, MaxStepSeconds)
+            : 1f / ReferenceRate;
+        _lastSampleTimes[uid] = now;
+
         var current = _currentPositions.GetValueOrDefault(uid, Vector2.Zero);
         if (current != mouseActualRelativePos)
         {
+            var maxStep = component.CursorOffsetSpeed * ReferenceRate * dt;
             var vectorOffset = mouseActualRelativePos - current;
-            if (vectorOffset.Length() > component.CursorOffsetSpeed)
-                vectorOffset = vectorOffset.Normalized() * component.CursorOffsetSpeed;
+            if (vectorOffset.Length() > maxStep)
+                vectorOffset = vectorOffset.Normalized() * maxStep;
 
             current += vectorOffset;
             _currentPositions[uid] = current;

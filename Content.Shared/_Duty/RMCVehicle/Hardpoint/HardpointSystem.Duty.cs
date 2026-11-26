@@ -23,7 +23,7 @@ public sealed partial class HardpointSystem
 
         if (!_dutyToggle.IsActivated(tool))
         {
-            _popup.PopupClient(Loc.GetString("welder-component-welder-not-lit-message"), user, PopupType.SmallCaution);
+            _popup.PopupEntity(Loc.GetString("welder-component-welder-not-lit-message"), user, user, PopupType.SmallCaution);
             return false;
         }
 
@@ -32,7 +32,7 @@ public sealed partial class HardpointSystem
 
         if (solution.GetTotalPrototypeQuantity(welder.FuelReagent) < fuelUsed)
         {
-            _popup.PopupClient(Loc.GetString("welder-component-no-fuel-message"), user, PopupType.SmallCaution);
+            _popup.PopupEntity(Loc.GetString("welder-component-no-fuel-message"), user, user, PopupType.SmallCaution);
             return false;
         }
 

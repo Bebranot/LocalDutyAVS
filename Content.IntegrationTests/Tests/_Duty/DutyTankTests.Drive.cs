@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Linq;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server._Duty.Tank.Engine;
 using Content.Shared._Duty.Tank.Drive;
@@ -11,6 +12,8 @@ using Content.Shared._RMC14.Vehicle;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Movement.Systems;
+using Content.Shared.Verbs;
+using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -24,6 +27,7 @@ public sealed partial class DutyTankTests
     [SidedDependency(Side.Server)] private readonly DutyTankDriverSystem _driver = null!;
     [SidedDependency(Side.Server)] private readonly DutyTankModulesSystem _modules = null!;
     [SidedDependency(Side.Server)] private readonly SharedSolutionContainerSystem _solution = null!;
+    [SidedDependency(Side.Server)] private readonly UserInterfaceSystem _ui = null!;
 
     private Entity<DutyTankEngineComponent> Engine => (_tank, SEntMan.GetComponent<DutyTankEngineComponent>(_tank));
     private DutyTankDriveComponent Drive => SEntMan.GetComponent<DutyTankDriveComponent>(_tank);
@@ -193,8 +197,8 @@ public sealed partial class DutyTankTests
         {
             // Угол рамки корпуса под 45° — около 1.98 клетки от центра по обеим осям, сам корпус туда не достаёт.
             _transform.SetLocalRotation(_tank, Angle.FromDegrees(45));
-            SEntMan.SpawnEntity("WallReinforced", new EntityCoordinates(_grid, 0.5f - 2f, 0.5f - 2f));
-            SEntMan.SpawnEntity("WallReinforced", new EntityCoordinates(_grid, 0.5f + 2f, 0.5f + 2f));
+            SEntMan.SpawnAttachedTo("WallReinforced", new EntityCoordinates(_grid, 0.5f - 2f, 0.5f - 2f));
+            SEntMan.SpawnAttachedTo("WallReinforced", new EntityCoordinates(_grid, 0.5f + 2f, 0.5f + 2f));
             start = _transform.GetWorldPosition(_tank);
         });
         await SetMoveButtons(MoveButtons.Up);
@@ -221,5 +225,90 @@ public sealed partial class DutyTankTests
         });
         await RunSeconds(1f);
         await Server.WaitAssertion(() => Assert.That(Speed, Is.EqualTo(0f).Within(0.05f)));
+    }
+
+    /// <summary>
+    /// Сообщения щитка от того, кто не сидит в кресле, игнорируются; от водителя — проходят.
+    /// Идёт настоящим путём BUI: UserInterfaceSystem.RaiseUiMessage -> подписка DutyTankDriverSystem.
+    /// </summary>
+    [Test]
+    public async Task DriverUiIgnoresNonDriver()
+    {
+        await SetUpTank();
+        await Sit("RMCSeatTankDriver");
+
+        var seat = EntityUid.Invalid;
+        var other = EntityUid.Invalid;
+        await Server.WaitAssertion(() =>
+        {
+            seat = Seat("RMCSeatTankDriver");
+            other = SEntMan.SpawnAttachedTo("MobHuman", SEntMan.GetComponent<TransformComponent>(_crew).Coordinates);
+
+            // Открыть щиток постороннему: иначе сообщение отсекает сам движок BUI, а не наша проверка.
+            Assert.That(_ui.TryOpenUi(seat, DutyTankDriverUiKey.Key, other), Is.True, "Щиток не открылся постороннему.");
+            Assert.That(Engine.Comp.BatteryOn, Is.False);
+
+            _ui.RaiseUiMessage(seat, DutyTankDriverUiKey.Key, new DutyTankSwitchMessage(DutyTankSwitch.Battery, true) { Actor = other });
+            _ui.RaiseUiMessage(seat, DutyTankDriverUiKey.Key, new DutyTankButtonMessage(DutyTankButton.AutoStart) { Actor = other });
+            Assert.That(Engine.Comp.BatteryOn, Is.False, "Посторонний включил батарею.");
+            Assert.That(Engine.Comp.AutoStarting, Is.False, "Посторонний запустил автопуск.");
+
+            // Контроль: те же сообщения от водителя работают.
+            _ui.RaiseUiMessage(seat, DutyTankDriverUiKey.Key, new DutyTankSwitchMessage(DutyTankSwitch.Battery, true) { Actor = _crew });
+            Assert.That(Engine.Comp.BatteryOn, Is.True, "Водитель не смог включить батарею.");
+        });
+    }
+
+    /// <summary>Пересадка в тот же тик не лишает водителя действий (компонент не отложенно удаляется).</summary>
+    [Test]
+    public async Task ReStrapKeepsDriverActions()
+    {
+        await SetUpTank();
+        await Sit("RMCSeatTankDriver");
+
+        await Server.WaitAssertion(() =>
+        {
+            var seat = Seat("RMCSeatTankDriver");
+            Assert.That(_buckle.TryUnbuckle(_crew, _crew), Is.True);
+            Assert.That(SEntMan.HasComponent<DutyTankDriverComponent>(_crew), Is.False, "Компонент водителя пережил вставание.");
+            Assert.That(_buckle.TryBuckle(_crew, _crew, seat), Is.True);
+        });
+        await RunTicksSync(10);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.TryGetComponent(_crew, out DutyTankDriverComponent? driver), Is.True, "Водитель потерял компонент после пересадки.");
+            Assert.That(driver!.Actions, Is.Not.Empty, "Действия хотбара пропали.");
+        });
+    }
+
+    /// <summary>Заправка из цистерны рядом: verb доезжает до DoAfter и переливает топливо.</summary>
+    [Test]
+    public async Task RefuelFromNearbyTank()
+    {
+        await SetUpTank();
+        var user = EntityUid.Invalid;
+        var source = EntityUid.Invalid;
+        await Server.WaitPost(() =>
+        {
+            user = SEntMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(_grid, 0.5f, 3.2f));
+            source = SEntMan.SpawnAttachedTo("WeldingFuelTankFull", new EntityCoordinates(_grid, 2.5f, 3.2f));
+        });
+        await RunTicksSync(5);
+
+        var before = FixedPoint2.Zero;
+        await Server.WaitAssertion(() =>
+        {
+            before = _engine.GetFuelSolution(Engine)!.Value.Comp.Solution.Volume;
+            var verb = _verbs.GetLocalVerbs(_tank, user, typeof(InteractionVerb))
+                .FirstOrDefault(v => v.Text == _loc.GetString("duty-tank-verb-refuel"));
+            Assert.That(verb, Is.Not.Null, "Нет verb заправки рядом с цистерной.");
+            verb!.Act!();
+        });
+        await RunSeconds(4f);
+        await Server.WaitAssertion(() =>
+        {
+            var after = _engine.GetFuelSolution(Engine)!.Value.Comp.Solution.Volume;
+            Assert.That(after, Is.GreaterThan(before), "Топливо не перелилось в танк.");
+        });
     }
 }

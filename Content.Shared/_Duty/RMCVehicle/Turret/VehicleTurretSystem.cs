@@ -3,6 +3,7 @@ using Content.Shared._Duty.Tank.Drive;
 using Content.Shared._Duty.Tank.Modules;
 using Content.Shared._Duty.Tank.Turret;
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Content.Shared._RMC14.Weapons.Ranged;
 using Content.Shared.Vehicle.Components;
@@ -36,13 +37,15 @@ public sealed class VehicleTurretSystem : EntitySystem
     // _Duty: питание привода башни танка
     [Dependency] private readonly DutyTankTurretPowerSystem _dutyPower = default!;
 
+    private readonly List<(EntityUid Uid, VehicleTurretComponent Turret, EntityUid Vehicle, EntityUid AnchorUid, VehicleTurretComponent AnchorTurret)> _deferredTransforms = new();
+
     public override void Initialize()
     {
         UpdatesAfter.Add(typeof(GridVehicleMoverSystem));
         SubscribeLocalEvent<VehicleTurretComponent, EntInsertedIntoContainerMessage>(OnInserted);
         SubscribeLocalEvent<VehicleTurretComponent, EntRemovedFromContainerMessage>(OnRemoved);
         SubscribeLocalEvent<VehicleTurretComponent, ComponentShutdown>(OnShutdown);
-        SubscribeLocalEvent<VehicleTurretComponent, DutyGunAimEvent>(OnAttemptShoot, after: new[] { typeof(VehicleTurretMuzzleSystem) });
+        SubscribeLocalEvent<VehicleTurretComponent, DutyGunAimEvent>(OnAttemptShoot);
         SubscribeNetworkEvent<VehicleTurretRotateEvent>(OnRotateEvent);
     }
 
@@ -50,6 +53,8 @@ public sealed class VehicleTurretSystem : EntitySystem
     {
         if (_net.IsClient && _timing.ApplyingState)
             return;
+
+        _deferredTransforms.Clear();
 
         var query = EntityQueryEnumerator<VehicleTurretComponent>();
         while (query.MoveNext(out var uid, out var turret))
@@ -64,26 +69,28 @@ public sealed class VehicleTurretSystem : EntitySystem
             }
 
             UpdateTurretRotation(uid, turret, vehicle, frameTime);
-        }
+            TryGetAnchorTurret(uid, turret, out var anchorUid, out var anchorTurret);
 
-        query = EntityQueryEnumerator<VehicleTurretComponent>();
-        while (query.MoveNext(out var uid, out var turret))
-        {
-            if (!ShouldUpdateTransforms(turret))
-                continue;
-
-            if (!TryGetVehicle(uid, out var vehicle))
+            // Башни-вложения читают поворот якоря — его шаг мог ещё не выполниться в этом проходе, считаем их после цикла.
+            if (anchorUid != uid)
             {
-                CleanupVisual(turret);
+                _deferredTransforms.Add((uid, turret, vehicle, anchorUid, anchorTurret));
                 continue;
             }
-
-            TryGetAnchorTurret(uid, turret, out var anchorUid, out var anchorTurret);
 
             EnsureVisual(uid, turret, vehicle);
             InitializeRotation(anchorUid, anchorTurret, vehicle);
             UpdateTurretTransforms(uid, turret, vehicle, anchorUid, anchorTurret);
         }
+
+        foreach (var (uid, turret, vehicle, anchorUid, anchorTurret) in _deferredTransforms)
+        {
+            EnsureVisual(uid, turret, vehicle);
+            InitializeRotation(anchorUid, anchorTurret, vehicle);
+            UpdateTurretTransforms(uid, turret, vehicle, anchorUid, anchorTurret);
+        }
+
+        _deferredTransforms.Clear();
     }
 
     private void OnInserted(Entity<VehicleTurretComponent> ent, ref EntInsertedIntoContainerMessage args)
@@ -156,11 +163,20 @@ public sealed class VehicleTurretSystem : EntitySystem
             return;
 
         var targetCoords = GetCoordinates(args.Coordinates);
+
+        // Координаты приходят от клиента: отсекаем NaN/Inf и точки на чужой карте.
+        if (!float.IsFinite(targetCoords.Position.X) || !float.IsFinite(targetCoords.Position.Y))
+            return;
+
         var originMap = _transform.ToMapCoordinates(originCoords);
         var targetMap = _transform.ToMapCoordinates(targetCoords);
+
+        if (targetMap.MapId == MapId.Nullspace || targetMap.MapId != originMap.MapId)
+            return;
+
         var direction = targetMap.Position - originMap.Position;
 
-        if (direction.LengthSquared() <= 0.0001f)
+        if (!float.IsFinite(direction.X) || !float.IsFinite(direction.Y) || direction.LengthSquared() <= 0.0001f)
             return;
 
         var vehicleRot = _transform.GetWorldRotation(vehicle);
@@ -179,7 +195,7 @@ public sealed class VehicleTurretSystem : EntitySystem
         if (turret.VisualEntity is { } existing && Exists(existing))
             return;
 
-        var visual = Spawn(TurretVisual, new EntityCoordinates(vehicle, Vector2.Zero));
+        var visual = SpawnAttachedTo(TurretVisual, new EntityCoordinates(vehicle, Vector2.Zero));
         var visualComp = EnsureComp<VehicleTurretVisualComponent>(visual);
         visualComp.Turret = GetNetEntity(turretUid);
         Dirty(visual, visualComp);
@@ -267,16 +283,24 @@ public sealed class VehicleTurretSystem : EntitySystem
             visualLocalRot = localRot;
         }
 
-        var turretXform = Transform(turretUid);
-        _transform.SetCoordinates(turretUid, turretXform, turretCoords);
-        _transform.SetLocalRotation(turretUid, turretLocalRot, turretXform);
+        ApplyTransform(turretUid, turretCoords, turretLocalRot);
 
         if (turret.VisualEntity is not { } visual || !Exists(visual))
             return;
 
-        var visualXform = Transform(visual);
-        _transform.SetCoordinates(visual, visualXform, visualCoords);
-        _transform.SetLocalRotation(visual, visualLocalRot, visualXform);
+        ApplyTransform(visual, visualCoords, visualLocalRot);
+    }
+
+    /// <summary>Выставляет координаты и поворот, только если они реально изменились (иначе лишняя работа каждый кадр).</summary>
+    private void ApplyTransform(EntityUid uid, EntityCoordinates coords, Angle localRot)
+    {
+        var xform = Transform(uid);
+
+        if (xform.Coordinates != coords)
+            _transform.SetCoordinates(uid, xform, coords);
+
+        if (xform.LocalRotation != localRot)
+            _transform.SetLocalRotation(uid, localRot, xform);
     }
 
     public void TryGetAnchorTurret(
@@ -802,7 +826,7 @@ public sealed class VehicleTurretSystem : EntitySystem
             Dirty(turretUid, turret);
         }
 
-        if (MathF.Abs(speed - drive.CurrentSpeed) > 0.001f)
+        if (drive.CurrentSpeed != speed)
         {
             drive.CurrentSpeed = speed;
             Dirty(turretUid, drive);
@@ -813,8 +837,7 @@ public sealed class VehicleTurretSystem : EntitySystem
     {
         // _Duty: в RMC точку вылета переносит GunMuzzleOffset. Без этого снаряд родился бы у наводчика —
         // внутри интерьера, на другой карте. Делаем до всех выходов, чтобы повтор предикта тоже был верным.
-        if (!HasComp<VehicleTurretMuzzleComponent>(ent.Owner) &&
-            TryGetTurretPose(ent.Owner, out var dutyOrigin, out _, ent.Comp))
+        if (TryGetTurretPose(ent.Owner, out var dutyOrigin, out _, ent.Comp))
         {
             args.FromCoordinates = dutyOrigin;
         }
@@ -997,6 +1020,9 @@ public sealed class VehicleTurretSystem : EntitySystem
         Angle desiredRotation,
         bool allowReverseDelay)
     {
+        if (!double.IsFinite(desiredRotation.Theta))
+            return;
+
         var delta = Angle.ShortestDistance(turret.TargetRotation, desiredRotation);
         var deadzone = MathHelper.DegreesToRadians(MathF.Max(0f, turret.RotationInputDeadzoneDegrees));
 
@@ -1090,7 +1116,11 @@ public sealed class VehicleTurretSystem : EntitySystem
 
         if (!TryComp(user, out VehicleWeaponsOperatorComponent? operatorComp) ||
             operatorComp.Vehicle != vehicle)
-            return true;
+        {
+            // Стрелять из башни может только её оператор: огонь идёт через DutyGetGunEvent оператора,
+            // иного легитимного пути (AI, автотурель) для башен техники нет.
+            return false;
+        }
 
         if (operatorComp.SelectedWeapon != turretUid)
             return false;

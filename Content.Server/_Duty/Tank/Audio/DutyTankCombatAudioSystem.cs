@@ -273,9 +273,7 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
             }
         }
 
-        if (_states.Count == _seen.Count)
-            return;
-
+        // Сравнивать по числу нельзя: один танк ушёл, другой появился — размеры равны, а ключ-призрак остаётся.
         _stale.Clear();
         foreach (var uid in _states.Keys)
         {

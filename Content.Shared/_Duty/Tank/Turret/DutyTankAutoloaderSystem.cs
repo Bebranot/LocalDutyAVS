@@ -43,6 +43,46 @@ public sealed partial class DutyTankAutoloaderSystem : EntitySystem
         SubscribeLocalEvent<DutyTankCannonComponent, AttemptShootEvent>(OnAttemptShoot);
         SubscribeLocalEvent<DutyTankCannonComponent, GunShotEvent>(OnGunShot);
         SubscribeLocalEvent<DutyTankCannonComponent, DutyGetGunCooldownEvent>(OnGetCooldown);
+        SubscribeLocalEvent<DutyTankAutoloaderComponent, EntRemovedFromContainerMessage>(OnCannonRemoved);
+    }
+
+    /// <summary>
+    /// Хардпоинт вынули или снесли: ссылки на него в состоянии автомата не должны остаться,
+    /// иначе по сети поедет uid удалённой пушки, а «заряжено» зависнет на призраке.
+    /// </summary>
+    private void OnCannonRemoved(Entity<DutyTankAutoloaderComponent> ent, ref EntRemovedFromContainerMessage args)
+    {
+        if (_net.IsClient)
+            return;
+
+        var auto = ent.Comp;
+        var removed = args.Entity;
+        var changed = false;
+
+        if (auto.ChamberedSlot == removed)
+        {
+            auto.ChamberedSlot = null;
+            changed = true;
+        }
+
+        if (auto.LastType == removed)
+        {
+            auto.LastType = null;
+            changed = true;
+        }
+
+        if (auto.LoadingTarget == removed)
+        {
+            auto.LoadingTarget = null;
+            changed = true;
+        }
+
+        if (!changed)
+            return;
+
+        Dirty(ent);
+        if (_turret.TryGetVehicle(ent.Owner, out var tank))
+            _weapons.RefreshVehicleWeaponsUi(tank);
     }
 
     public override void Update(float frameTime)
@@ -188,6 +228,15 @@ public sealed partial class DutyTankAutoloaderSystem : EntitySystem
     private bool TryChamberInitially(Entity<DutyTankAutoloaderComponent> loader, EntityUid cannon)
     {
         var auto = loader.Comp;
+
+        // Ссылки на удалённые пушки за «занято» не считаем.
+        if (auto.ChamberedSlot is { } chambered && !Exists(chambered))
+            auto.ChamberedSlot = null;
+        if (auto.LoadingTarget is { } loading && !Exists(loading))
+            auto.LoadingTarget = null;
+        if (auto.LastType is { } last && !Exists(last))
+            auto.LastType = null;
+
         if (auto.ChamberedSlot != null || auto.LoadingTarget != null || auto.LastType != null)
             return false;
 
@@ -212,6 +261,12 @@ public sealed partial class DutyTankAutoloaderSystem : EntitySystem
         auto.RamPlayed = false;
         auto.LoadMode = mode;
         Dirty(loader.Owner, auto);
+
+        if (_net.IsServer)
+        {
+            var loading = new DutyTankCannonLoadingEvent(tank, cannon);
+            RaiseLocalEvent(ref loading);
+        }
 
         _audio.PlayPvs(auto.EjectorSound, tank);
         if (!sameType)
@@ -285,6 +340,14 @@ public sealed partial class DutyTankAutoloaderSystem : EntitySystem
     {
         var auto = loader.Comp;
         auto.LoadingTarget = null;
+
+        // Пока шёл цикл, пушку могли вынуть из башни или заменить: заряжать нечего.
+        if (!TryGetLoader(cannon, out var holder, out _, out _) || holder != loader.Owner)
+        {
+            Dirty(loader.Owner, auto);
+            _weapons.RefreshVehicleWeaponsUi(tank);
+            return;
+        }
 
         if (GetAmmo(cannon) <= 0)
         {

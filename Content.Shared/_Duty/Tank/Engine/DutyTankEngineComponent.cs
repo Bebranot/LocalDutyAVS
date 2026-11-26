@@ -33,7 +33,7 @@ public enum DutyTankStarter : byte
 /// Ведёт сервер (DutyTankEngineSystem), раз в 0.2 с. Клиенту поля нужны для предикта тяги, приборов и звука.
 /// Здоровье двигателя лежит в DutyTankModulesComponent (модуль Engine), топливо — в растворе <see cref="FuelSolution"/>.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 public sealed partial class DutyTankEngineComponent : Component
 {
     // --- Тумблеры ---
@@ -102,7 +102,7 @@ public sealed partial class DutyTankEngineComponent : Component
     [DataField, AutoNetworkedField]
     public float FuelMax = 600f;
 
-    [DataField, AutoNetworkedField]
+    [DataField, AutoNetworkedField, AutoPausedField]
     public TimeSpan CrankEnd;
 
     /// <summary>Идёт автоматический пуск.</summary>
@@ -149,18 +149,18 @@ public sealed partial class DutyTankEngineComponent : Component
 
     // --- Только сервер ---
 
-    [ViewVariables]
+    [ViewVariables, AutoPausedField]
     public TimeSpan NextUpdate;
 
     /// <summary>Шаг автопуска.</summary>
     [ViewVariables]
     public int AutoStep;
 
-    [ViewVariables]
+    [ViewVariables, AutoPausedField]
     public TimeSpan AutoNext;
 
     /// <summary>До какого момента автопуск ждёт давления масла.</summary>
-    [ViewVariables]
+    [ViewVariables, AutoPausedField]
     public TimeSpan AutoOilDeadline;
 
     [ViewVariables]
@@ -170,7 +170,27 @@ public sealed partial class DutyTankEngineComponent : Component
     [ViewVariables]
     public float FuelDebt;
 
+    /// <summary>Накопленный износ двигателя: применяем к модулю пачкой, чтобы не спамить событиями и Dirty.</summary>
+    [ViewVariables]
+    public float PendingWear;
+
+    /// <summary>Сколько опросов подряд значения отличаются от отправленного меньше порога: потом досылаем точные.</summary>
+    [ViewVariables]
+    public int StaleUpdates;
+
+    /// <summary>Что ушло клиенту в прошлый раз: Dirty только при заметном сдвиге плавных значений.</summary>
+    [ViewVariables]
+    public DutyTankEngineSent Sent;
+
     public bool EngineRunning => State == DutyTankEngineState.Running;
+}
+
+/// <summary>Снимок сетевых полей двигателя на момент последнего Dirty из апдейта (только сервер, не сериализуется).</summary>
+public struct DutyTankEngineSent
+{
+    public float Battery, Air, FuelPressure, OilPressure, Temp, Fuel, Power;
+    public int Flags;
+    public string? Fault;
 }
 
 public enum DutyTankEngineChangeReason : byte

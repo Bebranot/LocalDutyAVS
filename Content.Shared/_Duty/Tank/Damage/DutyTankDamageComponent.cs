@@ -6,6 +6,7 @@ using Content.Shared._Duty.Tank.Modules;
 using Content.Shared.DoAfter;
 using Robust.Shared.Audio;
 using Robust.Shared.Serialization;
+using Robust.Shared.Timing;
 
 namespace Content.Shared._Duty.Tank.Damage;
 
@@ -43,6 +44,14 @@ public sealed partial class DutyTankDamageComponent : Component
 
     [DataField]
     public float ExtinguishTime = 5f;
+
+    /// <summary>Сколько воды уходит из огнетушителя на ручное тушение МТО.</summary>
+    [DataField]
+    public float ExtinguishWater = 20f;
+
+    /// <summary>Какая доля объёма огнетушителя должна быть заполнена, чтобы его можно было пустить на баллон ППО.</summary>
+    [DataField]
+    public float CylinderMinFill = 0.9f;
 
     /// <summary>Заряд ячейки, соответствующий полным аккумуляторам танка.</summary>
     [DataField]
@@ -92,6 +101,12 @@ public sealed partial class DutyTankDamageComponent : Component
 
     [ViewVariables]
     public TimeSpan NextTda;
+
+    /// <summary>
+    /// Один взрыв поднимает DamageModifyEvent по нескольку раз за тик (по тайлам рамы): бросок по узлам и звук — раз за тик.
+    /// </summary>
+    [ViewVariables]
+    public GameTick LastModuleHitTick;
 }
 
 /// <summary>Ремонт узла снаружи закончен.</summary>

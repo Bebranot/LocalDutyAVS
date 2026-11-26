@@ -38,6 +38,12 @@ public sealed class VehicleHornSystem : EntitySystem
         SubscribeNetworkEvent<VehicleHornRequestEvent>(OnHornRequest);
     }
 
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        CommandBinds.Unregister<VehicleHornSystem>();
+    }
+
     private void OnHornRequest(VehicleHornRequestEvent ev, EntitySessionEventArgs args)
     {
         if (!_net.IsServer)

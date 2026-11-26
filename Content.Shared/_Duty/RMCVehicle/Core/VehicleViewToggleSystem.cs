@@ -215,7 +215,11 @@ public sealed class VehicleViewToggleSystem : EntitySystem
         if (TerminatingOrDeleted(action))
             return;
 
-        if (user is { } actionUser)
+        // Действие в контейнере игрока может быть уже откреплено (пересадка в тот же тик) —
+        // снимать его «с игрока» нельзя: движок пишет ошибку. Снимаем только реально прикреплённое.
+        if (user is { } actionUser &&
+            TryComp(action, out ActionComponent? actionComp) &&
+            actionComp.AttachedEntity == actionUser)
             _actions.RemoveAction(actionUser, action);
         else
             _actions.RemoveAction(action);

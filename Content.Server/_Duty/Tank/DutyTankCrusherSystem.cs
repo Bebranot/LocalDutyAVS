@@ -34,6 +34,7 @@ public sealed class DutyTankCrusherSystem : EntitySystem
     private static readonly TimeSpan Knockdown = TimeSpan.FromSeconds(1.5);
 
     private readonly HashSet<Entity<MobStateComponent>> _mobs = new();
+    private readonly List<EntityUid> _expired = new();
 
     public override void Update(float frameTime)
     {
@@ -41,11 +42,57 @@ public sealed class DutyTankCrusherSystem : EntitySystem
         var query = EntityQueryEnumerator<DutyTankCrusherComponent, GridVehicleMoverComponent, FixturesComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var crusher, out var mover, out var fixtures, out var xform))
         {
-            if (now < crusher.NextCrush || MathF.Abs(mover.CurrentSpeed) < crusher.MinSpeed)
+            if (now < crusher.NextCrush)
                 continue;
 
             crusher.NextCrush = now + crusher.Interval;
+
+            // Выход из салона отслеживаем и на стоянке: вылезший в тот же шаг, когда танк тронулся, тоже под защитой.
+            TrackExits((uid, crusher), now);
+
+            if (MathF.Abs(mover.CurrentSpeed) < crusher.MinSpeed)
+                continue;
+
             Crush((uid, crusher), fixtures, xform, MathF.Abs(mover.CurrentSpeed));
+        }
+    }
+
+    /// <summary>Кто был в салоне на прошлом шаге и пропал сейчас, получает иммунитет к давке.</summary>
+    private void TrackExits(Entity<DutyTankCrusherComponent> tank, TimeSpan now)
+    {
+        var comp = tank.Comp;
+
+        if (comp.ExitImmunity.Count > 0)
+        {
+            _expired.Clear();
+            foreach (var (uid, until) in comp.ExitImmunity)
+            {
+                if (now >= until || TerminatingOrDeleted(uid))
+                    _expired.Add(uid);
+            }
+
+            foreach (var uid in _expired)
+            {
+                comp.ExitImmunity.Remove(uid);
+            }
+        }
+
+        if (!TryComp(tank, out VehicleInteriorComponent? interior))
+            return;
+
+        // Access-анализатор разрешает только чтение поля чужого компонента, поэтому берём ссылку в локальную.
+        var passengers = interior.Passengers;
+        var until2 = now + TimeSpan.FromSeconds(comp.ExitImmunitySeconds);
+        foreach (var prev in comp.PrevPassengers)
+        {
+            if (!passengers.Contains(prev))
+                comp.ExitImmunity[prev] = until2;
+        }
+
+        comp.PrevPassengers.Clear();
+        foreach (var passenger in passengers)
+        {
+            comp.PrevPassengers.Add(passenger);
         }
     }
 
@@ -74,7 +121,7 @@ public sealed class DutyTankCrusherSystem : EntitySystem
         _lookup.GetEntitiesInRange(xform.MapID, pos, MathF.Max(hull.Width, hull.Height), _mobs, LookupFlags.Dynamic | LookupFlags.Sundries);
         foreach (var mob in _mobs)
         {
-            if (_mobState.IsDead(mob, mob.Comp))
+            if (_mobState.IsDead(mob, mob.Comp) || tank.Comp.ExitImmunity.ContainsKey(mob.Owner))
                 continue;
 
             var local = (-rot).RotateVec(_transform.GetWorldPosition(mob) - pos);

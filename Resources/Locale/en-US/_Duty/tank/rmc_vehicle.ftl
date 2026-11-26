@@ -82,3 +82,25 @@ rmc-vehicle-weapons-ui-stabilization-on = Stabilization: On
 duty-tank-warp-point = Tank
 
 tiles-duty-tank-interior = tank interior floor
+
+# Снятие хардпоинтов, UI оружия
+rmc-vehicle-hardpoint-error-removal-cancelled = Hardpoint removal cancelled.
+rmc-vehicle-hardpoint-error-no-access = Unable to access hardpoint slots.
+rmc-vehicle-hardpoint-error-empty-slot = No hardpoint is installed in that slot.
+rmc-vehicle-hardpoint-error-free-arm = Free your power loader's active arm before removing that hardpoint.
+rmc-vehicle-hardpoint-error-remove-failed = Couldn't remove the hardpoint. Free a hand and try again.
+rmc-vehicle-hardpoint-error-loader-move-failed = Couldn't move the hardpoint into the power loader. Free the active arm and try again.
+rmc-vehicle-hardpoint-error-invalid-slot = Invalid hardpoint slot.
+rmc-vehicle-hardpoint-error-no-slot = That hardpoint slot does not exist.
+rmc-vehicle-hardpoint-error-remove-attachments-first = Remove the turret attachments before removing the turret.
+rmc-vehicle-hardpoint-error-finish-install = Finish installing that hardpoint before removing it.
+rmc-vehicle-hardpoint-error-need-power-loader = You need to be operating a power loader to remove this hardpoint.
+rmc-vehicle-hardpoint-error-already-removing = That hardpoint is already being removed.
+rmc-vehicle-hardpoint-error-need-prying = You need a prying tool to remove this hardpoint.
+rmc-vehicle-hardpoint-error-start-failed = Couldn't start hardpoint removal.
+rmc-vehicle-hardpoint-frame-finish-tightening = Finish tightening the frame with a wrench.
+rmc-vehicle-hardpoint-frame-weld-first = Weld the frame before tightening it.
+rmc-hardpoint-ui-open-slot = Open: {$slot}
+rmc-vehicle-ammo-loader-ui-slot-tooltip = Rounds: {$current}/{$max}
+rmc-vehicle-weapons-ui-ammo-counter = Ammo: {$current}/{$max}
+rmc-vehicle-weapons-ui-stored-magazines = Stored: {$current}/{$max}

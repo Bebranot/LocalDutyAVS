@@ -40,7 +40,8 @@ public sealed class HardpointBoundUserInterface : BoundUserInterface, IRefreshab
         if (_menu != null)
             _menu.OnClose -= Close;
 
-        _menu?.Dispose();
+        _menu?.ClearPreviewOverlays();
+        _menu?.Close();
         _menu = null;
     }
 

@@ -34,3 +34,5 @@ duty-tank-damage-examine-fire = [color=red]Fire and smoke are pouring from the e
 duty-tank-damage-examine-track-left = [color=orange]The left track has come off.[/color]
 duty-tank-damage-examine-track-right = [color=orange]The right track has come off.[/color]
 duty-tank-damage-examine-broken = [color=orange]Out of order: { $module }.[/color]
+duty-tank-damage-extinguisher-empty = The extinguisher is empty.
+duty-tank-damage-cylinder-not-full = The extinguisher is not full enough to make a cylinder.

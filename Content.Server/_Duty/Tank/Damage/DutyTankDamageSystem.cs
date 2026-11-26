@@ -64,6 +64,9 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
     // Переиспользуемый список весов, чтобы не аллоцировать на каждое попадание.
     private readonly List<(DutyTankModule Module, float Weight)> _weights = new();
 
+    // Копия пассажиров: TryChangeDamage может убить моба и вытащить его из салона посреди обхода.
+    private readonly List<EntityUid> _passengerBuffer = new();
+
     public override void Initialize()
     {
         _driveQuery = GetEntityQuery<DutyTankDriveComponent>();
@@ -90,6 +93,15 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
         var total = args.OriginalDamage.GetTotal().Float();
         if (total <= 0f || !TryComp(ent, out DutyTankModulesComponent? modules))
             return;
+
+        // Взрыв приходит в многотайловую раму несколько раз за один тик: один бросок по узлам на тик.
+        // Окно по времени не годится — оно глотало бы честные попадания очереди пулемёта.
+        // Урон корпусу это не затрагивает: событие мы не меняем.
+        var tick = _timing.CurTick;
+        if (tick == ent.Comp.LastModuleHitTick)
+            return;
+
+        ent.Comp.LastModuleHitTick = tick;
 
         // Пробитие — это и есть попадание по узлу; остальное броня держит, и звучит это иначе.
         var explosive = IsExplosive(args.OriginalDamage, total);
@@ -457,11 +469,14 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
             return;
 
         var heat = new DamageSpecifier(_proto.Index(HeatType), FixedPoint2.New(1));
-        foreach (var passenger in interior.Passengers)
+        _passengerBuffer.Clear();
+        _passengerBuffer.AddRange(interior.Passengers);
+        foreach (var passenger in _passengerBuffer)
         {
-            if (_damageableQuery.HasComp(passenger))
+            if (!TerminatingOrDeleted(passenger) && _damageableQuery.HasComp(passenger))
                 _damage.TryChangeDamage(passenger, heat, true, false);
         }
+        _passengerBuffer.Clear();
     }
 
     private void SpawnFireEffect(DutyTankDamageComponent comp, TransformComponent xform)
@@ -470,7 +485,7 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
         var forward = xform.LocalRotation.ToWorldVec();
         var jitter = new Vector2(_random.NextFloat(-0.4f, 0.4f), _random.NextFloat(-0.4f, 0.4f));
         var coords = xform.Coordinates.Offset(-forward * 1.2f + jitter);
-        Spawn(comp.FireEffect, coords);
+        SpawnAttachedTo(comp.FireEffect, coords);
     }
 
     private void SpawnTdaSmoke(DutyTankDamageComponent comp, TransformComponent xform)
@@ -478,7 +493,7 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
         var forward = xform.LocalRotation.ToWorldVec();
         var coords = xform.Coordinates.Offset(-forward * 2.2f);
 
-        var smoke = Spawn(comp.SmokeEffect, coords);
+        var smoke = SpawnAttachedTo(comp.SmokeEffect, coords);
         _smoke.StartSmoke(smoke, new Solution(), 8f, _random.Next(3, 6));
     }
 

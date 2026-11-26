@@ -18,6 +18,53 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
     private const float MinVehicleSpeed = 0.01f;
     private const float MinMoveDistance = 0.0001f;
 
+    // _Duty-start: Dirty мувера только при изменении. Раньше каждый фиксированный шаг (60 Гц) грязнил компонент
+    // у любой техники, даже у стоящей с заглушённым двигателем, и сервер слал её состояние без остановки.
+    // Здесь все сетевые поля, которые пишет шаг движения; настройки (DataField) шаг не трогает.
+    private readonly record struct MoverNetState(
+        Vector2i CurrentTile,
+        Vector2i TargetTile,
+        Vector2 Position,
+        Vector2 TargetPosition,
+        Vector2i CurrentDirection,
+        Vector2i PushDirection,
+        float CurrentSpeed,
+        TimeSpan NextPushTime,
+        TimeSpan NextTurnTime,
+        TimeSpan InPlaceTurnBlockUntil,
+        bool IsCommittedToMove,
+        bool IsPushMove,
+        bool IsMoving,
+        float SmashSlowdownMultiplier,
+        TimeSpan SmashSlowdownUntil)
+    {
+        public static MoverNetState Of(GridVehicleMoverComponent m) => new(
+            m.CurrentTile,
+            m.TargetTile,
+            m.Position,
+            m.TargetPosition,
+            m.CurrentDirection,
+            m.PushDirection,
+            m.CurrentSpeed,
+            m.NextPushTime,
+            m.NextTurnTime,
+            m.InPlaceTurnBlockUntil,
+            m.IsCommittedToMove,
+            m.IsPushMove,
+            m.IsMoving,
+            m.SmashSlowdownMultiplier,
+            m.SmashSlowdownUntil);
+    }
+
+    // Сравнение точное и на клиенте: откат предикта сбрасывает только грязные компоненты, так что пропускаем
+    // Dirty лишь тогда, когда откатывать нечего.
+    private void DirtyMoverIfChanged(EntityUid uid, GridVehicleMoverComponent mover, in MoverNetState before)
+    {
+        if (!MoverNetState.Of(mover).Equals(before))
+            Dirty(uid, mover);
+    }
+    // _Duty-end
+
     private void UpdateMovement(
         EntityUid uid,
         GridVehicleMoverComponent mover,
@@ -28,6 +75,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         bool pushing,
         float frameTime)
     {
+        var netBefore = MoverNetState.Of(mover); // _Duty
         if (vehicle.Operator != null)
         {
             var canRunEvent = new VehicleCanRunEvent((uid, vehicle));
@@ -37,7 +85,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
                 StopMover(mover);
                 DutyIdleDrive(uid, frameTime); // _Duty: дизель тарахтит и без хода
                 SetGridPosition(uid, grid, mover.Position);
-                Dirty(uid, mover);
+                DirtyMoverIfChanged(uid, mover, netBefore); // _Duty: было безусловное Dirty
                 return;
             }
         }
@@ -77,7 +125,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         if (moved || mover.IsMoving)
             _physics.WakeBody(uid);
 
-        Dirty(uid, mover);
+        DirtyMoverIfChanged(uid, mover, netBefore); // _Duty: было безусловное Dirty
     }
 
     private bool UpdatePushMovement(
@@ -1024,17 +1072,12 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
 
         if (TryComp<VehicleOverchargeComponent>(uid, out var overcharge) && _timing.CurTime < overcharge.ActiveUntil)
             speed *= overcharge.SpeedMultiplier;
-        if (TryComp<VehicleSpeedModifierComponent>(uid, out var speedMod))
-            speed *= speedMod.SpeedMultiplier;
 
         return speed;
     }
 
     private float GetAccelerationModifier(EntityUid uid)
     {
-        if (TryComp<VehicleAccelerationModifierComponent>(uid, out var accelMod))
-            return MathF.Max(0.05f, accelMod.AccelerationMultiplier);
-
         return 1f;
     }
 
@@ -1124,7 +1167,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             return;
 
         var coords = new EntityCoordinates(grid, gridPos);
-        var local = coords.WithEntityId(xform.ParentUid, _transform, EntityManager).Position;
+        var local = _transform.WithEntityId(coords, xform.ParentUid).Position;
 
         _transform.SetLocalPosition(uid, local, xform);
     }

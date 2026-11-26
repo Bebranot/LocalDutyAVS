@@ -29,7 +29,6 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
     private static readonly EntProtoId HardpointTypeSupport = "HardpointTypeSupport";
 
     [Dependency] private readonly SharedActionsSystem _actions = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedContentEyeSystem _contentEye = default!;
     [Dependency] private readonly SharedEyeSystem _eye = default!;
     [Dependency] private readonly VehicleHardpointAmmoSystem _hardpointAmmo = default!;
@@ -79,7 +78,7 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
             return;
 
         if (args.Popup)
-            _popup.PopupClient(Loc.GetString("rmc-skills-cant-operate", ("target", ent)), args.Buckle, args.User);
+            _popup.PopupEntity(Loc.GetString("rmc-skills-cant-operate", ("target", ent)), args.Buckle, args.User);
 
         args.Cancelled = true;
     }
@@ -287,7 +286,7 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
             weapons.HardpointOperators.TryGetValue(mountedWeapon.Value, out var currentOperator) &&
             currentOperator != actor)
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-weapons-ui-hardpoint-in-use", ("operator", currentOperator)), seat, actor);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-weapons-ui-hardpoint-in-use", ("operator", currentOperator)), seat, actor);
             UpdateWeaponsUiForAllOperators(vehicleUid, weapons, hardpoints, itemSlots);
             return true;
         }
@@ -402,18 +401,6 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
             cursorMaxOffset = Math.Max(cursorMaxOffset, seatComp.BaseViewCursorMaxOffset);
             cursorOffsetSpeed = MathF.Max(cursorOffsetSpeed, seatComp.BaseViewCursorOffsetSpeed);
             cursorPvsIncrease = Math.Max(cursorPvsIncrease, seatComp.BaseViewCursorPvsIncrease);
-            hasView = true;
-        }
-
-        if (seatComp != null &&
-            (seatComp.IsPrimaryOperatorSeat || HasBaseGunnerView(seatComp)) &&
-            TryComp(vehicle, out VehicleGunnerViewComponent? gunnerView) &&
-            gunnerView.PvsScale > 0f)
-        {
-            pvsScale = Math.Max(pvsScale, gunnerView.PvsScale);
-            cursorMaxOffset = Math.Max(cursorMaxOffset, gunnerView.CursorMaxOffset);
-            cursorOffsetSpeed = MathF.Max(cursorOffsetSpeed, gunnerView.CursorOffsetSpeed);
-            cursorPvsIncrease = Math.Max(cursorPvsIncrease, gunnerView.CursorPvsIncrease);
             hasView = true;
         }
 

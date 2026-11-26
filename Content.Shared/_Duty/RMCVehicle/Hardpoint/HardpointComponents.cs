@@ -150,13 +150,6 @@ public sealed partial class HardpointIntegrityComponent : Component
     public bool Repairing;
 }
 
-[RegisterComponent]
-public sealed partial class HardpointDamageModifierComponent : Component
-{
-    [DataField]
-    public List<ProtoId<DamageModifierSetPrototype>> ModifierSets = new();
-}
-
 [Serializable, NetSerializable]
 public sealed partial class HardpointInsertDoAfterEvent : DoAfterEvent
 {

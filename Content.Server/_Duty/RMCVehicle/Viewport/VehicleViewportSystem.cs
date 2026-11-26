@@ -29,6 +29,16 @@ public sealed class VehicleViewportSystem : EntitySystem
         SubscribeLocalEvent<VehicleEnterComponent, GetVerbsEvent<AlternativeVerb>>(OnVehicleEnterVerbs);
         SubscribeLocalEvent<VehicleViewportUserComponent, MoveInputEvent>(OnUserMove);
         SubscribeLocalEvent<VehicleViewportUserComponent, MoveEvent>(OnUserMoved);
+        SubscribeLocalEvent<VehicleViewportUserComponent, ComponentShutdown>(OnUserShutdown);
+    }
+
+    /// <summary>
+    /// Игрока удалили/загибнули с открытым «заглядыванием» — якорь PeekTarget иначе остаётся в мире навсегда.
+    /// </summary>
+    private void OnUserShutdown(Entity<VehicleViewportUserComponent> ent, ref ComponentShutdown args)
+    {
+        if (ent.Comp.PeekTarget is { } peekTarget && Exists(peekTarget))
+            QueueDel(peekTarget);
     }
 
     private void OnActivate(Entity<VehicleViewportComponent> ent, ref ActivateInWorldEvent args)
@@ -53,8 +63,17 @@ public sealed class VehicleViewportSystem : EntitySystem
 
     private void OnUserMoved(Entity<VehicleViewportUserComponent> ent, ref MoveEvent args)
     {
-        if (_net.IsClient ||
-            ent.Comp.Source is not { } source ||
+        if (_net.IsClient)
+            return;
+
+        // _Duty: удаляемый игрок не должен идти в проверку видимости
+        if (TerminatingOrDeleted(ent.Owner))
+        {
+            CloseViewport(ent.Owner, ent.Comp);
+            return;
+        }
+
+        if (ent.Comp.Source is not { } source ||
             _interaction.InRangeUnobstructed(ent.Owner, source))
         {
             return;
@@ -162,7 +181,7 @@ public sealed class VehicleViewportSystem : EntitySystem
         if (TryComp(user, out EyeComponent? eye))
             userState.PreviousTarget = eye.Target;
         userState.Source = vehicle;
-        userState.PeekTarget = Spawn(VehiclePeekAnchor, peekCoords);
+        userState.PeekTarget = SpawnAttachedTo(VehiclePeekAnchor, peekCoords);
 
         var watching = EnsureComp<VehicleWatchingComponent>(user);
         watching.Watching = vehicle;

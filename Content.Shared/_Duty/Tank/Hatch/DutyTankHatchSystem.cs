@@ -293,7 +293,7 @@ public sealed partial class DutyTankHatchSystem : EntitySystem
         }
 
         // UseTool сам проверит, что сварка зажжена и в ней хватает топлива, и проиграет её звук.
-        _tool.UseTool(tool, user, target, hatch.WeldTime, WeldingQuality, new DutyTankHatchWeldDoAfterEvent(), hatch.WeldFuel);
+        _tool.UseTool(tool, user, target, hatch.WeldTime, WeldingQuality, new DutyTankHatchWeldDoAfterEvent(!hatch.Welded), hatch.WeldFuel);
     }
 
     private void OnTankWeld(Entity<DutyTankHatchComponent> ent, ref DutyTankHatchWeldDoAfterEvent args)
@@ -322,7 +322,11 @@ public sealed partial class DutyTankHatchSystem : EntitySystem
         if (_net.IsClient)
             return;
 
-        hatch.Welded = !hatch.Welded;
+        // Уже в нужном состоянии (второй DoAfter доварил то же самое): не переключаем обратно.
+        if (hatch.Welded == args.TargetWelded)
+            return;
+
+        hatch.Welded = args.TargetWelded;
         if (hatch.Welded)
             hatch.Open = false;
 

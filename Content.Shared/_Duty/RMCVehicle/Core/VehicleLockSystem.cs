@@ -83,8 +83,12 @@ public sealed class VehicleLockSystem : EntitySystem
 
         var lockComp = EnsureComp<VehicleLockComponent>(vehicle);
 
-        if (actionComp.Action == null || TerminatingOrDeleted(actionComp.Action.Value))
-            actionComp.Action = _actions.AddAction(user, actionComp.ActionId);
+        // _Duty: прототипа действия у нас нет — ActionId не задан, действие не выдаём
+        if ((actionComp.Action == null || TerminatingOrDeleted(actionComp.Action.Value)) &&
+            actionComp.ActionId is { } actionId)
+        {
+            actionComp.Action = _actions.AddAction(user, actionId);
+        }
 
         if (actionComp.Action is { } actionUid)
         {

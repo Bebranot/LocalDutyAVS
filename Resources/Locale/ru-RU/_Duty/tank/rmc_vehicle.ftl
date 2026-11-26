@@ -82,3 +82,25 @@ rmc-vehicle-weapons-ui-stabilization-on = Стабилизация: вкл.
 duty-tank-warp-point = Танк
 
 tiles-duty-tank-interior = пол отсека танка
+
+# Снятие хардпоинтов, UI оружия
+rmc-vehicle-hardpoint-error-removal-cancelled = Снятие хардпоинта отменено.
+rmc-vehicle-hardpoint-error-no-access = Не удаётся получить доступ к слотам хардпоинтов.
+rmc-vehicle-hardpoint-error-empty-slot = В этом слоте нет хардпоинта.
+rmc-vehicle-hardpoint-error-free-arm = Освободите активную руку погрузчика, прежде чем снимать хардпоинт.
+rmc-vehicle-hardpoint-error-remove-failed = Не удалось снять хардпоинт. Освободите руку и попробуйте снова.
+rmc-vehicle-hardpoint-error-loader-move-failed = Не удалось переложить хардпоинт в погрузчик. Освободите активную руку и попробуйте снова.
+rmc-vehicle-hardpoint-error-invalid-slot = Некорректный слот хардпоинта.
+rmc-vehicle-hardpoint-error-no-slot = Такого слота хардпоинта не существует.
+rmc-vehicle-hardpoint-error-remove-attachments-first = Сначала снимите навесное оборудование башни, а потом саму башню.
+rmc-vehicle-hardpoint-error-finish-install = Сначала закончите установку этого хардпоинта.
+rmc-vehicle-hardpoint-error-need-power-loader = Чтобы снять этот хардпоинт, нужно управлять погрузчиком.
+rmc-vehicle-hardpoint-error-already-removing = Этот хардпоинт уже снимают.
+rmc-vehicle-hardpoint-error-need-prying = Чтобы снять этот хардпоинт, нужен инструмент для поддевания (монтировка).
+rmc-vehicle-hardpoint-error-start-failed = Не удалось начать снятие хардпоинта.
+rmc-vehicle-hardpoint-frame-finish-tightening = Закончите затяжку рамы гаечным ключом.
+rmc-vehicle-hardpoint-frame-weld-first = Сначала заварите раму, затем затягивайте.
+rmc-hardpoint-ui-open-slot = Свободно: {$slot}
+rmc-vehicle-ammo-loader-ui-slot-tooltip = Патронов: {$current}/{$max}
+rmc-vehicle-weapons-ui-ammo-counter = Боезапас: {$current}/{$max}
+rmc-vehicle-weapons-ui-stored-magazines = В запасе: {$current}/{$max}

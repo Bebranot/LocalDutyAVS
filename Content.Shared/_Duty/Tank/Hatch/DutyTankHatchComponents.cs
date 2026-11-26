@@ -80,5 +80,27 @@ public sealed partial class DutyTankHatchToggleActionEvent : InstantActionEvent;
 
 public sealed partial class DutyTankHatchLockActionEvent : InstantActionEvent;
 
+/// <summary>
+/// Заварка или срезание шва. Целевое состояние зашито в событие: два параллельных DoAfter с разных сторон
+/// (снаружи и с панели в салоне) не должны переключить люк туда-сюда, а должны привести его к одному и тому же.
+/// </summary>
 [Serializable, NetSerializable]
-public sealed partial class DutyTankHatchWeldDoAfterEvent : SimpleDoAfterEvent;
+public sealed partial class DutyTankHatchWeldDoAfterEvent : DoAfterEvent
+{
+    /// <summary>Каким должно стать <c>Welded</c> по завершении.</summary>
+    public bool TargetWelded;
+
+    public DutyTankHatchWeldDoAfterEvent()
+    {
+    }
+
+    public DutyTankHatchWeldDoAfterEvent(bool targetWelded)
+    {
+        TargetWelded = targetWelded;
+    }
+
+    public override DoAfterEvent Clone()
+    {
+        return new DutyTankHatchWeldDoAfterEvent(TargetWelded);
+    }
+}

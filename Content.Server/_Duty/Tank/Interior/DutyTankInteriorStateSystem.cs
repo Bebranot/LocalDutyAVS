@@ -104,8 +104,12 @@ public sealed partial class DutyTankInteriorStateSystem : EntitySystem
         var turrets = EntityQueryEnumerator<VehicleTurretComponent>();
         while (turrets.MoveNext(out var uid, out var turret))
         {
+            // Башня перестала отслеживаться (выключили наведение или сняли с танка): прежний замер устарел.
             if (!turret.RotateToCursor || !_turret.TryGetVehicle(uid, out var tank))
+            {
+                _turretLast.Remove(uid);
                 continue;
+            }
 
             var rotation = turret.WorldRotation;
             if (_turretLast.TryGetValue(uid, out var last))

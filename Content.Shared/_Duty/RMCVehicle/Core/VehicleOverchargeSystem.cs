@@ -40,6 +40,12 @@ public sealed class VehicleOverchargeSystem : EntitySystem
         SubscribeNetworkEvent<VehicleOverchargeRequestEvent>(OnOverchargeRequest);
     }
 
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        CommandBinds.Unregister<VehicleOverchargeSystem>();
+    }
+
     private void OnOverchargeRequest(VehicleOverchargeRequestEvent ev, EntitySessionEventArgs args)
     {
         if (!_net.IsServer)

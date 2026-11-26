@@ -6,9 +6,12 @@ using Content.Shared._RMC14.Atmos;
 using Content.Shared._Duty.Tank.Damage;
 using Content.Shared._Duty.Tank.Engine;
 using Content.Shared._Duty.Tank.Modules;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
+using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Popups;
 using Content.Shared.Power.Components;
@@ -30,6 +33,11 @@ public sealed partial class DutyTankDamageSystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedBatterySystem _battery = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutions = default!;
+
+    // Раствор огнетушителя: так он называется у ванильного FireExtinguisher.
+    private const string ExtinguisherSolution = "spray";
+    private static readonly ProtoId<ReagentPrototype> WaterReagent = "Water";
 
     private static readonly ProtoId<ToolQualityPrototype> Prying = "Prying";
     private static readonly ProtoId<ToolQualityPrototype> Anchoring = "Anchoring";
@@ -117,6 +125,13 @@ public sealed partial class DutyTankDamageSystem
                     Impact = LogImpact.Low,
                     Act = () =>
                     {
+                        // Пустой огнетушитель не тушит: проверяем сразу, не после пяти секунд возни.
+                        if (!HasExtinguisherWater(held, ent.Comp.ExtinguishWater))
+                        {
+                            _popup.PopupEntity(Loc.GetString("duty-tank-damage-extinguisher-empty"), ent, user, PopupType.MediumCaution);
+                            return;
+                        }
+
                         var doAfter = new DoAfterArgs(EntityManager, user, ent.Comp.ExtinguishTime,
                             new DutyTankFireFightDoAfterEvent(), ent, ent, held)
                         {
@@ -185,8 +200,19 @@ public sealed partial class DutyTankDamageSystem
             return;
 
         args.Handled = true;
+
+        // За время работы огонь мог погаснуть сам (ППО): тогда ни воды, ни звука, ни «потушено».
+        if (!TryComp(ent, out DutyTankModulesComponent? modules) || !modules.OnFire)
+            return;
+
+        if (args.Used is not { } used || !TryDrainExtinguisher(used, ent.Comp.ExtinguishWater))
+        {
+            _popup.PopupEntity(Loc.GetString("duty-tank-damage-extinguisher-empty"), ent, args.User, PopupType.MediumCaution);
+            return;
+        }
+
         _audio.PlayPvs(ent.Comp.ExtinguisherSound, ent);
-        _modules.SetFire(ent, false);
+        _modules.SetFire(ent, false, modules);
         _popup.PopupEntity(Loc.GetString("duty-tank-damage-fire-out"), ent, args.User);
     }
 
@@ -195,6 +221,15 @@ public sealed partial class DutyTankDamageSystem
         if (modules.ExtinguisherCharges >= modules.MaxExtinguisherCharges || TerminatingOrDeleted(held))
             return;
 
+        // Пустой или полупустой огнетушитель в баллон не превратить.
+        if (!_solutions.TryGetSolution(held, ExtinguisherSolution, out _, out var solution)
+            || solution.MaxVolume <= 0
+            || solution.GetTotalPrototypeQuantity(WaterReagent).Float() < solution.MaxVolume.Float() * ent.Comp.CylinderMinFill)
+        {
+            _popup.PopupEntity(Loc.GetString("duty-tank-damage-cylinder-not-full"), ent, user, PopupType.MediumCaution);
+            return;
+        }
+
         modules.ExtinguisherCharges++;
         Dirty(ent, modules);
         QueueDel(held);
@@ -202,6 +237,24 @@ public sealed partial class DutyTankDamageSystem
         _audio.PlayPvs(ent.Comp.RepairSound, ent);
         _popup.PopupEntity(Loc.GetString("duty-tank-damage-cylinder-inserted",
             ("count", modules.ExtinguisherCharges), ("max", modules.MaxExtinguisherCharges)), ent, user);
+    }
+
+    private bool HasExtinguisherWater(EntityUid extinguisher, float amount)
+    {
+        return _solutions.TryGetSolution(extinguisher, ExtinguisherSolution, out _, out var solution)
+               && solution.GetTotalPrototypeQuantity(WaterReagent).Float() >= amount;
+    }
+
+    /// <summary>Списывает воду из огнетушителя; false, если её не хватает.</summary>
+    private bool TryDrainExtinguisher(EntityUid extinguisher, float amount)
+    {
+        if (TerminatingOrDeleted(extinguisher)
+            || !_solutions.TryGetSolution(extinguisher, ExtinguisherSolution, out var soln, out var solution)
+            || solution.GetTotalPrototypeQuantity(WaterReagent).Float() < amount)
+            return false;
+
+        _solutions.RemoveReagent(soln.Value, WaterReagent.Id, FixedPoint2.New(amount));
+        return true;
     }
 
     private void ChargeBatteries(Entity<DutyTankDamageComponent> ent, EntityUid user, EntityUid cell)

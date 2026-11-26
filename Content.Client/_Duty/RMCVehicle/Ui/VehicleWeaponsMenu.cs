@@ -130,7 +130,7 @@ public sealed partial class VehicleWeaponsMenu : FancyWindow
 
     private void RebuildHardpointButtons()
     {
-        HardpointStrip.DisposeAllChildren();
+        HardpointStrip.RemoveAllChildren();
         HardpointScroll.HScrollEnabled = _hardpoints.Count > 6;
 
         var ordered = _hardpoints
@@ -279,6 +279,10 @@ public sealed partial class VehicleWeaponsMenu : FancyWindow
         UpdateCooldownDisplay();
     }
 
+    // Стили кэшируем: UpdateCooldownDisplay зовётся каждый кадр, новые StyleBoxFlat дают мусор.
+    private readonly StyleBoxFlat _cooldownForegroundStyle = new();
+    private readonly StyleBoxFlat _cooldownBackgroundStyle = new() { BackgroundColor = Color.FromHex("#1E2B3B") };
+
     private void UpdateCooldownDisplay()
     {
         if (!_hasSelectedCooldown)
@@ -304,26 +308,19 @@ public sealed partial class VehicleWeaponsMenu : FancyWindow
             CooldownLabel.Text = Loc.GetString("rmc-vehicle-weapons-ui-cooldown-recharging", ("seconds", remaining.ToString("0.0")));
             CooldownLabel.FontColorOverride = flashing ? Color.FromHex("#E1786A") : Color.FromHex("#D6C45A");
 
-            CooldownBar.ForegroundStyleBoxOverride = new StyleBoxFlat
-            {
-                BackgroundColor = flashing ? Color.FromHex("#E1786A") : Color.FromHex("#D6C45A")
-            };
+            _cooldownForegroundStyle.BackgroundColor = flashing ? Color.FromHex("#E1786A") : Color.FromHex("#D6C45A");
+            CooldownBar.ForegroundStyleBoxOverride = _cooldownForegroundStyle;
         }
         else
         {
             CooldownLabel.Text = Loc.GetString("rmc-vehicle-weapons-ui-cooldown-ready");
             CooldownLabel.FontColorOverride = Color.FromHex("#53D188");
 
-            CooldownBar.ForegroundStyleBoxOverride = new StyleBoxFlat
-            {
-                BackgroundColor = Color.FromHex("#53D188")
-            };
+            _cooldownForegroundStyle.BackgroundColor = Color.FromHex("#53D188");
+            CooldownBar.ForegroundStyleBoxOverride = _cooldownForegroundStyle;
         }
 
-        CooldownBar.BackgroundStyleBoxOverride = new StyleBoxFlat
-        {
-            BackgroundColor = Color.FromHex("#1E2B3B")
-        };
+        CooldownBar.BackgroundStyleBoxOverride = _cooldownBackgroundStyle;
 
         if (AmmoCounter.Visible)
             AmmoCounter.FontColorOverride = flashing ? Color.FromHex("#E1786A") : Color.FromHex("#C7D9ED");
@@ -347,10 +344,10 @@ public sealed partial class VehicleWeaponsMenu : FancyWindow
         if (selected.HasAmmo)
         {
             var max = selected.MagazineSize > 0 ? selected.MagazineSize : selected.AmmoCapacity;
-            parts.Add($"Ammo: {selected.AmmoCount}/{max}");
+            parts.Add(Loc.GetString("rmc-vehicle-weapons-ui-ammo-counter", ("current", selected.AmmoCount), ("max", max)));
         }
         if (selected.HasMagazineData && selected.MaxStoredMagazines > 0)
-            parts.Add($"Stored: {selected.StoredMagazines}/{selected.MaxStoredMagazines}");
+            parts.Add(Loc.GetString("rmc-vehicle-weapons-ui-stored-magazines", ("current", selected.StoredMagazines), ("max", selected.MaxStoredMagazines)));
 
         return string.Join(" | ", parts);
     }

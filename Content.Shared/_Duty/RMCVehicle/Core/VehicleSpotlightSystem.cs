@@ -4,7 +4,9 @@ using Content.Shared.Vehicle.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
 using Robust.Shared.Input.Binding;
+using Robust.Shared.Map;
 using Robust.Shared.Network;
+using Robust.Shared.Player;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._RMC14.Vehicle;
@@ -24,30 +26,42 @@ public sealed class VehicleSpotlightSystem : EntitySystem
         if (_net.IsClient)
         {
             CommandBinds.Builder
-                .Bind(ContentKeyFunctions.FlipObject, InputCmdHandler.FromDelegate(session =>
-                {
-                    if (session?.AttachedEntity is not { } user)
-                        return;
-
-                    EntityUid? vehicleUid = null;
-                    if (TryComp<VehicleOperatorComponent>(user, out var op) && op.Vehicle != null)
-                    {
-                        vehicleUid = op.Vehicle.Value;
-                    }
-                    else if (_rmcVehicles.TryGetVehicleFromInterior(user, out var interiorVehicle) && interiorVehicle != null)
-                    {
-                        vehicleUid = interiorVehicle.Value;
-                    }
-
-                    if (vehicleUid == null)
-                        return;
-
-                    RaiseNetworkEvent(new VehicleSpotlightToggleRequestEvent(GetNetEntity(vehicleUid.Value)));
-                }, handle: true))
+                .Bind(ContentKeyFunctions.FlipObject, new PointerInputCmdHandler(OnFlipObjectInput))
                 .Register<VehicleSpotlightSystem>();
         }
 
         SubscribeNetworkEvent<VehicleSpotlightToggleRequestEvent>(OnSpotlightToggleRequest);
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        CommandBinds.Unregister<VehicleSpotlightSystem>();
+    }
+
+    /// <summary>
+    /// Перехватываем FlipObject только если игрок реально в машине с фарой, иначе пускаем дальше к RotatableSystem.
+    /// </summary>
+    private bool OnFlipObjectInput(ICommonSession? session, EntityCoordinates coords, EntityUid uid)
+    {
+        if (session?.AttachedEntity is not { } user)
+            return false;
+
+        EntityUid? vehicleUid = null;
+        if (TryComp<VehicleOperatorComponent>(user, out var op) && op.Vehicle != null)
+        {
+            vehicleUid = op.Vehicle.Value;
+        }
+        else if (_rmcVehicles.TryGetVehicleFromInterior(user, out var interiorVehicle) && interiorVehicle != null)
+        {
+            vehicleUid = interiorVehicle.Value;
+        }
+
+        if (vehicleUid == null || !HasComp<VehicleSpotlightComponent>(vehicleUid.Value))
+            return false;
+
+        RaiseNetworkEvent(new VehicleSpotlightToggleRequestEvent(GetNetEntity(vehicleUid.Value)));
+        return true;
     }
 
     private void OnSpotlightStartup(Entity<VehicleSpotlightComponent> ent, ref ComponentStartup args)

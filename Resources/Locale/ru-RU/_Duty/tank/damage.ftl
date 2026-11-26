@@ -37,3 +37,5 @@ duty-tank-damage-examine-broken = [color=orange]Выведено из строя
 
 ent-DutyTankFireEffect = огонь
     .desc = Пламя над моторным отделением.
+duty-tank-damage-extinguisher-empty = Огнетушитель пуст.
+duty-tank-damage-cylinder-not-full = Огнетушитель заполнен не полностью: баллон из него не собрать.

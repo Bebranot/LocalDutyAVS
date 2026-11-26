@@ -101,7 +101,6 @@ public sealed partial class VehicleSystem : EntitySystem
         SubscribeLocalEvent<VehicleInteriorOccupantComponent, MapUidChangedEvent>(OnOccupantMapChanged);
         SubscribeLocalEvent<VehicleInteriorOccupantComponent, MetaFlagRemoveAttemptEvent>(OnOccupantMetaFlagRemoveAttempt);
         SubscribeLocalEvent<HardpointIntegrityComponent, VehicleCanRunEvent>(OnFrameVehicleCanRun);
-        SubscribeLocalEvent<VehicleInteriorComponent, VehicleFrameIntegrityChangedEvent>(OnVehicleFrameIntegrityChanged);
 
         SubscribeLocalEvent<VehicleDemolitionComponent, InteractUsingEvent>(OnDemolitionInteractUsing);
         SubscribeLocalEvent<VehicleDemolitionComponent, VehicleDemolitionDoAfterEvent>(OnDemolitionDoAfter);
@@ -425,6 +424,11 @@ public sealed partial class VehicleSystem : EntitySystem
         if (!TryComp(vehicle, out VehicleInteriorComponent? interior))
             return;
 
+        // _Duty: перед удалением карты интерьера выносим всех, кто ещё внутри, иначе они удалятся вместе с картой.
+        // Делаем до RemComp occupant-компонентов, пока трекинг цел.
+        if (_net.IsServer)
+            EjectOccupantsBeforeCleanup(vehicle, interior);
+
         foreach (var passenger in new List<EntityUid>(interior.Passengers))
         {
             if (TryComp(passenger, out VehicleInteriorOccupantComponent? occupant) &&
@@ -463,6 +467,29 @@ public sealed partial class VehicleSystem : EntitySystem
         else if (interior.Map.IsValid() && EntityManager.EntityExists(interior.Map))
         {
             Del(interior.Map);
+        }
+    }
+
+    private void EjectOccupantsBeforeCleanup(EntityUid vehicle, VehicleInteriorComponent interior)
+    {
+        if (interior.MapId == MapId.Nullspace)
+            return;
+
+        var destination = _transform.GetMapCoordinates(vehicle);
+
+        var occupants = new List<EntityUid>(interior.Passengers.Count + interior.Xenos.Count);
+        occupants.AddRange(interior.Passengers);
+        occupants.AddRange(interior.Xenos);
+
+        foreach (var occupant in occupants)
+        {
+            if (TerminatingOrDeleted(occupant) || _transform.GetMapId(occupant) != interior.MapId)
+                continue;
+
+            if (destination.MapId != MapId.Nullspace)
+                HandlePulling(occupant, destination);
+            else
+                _transform.AttachToGridOrMap(occupant);
         }
     }
 
@@ -789,6 +816,20 @@ public sealed partial class VehicleSystem : EntitySystem
         if (args.Cancelled || args.Handled)
             return;
 
+        // _Duty-start: люк могли заварить, пока шёл doafter выхода
+        if (!HasComp<GhostComponent>(args.User) &&
+            TryGetVehicleFromInterior(ent.Owner, out var vehicle) &&
+            vehicle is { } vehicleUid &&
+            _dutyHatch.IsExitBlocked(vehicleUid))
+        {
+            if (_net.IsServer)
+                _popup.PopupEntity(Loc.GetString("duty-tank-hatch-welded-shut"), args.User, args.User, PopupType.SmallCaution);
+
+            args.Handled = true;
+            return;
+        }
+        // _Duty-end
+
         args.Handled = TryExit(ent, args.User);
     }
 
@@ -1014,7 +1055,7 @@ public sealed partial class VehicleSystem : EntitySystem
             if (seatXform.MapID != mapId)
                 continue;
 
-            var key = Spawn(VehicleKey, seatXform.Coordinates);
+            var key = SpawnAttachedTo(VehicleKey, seatXform.Coordinates);
             if (TryComp(key, out VehicleKeyComponent? keyComp))
                 _vehicleLock.BindKey((key, keyComp), keyId, vehicle);
 
@@ -1031,7 +1072,7 @@ public sealed partial class VehicleSystem : EntitySystem
             return;
 
         if (args.Popup)
-            _popup.PopupClient(Loc.GetString("rmc-skills-cant-operate", ("target", ent)), args.Buckle, args.User);
+            _popup.PopupEntity(Loc.GetString("rmc-skills-cant-operate", ("target", ent)), args.Buckle, args.User);
 
         args.Cancelled = true;
     }
@@ -1047,9 +1088,10 @@ public sealed partial class VehicleSystem : EntitySystem
             return;
         }
 
-        _vehicles.TrySetOperator((vehicle.Value, vehicleComp), args.Buckle.Owner);
+        // TrySetOperator сам добавляет VehicleOperatorComponent; при отказе (чужой водитель, нет прав) ничего не меняем
+        if (!_vehicles.TrySetOperator((vehicle.Value, vehicleComp), args.Buckle.Owner))
+            return;
 
-        EnsureComp<VehicleOperatorComponent>(args.Buckle.Owner);
         _vehicleLock.SetFactionFromOccupant(vehicle.Value, args.Buckle.Owner);
         // _Duty: замок не выдаём — танк самодельный, ездит кто угодно (прототипа ActionVehicleLock у нас нет)
     }
@@ -1123,18 +1165,6 @@ public sealed partial class VehicleSystem : EntitySystem
             return;
 
         args.CanRun = false;
-    }
-
-    private void OnVehicleFrameIntegrityChanged(Entity<VehicleInteriorComponent> ent, ref VehicleFrameIntegrityChangedEvent args)
-    {
-        if (_net.IsClient)
-            return;
-
-        var interior = ent.Comp;
-        if (!interior.Grid.IsValid() || !EntityManager.EntityExists(interior.Grid))
-            return;
-
-        // _Duty: у нас нет RMC-зон с принудительным питанием, освещение интерьера автономное.
     }
 
     private bool IsEntryBlockedByLock(EntityUid vehicle, EntityUid user)

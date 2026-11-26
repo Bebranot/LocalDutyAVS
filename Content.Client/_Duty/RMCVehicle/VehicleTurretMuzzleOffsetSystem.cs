@@ -12,12 +12,11 @@ namespace Content.Client._RMC14.Vehicle;
 public sealed class VehicleTurretMuzzleOffsetSystem : EntitySystem
 {
     [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly VehicleTurretMuzzleSystem _turretMuzzle = default!;
     [Dependency] private readonly VehicleTurretVisualSystem _turretVisual = default!;
 
     public override void Initialize()
     {
-        // _Duty: точку вылета на клиенте и сервере задаёт общий DutyGunAimEvent (VehicleTurretMuzzleSystem).
+        // _Duty: точку вылета на клиенте и сервере задаёт общий DutyGunAimEvent.
     }
 
     public override void FrameUpdate(float frameTime)
@@ -69,11 +68,6 @@ public sealed class VehicleTurretMuzzleOffsetSystem : EntitySystem
         {
             aimTarget = shootCoordinates;
         }
-
-        // _Duty: GunMuzzleOffset из RMC не портирован; дуло турели считает VehicleTurretMuzzleSystem.
-
-        if (TryComp(weaponUid, out VehicleTurretMuzzleComponent? turretMuzzle))
-            origin = _turretMuzzle.GetMuzzleCoordinates(weaponUid, turretMuzzle, origin);
 
         return true;
     }

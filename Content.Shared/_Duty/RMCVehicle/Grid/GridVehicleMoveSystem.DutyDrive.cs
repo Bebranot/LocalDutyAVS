@@ -26,6 +26,78 @@ public sealed partial class GridVehicleMoverSystem
     /// <summary>Медленнее этого упор в стену — не удар.</summary>
     private const float DutyCrashMinSpeed = 1.2f;
 
+    /// <summary>
+    /// Потолок скорости, когда ход вперёд упёрся, а поворот проходит: гусеницы ещё гребут для разворота,
+    /// но разогнаться до удара о ту же стену нельзя.
+    /// </summary>
+    private const float DutyBlockedTurnSpeed = 0.45f;
+
+    /// <summary>
+    /// Шаг квантования оборотов для сети: тахометр и звук не замечают 10 об/мин, а шлём меньше состояний.
+    /// </summary>
+    private const float DutyRpmNetStep = 10f;
+
+    /// <summary>Сетевое состояние хода без оборотов — их сравниваем отдельно, с квантованием.</summary>
+    private readonly record struct DutyDriveNetState(
+        int Gear,
+        bool ManualGearbox,
+        bool ParkingBrake,
+        float YawRate,
+        float Throttle,
+        bool Braking,
+        int Steer,
+        float ShiftLeft,
+        float SinceShift,
+        float ReverseHold,
+        float LugTime)
+    {
+        public static DutyDriveNetState Of(DutyTankDriveComponent d) => new(
+            d.Gear,
+            d.ManualGearbox,
+            d.ParkingBrake,
+            d.YawRate,
+            d.Throttle,
+            d.Braking,
+            d.Steer,
+            d.ShiftLeft,
+            d.SinceShift,
+            d.ReverseHold,
+            d.LugTime);
+    }
+
+    /// <summary>
+    /// Dirty только при реальном изменении. Раньше ход грязнился каждый фиксированный шаг у любого заведённого танка.
+    /// Клиент сравнивает точно: откат предикта сбрасывает лишь грязные компоненты, и неотмеченная правка
+    /// накапливалась бы при повторном предикте. Сервер шлёт обороты ступенями, но конечное значение — всегда,
+    /// когда они встали (не изменились за шаг) или упали в ноль.
+    /// </summary>
+    private void DutyDirtyDriveIfChanged(EntityUid uid, DutyTankDriveComponent drive, in DutyDriveNetState before, float rpmBefore)
+    {
+        var dirty = !DutyDriveNetState.Of(drive).Equals(before);
+        if (!dirty && drive.Rpm != rpmBefore)
+        {
+            if (_net.IsClient)
+            {
+                dirty = true;
+            }
+            else
+            {
+                var delta = MathF.Abs(drive.Rpm - drive.NetRpm);
+                dirty = delta >= DutyRpmNetStep || (delta > 0f && drive.Rpm == 0f);
+            }
+        }
+
+        // Обороты встали, а последнее отправленное отличается — дошлём точное значение.
+        if (!dirty && !_net.IsClient && drive.Rpm == rpmBefore && drive.Rpm != drive.NetRpm)
+            dirty = true;
+
+        if (!dirty)
+            return;
+
+        drive.NetRpm = drive.Rpm;
+        Dirty(uid, drive);
+    }
+
     private bool DutyUpdateDrive(
         EntityUid uid,
         DutyTankDriveComponent drive,
@@ -36,10 +108,10 @@ public sealed partial class GridVehicleMoverSystem
         float frameTime)
     {
         var input = DutyReadInput(uid, mover, vehicle);
-        var active = input.EngineRunning || drive.Rpm > 0f || mover.CurrentSpeed != 0f || drive.YawRate != 0f;
+        var netBefore = DutyDriveNetState.Of(drive);
+        var rpmBefore = drive.Rpm;
         var stalled = DutyTankDrivetrain.Step(drive, ref mover.CurrentSpeed, input, frameTime);
-        if (active)
-            Dirty(uid, drive);
+        DutyDirtyDriveIfChanged(uid, drive, netBefore, rpmBefore);
 
         if (stalled && _net.IsServer)
         {
@@ -90,37 +162,51 @@ public sealed partial class GridVehicleMoverSystem
             }
         }
 
+        var turned = false;
         if (blocked && MathF.Abs(turn) > 0.00001f)
         {
             if (CanOccupyTransform(uid, mover, grid, mover.Position, newHeading, Clearance, applyEffects: false))
             {
                 DutySetHeading(uid, newHeading);
-                return true;
+                turned = true;
             }
-
             // Корма или нос упёрлись: пробуем провернуться, отодвинувшись от препятствия.
-            if (DutyTryNudgedTurn(uid, mover, grid, newHeading))
-                return true;
-
-            drive.YawRate = 0f;
+            else if (DutyTryNudgedTurn(uid, mover, grid, newHeading))
+            {
+                turned = true;
+            }
+            else
+            {
+                drive.YawRate = 0f;
+            }
         }
 
         if (moved || !blocked)
-            return moved;
+            return moved || turned;
 
-        mover.CurrentSpeed = 0f;
-        if (MathF.Abs(speedBefore) < DutyCrashMinSpeed)
-            return false;
+        // Ход вперёд упёрся. Удавшийся поворот не отменяет удар: раньше танк поворачивал у стены,
+        // сохраняя максималку, и эффекты удара не срабатывали.
+        var crashed = MathF.Abs(speedBefore) >= DutyCrashMinSpeed;
+        if (!turned || crashed)
+            mover.CurrentSpeed = 0f;
+        else
+            mover.CurrentSpeed = Math.Clamp(mover.CurrentSpeed, -DutyBlockedTurnSpeed, DutyBlockedTurnSpeed);
 
+        if (crashed)
+            DutyCrash(uid, drive, grid, speedBefore, moveDir);
+
+        return turned;
+    }
+
+    private void DutyCrash(EntityUid uid, DutyTankDriveComponent drive, EntityUid grid, float speedBefore, Vector2 moveDir)
+    {
         _rmcVehicles.DoInteriorCrashEffect(uid, speedBefore, DutyTankDrivetrain.GearTopSpeed(drive, 4));
-        if (_net.IsServer)
-        {
-            var gridRot = _transform.GetWorldRotation(grid);
-            var crash = new DutyTankCrashedEvent(speedBefore, gridRot.RotateVec(moveDir) * MathF.Sign(speedBefore));
-            RaiseLocalEvent(uid, ref crash);
-        }
+        if (!_net.IsServer)
+            return;
 
-        return false;
+        var gridRot = _transform.GetWorldRotation(grid);
+        var crash = new DutyTankCrashedEvent(speedBefore, gridRot.RotateVec(moveDir) * MathF.Sign(speedBefore));
+        RaiseLocalEvent(uid, ref crash);
     }
 
     private void DutyIdleDrive(EntityUid uid, float frameTime)
@@ -132,8 +218,10 @@ public sealed partial class GridVehicleMoverSystem
         if (!running && drive.Rpm <= 0f && drive.Gear == 0)
             return;
 
+        var netBefore = DutyDriveNetState.Of(drive);
+        var rpmBefore = drive.Rpm;
         DutyTankDrivetrain.StepIdle(drive, running, frameTime);
-        Dirty(uid, drive);
+        DutyDirtyDriveIfChanged(uid, drive, netBefore, rpmBefore);
     }
 
     private DutyTankDrivetrain.Input DutyReadInput(EntityUid uid, GridVehicleMoverComponent mover, VehicleComponent vehicle)
@@ -161,9 +249,6 @@ public sealed partial class GridVehicleMoverSystem
         // Форсаж — это момент, а не скорость сверх передачи.
         if (TryComp(uid, out VehicleOverchargeComponent? overcharge) && _timing.CurTime < overcharge.ActiveUntil)
             power *= overcharge.SpeedMultiplier;
-
-        if (TryComp(uid, out VehicleSpeedModifierComponent? speedMod))
-            power *= speedMod.SpeedMultiplier;
 
         var modules = CompOrNull<DutyTankModulesComponent>(uid);
         var transmission = _dutyModules.GetFraction(uid, DutyTankModule.Transmission, modules);

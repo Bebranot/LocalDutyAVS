@@ -48,7 +48,7 @@ public sealed partial class VehicleAmmoLoaderMenu : FancyWindow
         int ammoMax,
         EntProtoId? ammoPrototype)
     {
-        HardpointList.DisposeAllChildren();
+        HardpointList.RemoveAllChildren();
         ResizeToContent(hardpoints);
 
         var seenSlots = new HashSet<string>();
@@ -375,6 +375,9 @@ public sealed partial class VehicleAmmoLoaderMenu : FancyWindow
     private sealed class BulletBoxPrototypeView : EntityPrototypeView
     {
         private readonly BulletBoxVisuals _visual;
+        private AppearanceSystem? _appearance;
+        // Сущность, к которой визуал уже применён: применяем один раз, а не каждый кадр.
+        private EntityUid? _appliedEntity;
 
         public BulletBoxPrototypeView(BulletBoxVisuals visual)
         {
@@ -390,7 +393,10 @@ public sealed partial class VehicleAmmoLoaderMenu : FancyWindow
         protected override void FrameUpdate(FrameEventArgs args)
         {
             base.FrameUpdate(args);
-            ApplyVisual();
+
+            // Сущность превью создаётся после SetPrototype, поэтому ловим её появление или смену.
+            if (Entity is { } entity && _appliedEntity != entity.Owner)
+                ApplyVisual();
         }
 
         private void ApplyVisual()
@@ -401,9 +407,10 @@ public sealed partial class VehicleAmmoLoaderMenu : FancyWindow
                 return;
             }
 
-            var appearanceSystem = EntMan.System<AppearanceSystem>();
-            appearanceSystem.SetData(entity.Owner, BulletBoxLayers.Fill, _visual, appearance);
-            appearanceSystem.OnChangeData(entity.Owner, entity.Comp1, appearance);
+            _appearance ??= EntMan.System<AppearanceSystem>();
+            _appearance.SetData(entity.Owner, BulletBoxLayers.Fill, _visual, appearance);
+            _appearance.OnChangeData(entity.Owner, entity.Comp1, appearance);
+            _appliedEntity = entity.Owner;
         }
     }
 

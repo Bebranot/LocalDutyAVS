@@ -128,7 +128,66 @@ public sealed partial class DutyTankEngineSystem : EntitySystem
                            engine.CoolantTemp >= TdaMinTemp && throttle >= TdaMinThrottle;
         engine.PowerFactor = GetPowerFactor(engine, health, quality, modules?.OnFire == true);
 
-        Dirty(ent);
+        // Плавные значения гоним клиенту только при заметном сдвиге относительно ушедшего: иначе Dirty 5 раз в секунду впустую.
+        // Если значение застряло внутри порога (бак 599.6 при отправленных 600), раз в секунду досылаем точное.
+        var changed = IsChanged(engine);
+        if (!changed && !engine.Sent.Equals(MakeSent(engine)) && ++engine.StaleUpdates >= 5)
+            changed = true;
+
+        if (changed)
+        {
+            engine.Sent = MakeSent(engine);
+            engine.StaleUpdates = 0;
+            Dirty(ent);
+        }
+    }
+
+    private static int GetFlags(DutyTankEngineComponent e)
+    {
+        var f = 0;
+        if (e.BatteryOn) f |= 1;
+        if (e.FuelValveOpen) f |= 2;
+        if (e.FuelPumpOn) f |= 4;
+        if (e.OilPumpOn) f |= 8;
+        if (e.HeaterOn) f |= 16;
+        if (e.ApuOn) f |= 32;
+        if (e.TdaOn) f |= 64;
+        if (e.AutoStarting) f |= 128;
+        if (e.Powered) f |= 256;
+        if (e.TdaActive) f |= 512;
+        f |= (int) e.State << 10;
+        f |= (int) e.Starter << 12;
+        return f;
+    }
+
+    private static DutyTankEngineSent MakeSent(DutyTankEngineComponent e)
+    {
+        return new DutyTankEngineSent
+        {
+            Battery = e.BatteryCharge,
+            Air = e.AirPressure,
+            FuelPressure = e.FuelPressure,
+            OilPressure = e.OilPressure,
+            Temp = e.CoolantTemp,
+            Fuel = e.Fuel,
+            Power = e.PowerFactor,
+            Flags = GetFlags(e),
+            Fault = e.Fault,
+        };
+    }
+
+    private static bool IsChanged(DutyTankEngineComponent e)
+    {
+        var s = e.Sent;
+        return s.Flags != GetFlags(e) ||
+               s.Fault != e.Fault ||
+               MathF.Abs(s.Battery - e.BatteryCharge) >= 0.01f ||
+               MathF.Abs(s.Air - e.AirPressure) >= 0.5f ||
+               MathF.Abs(s.FuelPressure - e.FuelPressure) >= 0.05f ||
+               MathF.Abs(s.OilPressure - e.OilPressure) >= 0.1f ||
+               MathF.Abs(s.Temp - e.CoolantTemp) >= 0.5f ||
+               MathF.Abs(s.Fuel - e.Fuel) >= 0.5f ||
+               MathF.Abs(s.Power - e.PowerFactor) >= 0.01f;
     }
 
     private void UpdatePower(Entity<DutyTankEngineComponent> ent, DutyTankModulesComponent? modules, bool hasFuel, float dt)
@@ -293,7 +352,20 @@ public sealed partial class DutyTankEngineSystem : EntitySystem
         if (drive != null && rpm > drive.MaxRpm + 50f)
             wear += 1f;
 
-        _modules.Damage(ent, DutyTankModule.Engine, wear * dt);
+        // Износ копим и применяем пачкой от 1 HP: иначе модуль и его событие дёргаются каждые 0.2 с.
+        engine.PendingWear += wear * dt;
+        if (engine.PendingWear >= 1f)
+            FlushWear(ent);
+    }
+
+    private void FlushWear(Entity<DutyTankEngineComponent> ent)
+    {
+        var wear = ent.Comp.PendingWear;
+        if (wear <= 0f)
+            return;
+
+        ent.Comp.PendingWear = 0f;
+        _modules.Damage(ent, DutyTankModule.Engine, wear);
     }
 
     private void BurnFuel(Entity<DutyTankEngineComponent> ent, DutyTankModulesComponent? modules, float load, bool hasFuel, float dt)
@@ -518,6 +590,8 @@ public sealed partial class DutyTankEngineSystem : EntitySystem
         ent.Comp.AutoStarting = false;
         ent.Comp.Powered = true;
         ent.Comp.PowerFactor = 1f;
+        // Если уже Running, SetState выходит рано без Dirty — поля синхронизируем сами.
+        Dirty(ent);
         SetState(ent, DutyTankEngineState.Running, DutyTankEngineChangeReason.Normal);
     }
 
@@ -537,6 +611,8 @@ public sealed partial class DutyTankEngineSystem : EntitySystem
         if (old == state)
             return;
 
+        // Смена состояния — досыпаем накопленный износ, чтобы он не пропал.
+        FlushWear(ent);
         ent.Comp.State = state;
         Dirty(ent);
 

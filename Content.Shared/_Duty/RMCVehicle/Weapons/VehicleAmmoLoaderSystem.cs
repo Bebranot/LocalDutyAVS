@@ -104,14 +104,14 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
 
         if (!_vehicle.TryGetVehicleFromInterior(ent.Owner, out var vehicleUid) || vehicleUid == null)
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), ent, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), ent, user);
             return false;
         }
 
         if (!TryComp(vehicleUid.Value, out HardpointSlotsComponent? hardpoints) ||
             !TryComp(vehicleUid.Value, out ItemSlotsComponent? itemSlots))
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), ent, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), ent, user);
             return false;
         }
 
@@ -268,7 +268,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
                 var unloadSlotId = GetFlamerSlotId(flamerProvForUnload, args.AmmoSlot);
                 if (_itemSlots.GetItemOrNull(flamerProvForUnload.FlamerUid, unloadSlotId) == null)
                 {
-                    _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-empty", ("box", flamerProvForUnload.FlamerUid)), ent, args.Actor);
+                    _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-empty", ("box", flamerProvForUnload.FlamerUid)), ent, args.Actor);
                     return;
                 }
 
@@ -294,7 +294,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
 
             if (GetDirectUnloadAmount(directAmmo, directHardpointAmmo, args.AmmoSlot) <= 0)
             {
-                _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-empty", ("box", directAmmoUid)), ent, args.Actor);
+                _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-empty", ("box", directAmmoUid)), ent, args.Actor);
                 return;
             }
 
@@ -317,7 +317,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
 
         if (!_hands.TryGetActiveItem(args.Actor, out var activeItem) || activeItem is not { } activeBox)
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-hold-ammo"), ent, args.Actor);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-hold-ammo"), ent, args.Actor);
             return;
         }
 
@@ -332,9 +332,9 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
                 GetLoadAmount(box, ammo, hardpointAmmo, args.AmmoSlot) <= 0)
             {
                 var popup = box.Amount <= 0
-                    ? Loc.GetString("rmc-vehicle-ammo-loader-empty", ("box", box.Owner))
+                    ? Loc.GetString("rmc-vehicle-ammo-loader-empty", ("box", activeBox))
                     : Loc.GetString("rmc-vehicle-ammo-loader-full", ("target", ammoUid));
-                _popup.PopupClient(popup, ent, args.Actor);
+                _popup.PopupEntity(popup, ent, args.Actor);
                 return;
             }
 
@@ -365,7 +365,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
 
             if (!CanLoadFlamer(activeBox, flamerProvider, args.AmmoSlot))
             {
-                _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-full", ("target", flamerProvider.FlamerUid)), ent, args.Actor);
+                _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-full", ("target", flamerProvider.FlamerUid)), ent, args.Actor);
                 return;
             }
 
@@ -389,11 +389,65 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
             return;
         }
 
-        _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-hold-ammo"), ent, args.Actor);
+        _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-hold-ammo"), ent, args.Actor);
+    }
+
+    /// <summary>
+    /// Выкидывает записи удалённых сущностей: пользователь мог исчезнуть, не закрыв окно,
+    /// и тогда его ключи остались бы в словарях навсегда. Зовётся при добавлении новых записей.
+    /// </summary>
+    private void PruneDeletedTracked()
+    {
+        List<EntityUid>? staleLoaders = null;
+        foreach (var (loader, userBoxes) in _activeAmmoBoxes)
+        {
+            if (TerminatingOrDeleted(loader))
+            {
+                (staleLoaders ??= new List<EntityUid>()).Add(loader);
+                continue;
+            }
+
+            List<EntityUid>? staleUsers = null;
+            foreach (var (boxUser, box) in userBoxes)
+            {
+                if (TerminatingOrDeleted(boxUser) || TerminatingOrDeleted(box))
+                    (staleUsers ??= new List<EntityUid>()).Add(boxUser);
+            }
+
+            if (staleUsers != null)
+            {
+                foreach (var boxUser in staleUsers)
+                    userBoxes.Remove(boxUser);
+            }
+
+            if (userBoxes.Count == 0)
+                (staleLoaders ??= new List<EntityUid>()).Add(loader);
+        }
+
+        if (staleLoaders != null)
+        {
+            foreach (var loader in staleLoaders)
+                _activeAmmoBoxes.Remove(loader);
+        }
+
+        List<EntityUid>? staleOpenUsers = null;
+        foreach (var user in _openLoadersByUser.Keys)
+        {
+            if (TerminatingOrDeleted(user))
+                (staleOpenUsers ??= new List<EntityUid>()).Add(user);
+        }
+
+        if (staleOpenUsers != null)
+        {
+            foreach (var user in staleOpenUsers)
+                _openLoadersByUser.Remove(user);
+        }
     }
 
     private void TrySetActiveAmmoBox(EntityUid loader, EntityUid user, EntityUid boxUid)
     {
+        PruneDeletedTracked();
+
         if (!_activeAmmoBoxes.TryGetValue(loader, out var userBoxes))
         {
             userBoxes = new Dictionary<EntityUid, EntityUid>();
@@ -453,6 +507,8 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
 
     private void TrackOpenLoader(EntityUid loader, EntityUid user)
     {
+        PruneDeletedTracked();
+
         if (!_openLoadersByUser.TryGetValue(user, out var loaders))
         {
             loaders = new HashSet<EntityUid>();
@@ -556,7 +612,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
 
         if (!_vehicle.TryGetVehicleFromInterior(loader.Owner, out var vehicleUid) || vehicleUid == null)
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), loader, user);
             return false;
         }
 
@@ -564,14 +620,14 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
 
         if (loader.Comp.BulletType != null && loader.Comp.BulletType != box.BulletType)
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-wrong-ammo"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-wrong-ammo"), loader, user);
             return false;
         }
 
         if (!TryComp(vehicle, out HardpointSlotsComponent? hardpoints) ||
             !TryComp(vehicle, out ItemSlotsComponent? itemSlots))
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
             return false;
         }
 
@@ -580,7 +636,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
             var popup = result == AmmoLoaderLookupResult.WrongAmmo
                 ? Loc.GetString("rmc-vehicle-ammo-loader-wrong-ammo")
                 : Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint");
-            _popup.PopupClient(popup, loader, user);
+            _popup.PopupEntity(popup, loader, user);
             return false;
         }
 
@@ -608,7 +664,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
 
         if (!_vehicle.TryGetVehicleFromInterior(loader.Owner, out var vehicleUid) || vehicleUid == null)
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), loader, user);
             return false;
         }
 
@@ -617,13 +673,13 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
         if (!TryComp(vehicle, out HardpointSlotsComponent? hardpoints) ||
             !TryComp(vehicle, out ItemSlotsComponent? itemSlots))
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
             return false;
         }
 
         if (!TryFindAmmoProvider(vehicle, hardpoints, itemSlots, loader.Comp, slotPath, out var provider))
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
             return false;
         }
 
@@ -931,7 +987,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
 
         _hardpointAmmo.TryLoadIntoSlot((ammoUid, hardpointAmmo), ammo, ammoSlot, transferAmount);
 
-        _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-loaded", ("amount", transferAmount), ("target", ammoUid)), loader, user);
+        _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-loaded", ("amount", transferAmount), ("target", ammoUid)), loader, user);
     }
 
     private void DoDirectUnloadAmmoSlot(
@@ -953,7 +1009,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
 
         _hardpointAmmo.TryUnloadFromSlot((ammoUid, hardpointAmmo), ammo, ammoSlot, unloadedAmount);
 
-        _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-unloaded", ("amount", unloadedAmount), ("target", ammoUid)), loader, user);
+        _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-unloaded", ("amount", unloadedAmount), ("target", ammoUid)), loader, user);
     }
 
     private bool IsHandheldFlamerTank(EntityUid uid)
@@ -984,14 +1040,14 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
 
         if (!_vehicle.TryGetVehicleFromInterior(loader.Owner, out var vehicleUid) || vehicleUid == null)
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-vehicle"), loader, user);
             return false;
         }
 
         if (!TryComp(vehicleUid.Value, out HardpointSlotsComponent? hardpoints) ||
             !TryComp(vehicleUid.Value, out ItemSlotsComponent? itemSlots))
         {
-            _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
             return false;
         }
 
@@ -999,7 +1055,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
         {
             if (!_topology.TryGetMountedFlamerProvider(vehicleUid.Value, selectedPath, out provider, hardpoints, itemSlots))
             {
-                _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
+                _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
                 return false;
             }
 
@@ -1015,7 +1071,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
             return true;
         }
 
-        _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
+        _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-no-hardpoint"), loader, user);
         return false;
     }
 
@@ -1035,7 +1091,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
         if (!_itemSlots.TryInsert(provider.FlamerUid, slotId, tankUid, null))
             return;
 
-        _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-loaded", ("amount", 1), ("target", provider.FlamerUid)), loader, user);
+        _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-loaded", ("amount", 1), ("target", provider.FlamerUid)), loader, user);
     }
 
     private void DoUnloadFlamerSlot(
@@ -1049,7 +1105,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
             return;
 
         _hands.PickupOrDrop(user, ejectedItem.Value);
-        _popup.PopupClient(Loc.GetString("rmc-vehicle-ammo-loader-unloaded", ("amount", 1), ("target", provider.FlamerUid)), loader, user);
+        _popup.PopupEntity(Loc.GetString("rmc-vehicle-ammo-loader-unloaded", ("amount", 1), ("target", provider.FlamerUid)), loader, user);
     }
 
     private int SpawnUnloadedAmmo(EntityUid user, RefillableByBulletBoxComponent refill, int amount)
@@ -1061,7 +1117,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
         var unloaded = 0;
         while (remaining > 0)
         {
-            var spawned = Spawn(prototype, Transform(user).Coordinates);
+            var spawned = SpawnAttachedTo(prototype, Transform(user).Coordinates);
             if (!TryComp(spawned, out BulletBoxComponent? box))
             {
                 _hands.PickupOrDrop(user, spawned);

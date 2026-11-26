@@ -15,7 +15,8 @@ public sealed class VehicleFrameDamageVisualizerSystem : VisualizerSystem<Hardpo
         if (sprite == null)
             return;
 
-        if (!sprite.LayerMapTryGet(VehicleFrameDamageLayers.DamagedFrame, out var layer))
+        var spriteEnt = (uid, sprite);
+        if (!SpriteSystem.LayerMapTryGet(spriteEnt, VehicleFrameDamageLayers.DamagedFrame, out var layer, false))
             return;
 
         float fraction;
@@ -27,14 +28,14 @@ public sealed class VehicleFrameDamageVisualizerSystem : VisualizerSystem<Hardpo
 
         if (fraction >= ShowThreshold)
         {
-            sprite.LayerSetVisible(layer, false);
+            SpriteSystem.LayerSetVisible(spriteEnt, layer, false);
             return;
         }
 
         var t = fraction / ShowThreshold;
         var alpha = MinAlpha + (1f - MinAlpha) * (1f - t);
 
-        sprite.LayerSetVisible(layer, true);
-        sprite.LayerSetColor(layer, sprite.Color.WithAlpha(alpha));
+        SpriteSystem.LayerSetVisible(spriteEnt, layer, true);
+        SpriteSystem.LayerSetColor(spriteEnt, layer, sprite.Color.WithAlpha(alpha));
     }
 }

@@ -23,3 +23,4 @@ duty-tank-hatch-verb-lock = Lock hatch
 duty-tank-hatch-verb-unlock = Unlock hatch
 duty-tank-hatch-verb-weld = Weld hatch
 duty-tank-hatch-verb-unweld = Unweld hatch
+duty-tank-smoke-no-target = No ground to fire onto: no grenades spent.

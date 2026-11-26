@@ -6,6 +6,7 @@ using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Utility;
 
 namespace Content.Client._RMC14.Vehicle;
 
@@ -15,6 +16,7 @@ public sealed class VehicleTurretVisualSystem : EntitySystem
 
     [Dependency] private readonly IEyeManager _eye = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private readonly SpriteSystem _sprite = default!;
     [Dependency] private readonly VehicleTurretSystem _turret = default!;
 
     public override void Initialize()
@@ -108,14 +110,14 @@ public sealed class VehicleTurretVisualSystem : EntitySystem
         if (TryComp(turretUid, out VehicleTurretComponent? turret) &&
             !string.IsNullOrWhiteSpace(turret.OverlayState))
         {
-            SetOverlayDepth((EntityUid) turretUid, sprite);
+            SetOverlayDepth((EntityUid) turretUid, (ent.Owner, sprite));
             var overlayState = ResolveOverlayState((EntityUid) turretUid, turret);
             if (!string.IsNullOrWhiteSpace(turret.OverlayRsi))
-                sprite.LayerSetState(0, overlayState, turret.OverlayRsi);
+                _sprite.LayerSetRsi((ent.Owner, sprite), 0, new ResPath(turret.OverlayRsi), overlayState);
             else
-                sprite.LayerSetState(0, overlayState);
+                _sprite.LayerSetRsiState((ent.Owner, sprite), 0, overlayState);
 
-            sprite.LayerSetVisible(0, true);
+            _sprite.LayerSetVisible((ent.Owner, sprite), 0, true);
             ent.Comp.SpriteInitialized = true;
             return;
         }
@@ -126,22 +128,21 @@ public sealed class VehicleTurretVisualSystem : EntitySystem
         if (turretSprite.BaseRSI == null || !turretSprite.AllLayers.Any())
             return;
 
-        SetOverlayDepth((EntityUid) turretUid, sprite);
-        var state = turretSprite.LayerGetState(0).ToString();
-        sprite.LayerSetRSI(0, turretSprite.BaseRSI);
-        sprite.LayerSetState(0, state);
-        sprite.LayerSetVisible(0, true);
+        SetOverlayDepth((EntityUid) turretUid, (ent.Owner, sprite));
+        var state = _sprite.LayerGetRsiState((turretUid.Value, turretSprite), 0);
+        _sprite.LayerSetRsi((ent.Owner, sprite), 0, turretSprite.BaseRSI, state);
+        _sprite.LayerSetVisible((ent.Owner, sprite), 0, true);
         ent.Comp.SpriteInitialized = true;
     }
 
-    private void SetOverlayDepth(EntityUid turretUid, SpriteComponent sprite)
+    private void SetOverlayDepth(EntityUid turretUid, Entity<SpriteComponent> sprite)
     {
         var depth = (int) DrawDepth.OverMobs;
         if (HasComp<VehicleTurretAttachmentComponent>(turretUid))
             depth += 1;
 
-        if (sprite.DrawDepth != depth)
-            sprite.DrawDepth = depth;
+        if (sprite.Comp.DrawDepth != depth)
+            _sprite.SetDrawDepth((sprite.Owner, sprite.Comp), depth);
     }
 
     private string ResolveOverlayState(EntityUid turretUid, VehicleTurretComponent turret)

@@ -55,6 +55,9 @@ public sealed class BulletBoxSystem : EntitySystem
 
     private void OnGetAlternativeVerbs(Entity<BulletBoxComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
     {
+        if (!args.CanAccess || !args.CanInteract)
+            return;
+
         var user = args.User;
         //Checks to make sure the User has an item in their hand that holds bullets and can be refilled by boxes
         if (!_hands.TryGetActiveItem(user, out var usedId))
@@ -149,22 +152,29 @@ public sealed class BulletBoxSystem : EntitySystem
                 _gun.SetBallisticUnspawned((used, used.Comp2), used.Comp2.UnspawnedCount - fromUnspawned);
 
             var remaining = transfer - fromUnspawned;
+            var takenCount = 0;
             if (remaining > 0)
             {
                 var taken = new List<(EntityUid? Entity, IShootable Shootable)>();
                 var takeEv = new TakeAmmoEvent(remaining, taken, Transform(usedId).Coordinates, user);
                 RaiseLocalEvent(usedId, takeEv);
+                takenCount = taken.Count;
 
                 foreach (var (round, _) in taken)
                 {
                     if (round is { } roundId)
-                        PredictedDel(roundId);
+                        Del(roundId);
                 }
             }
 
+            // Магазин мог отдать меньше запрошенного — в коробку идёт только реально снятое.
+            transfer = fromUnspawned + takenCount;
+            if (transfer <= 0)
+                return;
+
             ent.Comp.Amount += transfer;
         }
-        _popup.PopupClient(Loc.GetString("rmc-bullet-box-transfer-done", ("amount", transfer), ("used", ent)), ent, user);
+        _popup.PopupEntity(Loc.GetString("rmc-bullet-box-transfer-done", ("amount", transfer), ("used", ent)), ent, user);
         Dirty(ent);
         UpdateAppearance(ent);
     }
@@ -204,7 +214,7 @@ public sealed class BulletBoxSystem : EntitySystem
         }
         if(popup is not null)
         {
-            _popup.PopupClient(popup, box, user);
+            _popup.PopupEntity(popup, box, user);
             return false;
         }
         return true;

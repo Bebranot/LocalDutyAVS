@@ -7,6 +7,7 @@ using Content.Shared._Duty.Tank.Drive;
 using Content.Shared._Duty.Tank.Engine;
 using Content.Shared._Duty.Tank.Modules;
 using Content.Shared._RMC14.Vehicle;
+using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Popups;
@@ -18,6 +19,7 @@ namespace Content.Server._Duty.Tank.Engine;
 /// <summary>Место мехвода: щиток приборов, тумблеры, действия хотбара.</summary>
 public sealed partial class DutyTankDriverSystem : EntitySystem
 {
+    [Dependency] private ActionBlockerSystem _actionBlocker = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private DutyTankEngineSystem _engine = default!;
     [Dependency] private DutyTankCrewNoticeSystem _notice = default!;
@@ -28,6 +30,9 @@ public sealed partial class DutyTankDriverSystem : EntitySystem
 
     private static readonly TimeSpan UiInterval = TimeSpan.FromSeconds(0.2);
     private TimeSpan _nextUi;
+
+    /// <summary>Кресла, которым после сообщения клиента надо обновить щиток: шлём не чаще раза за тик, а не на каждое сообщение.</summary>
+    private readonly HashSet<EntityUid> _pendingUi = new();
 
     public override void Initialize()
     {
@@ -68,7 +73,11 @@ public sealed partial class DutyTankDriverSystem : EntitySystem
     private void OnUnstrapped(Entity<DutyTankDriverSeatComponent> ent, ref UnstrappedEvent args)
     {
         _ui.CloseUi(ent.Owner, DutyTankDriverUiKey.Key, args.Buckle.Owner);
-        RemCompDeferred<DutyTankDriverComponent>(args.Buckle.Owner);
+
+        // Снимаем сразу, а не отложенно: при пересадке в тот же тик EnsureComp в OnStrapped вернул бы обречённый
+        // компонент, и действия пропали бы. Чужое кресло не трогаем — компонент уже мог перейти к нему.
+        if (TryComp(args.Buckle.Owner, out DutyTankDriverComponent? driver) && driver.Seat == ent.Owner)
+            RemComp<DutyTankDriverComponent>(args.Buckle.Owner);
     }
 
     private void OnDriverShutdown(Entity<DutyTankDriverComponent> ent, ref ComponentShutdown args)
@@ -90,7 +99,25 @@ public sealed partial class DutyTankDriverSystem : EntitySystem
     public override void Update(float frameTime)
     {
         var now = _timing.CurTime;
-        if (now < _nextUi)
+        var periodic = now >= _nextUi;
+
+        if (_pendingUi.Count > 0)
+        {
+            foreach (var seat in _pendingUi)
+            {
+                if (!Deleted(seat))
+                    PushState(seat);
+            }
+
+            // Раз обновили сейчас — периодический проход их же не дублирует.
+            if (periodic)
+                _nextUi = now + UiInterval;
+
+            periodic = false;
+            _pendingUi.Clear();
+        }
+
+        if (!periodic)
             return;
 
         _nextUi = now + UiInterval;
@@ -175,22 +202,50 @@ public sealed partial class DutyTankDriverSystem : EntitySystem
         return TryComp(user, out DutyTankDriverComponent? driver) && driver.Seat == seat;
     }
 
+    /// <summary>Водитель в кресле и способен действовать (не мёртв, не в крите, не связан): CanInteract это покрывает.</summary>
+    private bool CanOperate(EntityUid user, EntityUid seat)
+    {
+        return IsDriver(user, seat) && _actionBlocker.CanInteract(user, seat);
+    }
+
+    private bool? GetSwitch(Entity<DutyTankEngineComponent> tank, DutyTankSwitch which)
+    {
+        var engine = tank.Comp;
+        return which switch
+        {
+            DutyTankSwitch.Battery => engine.BatteryOn,
+            DutyTankSwitch.FuelValve => engine.FuelValveOpen,
+            DutyTankSwitch.FuelPump => engine.FuelPumpOn,
+            DutyTankSwitch.OilPump => engine.OilPumpOn,
+            DutyTankSwitch.Heater => engine.HeaterOn,
+            DutyTankSwitch.Apu => engine.ApuOn,
+            DutyTankSwitch.Tda => engine.TdaOn,
+            DutyTankSwitch.ParkingBrake => CompOrNull<DutyTankDriveComponent>(tank)?.ParkingBrake,
+            DutyTankSwitch.ManualGearbox => CompOrNull<DutyTankDriveComponent>(tank)?.ManualGearbox,
+            _ => null,
+        };
+    }
+
     private void OnSwitch(Entity<DutyTankDriverSeatComponent> ent, ref DutyTankSwitchMessage args)
     {
-        if (!IsDriver(args.Actor, ent) || TryGetTank(ent) is not { } tank)
+        if (!CanOperate(args.Actor, ent) || TryGetTank(ent) is not { } tank)
+            return;
+
+        // Повтор того же значения — пустой спам от клиента (или лаг двойного клика): ни Dirty, ни попапа.
+        if (GetSwitch(tank, args.Switch) == args.On)
             return;
 
         SetSwitch(tank, args.Switch, args.On, args.Actor);
-        PushState(ent);
+        _pendingUi.Add(ent);
     }
 
     private void OnButton(Entity<DutyTankDriverSeatComponent> ent, ref DutyTankButtonMessage args)
     {
-        if (!IsDriver(args.Actor, ent) || TryGetTank(ent) is not { } tank)
+        if (!CanOperate(args.Actor, ent) || TryGetTank(ent) is not { } tank)
             return;
 
         Press(tank, args.Button, args.Actor, ent);
-        PushState(ent);
+        _pendingUi.Add(ent);
     }
 
     private void OnAction(Entity<DutyTankDriverComponent> ent, ref DutyTankDriverActionEvent args)

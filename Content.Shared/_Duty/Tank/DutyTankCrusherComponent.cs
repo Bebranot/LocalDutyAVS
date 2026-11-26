@@ -33,6 +33,18 @@ public sealed partial class DutyTankCrusherComponent : Component
     [DataField]
     public SoundSpecifier? KillSound = new SoundCollectionSpecifier("gib");
 
+    /// <summary>Сколько секунд после выхода из салона давка не трогает вылезшего: люк открывается прямо в зону гусениц.</summary>
+    [DataField]
+    public float ExitImmunitySeconds = 2f;
+
     /// <summary>Накопитель интервала, только сервер.</summary>
     public TimeSpan NextCrush;
+
+    /// <summary>Пассажиры на прошлом шаге: кто пропал из списка, только что вышел. Только сервер.</summary>
+    [ViewVariables]
+    public HashSet<EntityUid> PrevPassengers = new();
+
+    /// <summary>До какого момента вышедший не давится. Только сервер.</summary>
+    [ViewVariables]
+    public Dictionary<EntityUid, TimeSpan> ExitImmunity = new();
 }

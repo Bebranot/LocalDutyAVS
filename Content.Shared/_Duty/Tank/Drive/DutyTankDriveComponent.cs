@@ -133,5 +133,12 @@ public sealed partial class DutyTankDriveComponent : Component
     [DataField, AutoNetworkedField]
     public float LugTime;
 
+    /// <summary>
+    /// Обороты в последнем отправленном состоянии. Не сетевое: сервер шлёт <see cref="Rpm"/> ступенями и по этому
+    /// значению решает, пора ли снова (см. GridVehicleMoverSystem.DutyDirtyDriveIfChanged).
+    /// </summary>
+    [ViewVariables]
+    public float NetRpm;
+
     public bool Shifting => ShiftLeft > 0f;
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Content.Shared._Duty.Tank.Hatch; // _Duty
 using Content.Shared._RMC14.Vehicle;
 using Content.Shared.Audio.Jukebox; // _Duty
@@ -31,11 +32,34 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
     private const double OutwardMaxLengthSeconds = 8;
 
     private bool _relayingOut;
+
+    // Длина файла не меняется — считаем один раз на путь, а не на каждый MoveEvent.
+    private readonly Dictionary<string, TimeSpan> _lengthCache = new();
+
+    // Звук ретранслируем один раз за жизнь аудио-сущности, а не на каждое её перемещение.
+    private readonly HashSet<EntityUid> _relayed = new();
     // _Duty-end
 
     public override void Initialize()
     {
         SubscribeLocalEvent<AudioComponent, MoveEvent>(OnAudioMove);
+        SubscribeLocalEvent<AudioComponent, ComponentShutdown>(OnAudioShutdown);
+    }
+
+    private void OnAudioShutdown(Entity<AudioComponent> ent, ref ComponentShutdown args)
+    {
+        _relayed.Remove(ent.Owner);
+    }
+
+    private TimeSpan GetCachedLength(string fileName, ResolvedPathSpecifier specifier)
+    {
+        if (!_lengthCache.TryGetValue(fileName, out var length))
+        {
+            length = _audio.GetAudioLength(specifier);
+            _lengthCache[fileName] = length;
+        }
+
+        return length;
     }
 
     private void OnAudioMove(Entity<AudioComponent> ent, ref MoveEvent args)
@@ -50,6 +74,9 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
 
         var soundMap = _transform.GetMapId(args.NewPosition);
         if (soundMap == MapId.Nullspace)
+            return;
+
+        if (!_relayed.Add(ent.Owner))
             return;
 
         // _Duty: звук на карте интерьера — выпустить наружу, если люк открыт
@@ -131,7 +158,7 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
             return true;
 
         var specifier = new ResolvedPathSpecifier(ent.Comp.FileName);
-        if (_audio.GetAudioLength(specifier).TotalSeconds > OutwardMaxLengthSeconds)
+        if (GetCachedLength(ent.Comp.FileName, specifier).TotalSeconds > OutwardMaxLengthSeconds)
             return true;
 
         var sourceParams = ent.Comp.Params;

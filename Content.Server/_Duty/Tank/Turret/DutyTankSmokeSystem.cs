@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Numerics;
 using Content.Server._Duty.Tank.Audio;
 using Content.Server._Duty.Tank.Notice;
 using Content.Server.Fluids.EntitySystems;
@@ -74,7 +75,17 @@ public sealed partial class DutyTankSmokeSystem : EntitySystem
 
     private void OnUnstrapped(Entity<DutyTankSmokeSeatComponent> ent, ref UnstrappedEvent args)
     {
-        RemCompDeferred<DutyTankSmokeCrewComponent>(args.Buckle.Owner);
+        // Пересел на другое кресло с дымовыми: компонент и действие остаются.
+        // Remove сразу, а не Deferred: иначе при пересадке в тот же тик отложенное удаление снесло бы свежевыданное действие.
+        var user = args.Buckle.Owner;
+        if (args.Buckle.Comp.BuckledTo is { } current &&
+            current != ent.Owner &&
+            HasComp<DutyTankSmokeSeatComponent>(current))
+        {
+            return;
+        }
+
+        RemComp<DutyTankSmokeCrewComponent>(user);
     }
 
     private void OnCrewShutdown(Entity<DutyTankSmokeCrewComponent> ent, ref ComponentShutdown args)
@@ -122,7 +133,35 @@ public sealed partial class DutyTankSmokeSystem : EntitySystem
         args.Handled = true;
 
         var count = Math.Min(launcher.Salvo, launcher.Grenades);
-        launcher.Grenades -= count;
+
+        // Веер идёт от ствола башни; если наводчик ничего не выбрал — от курса корпуса.
+        var forward = _transform.GetWorldRotation(tank);
+        if (TryComp(ent.Owner, out VehicleWeaponsOperatorComponent? op) &&
+            op.SelectedWeapon is { } weapon &&
+            _turret.TryGetBarrelWorldRotation(weapon, out var barrel))
+        {
+            forward = barrel;
+        }
+
+        // Гранаты списываем только за облака, которые реально встали: залп в пустоту не тратит боезапас.
+        var origin = _transform.GetMapCoordinates(tank);
+        var launched = 0;
+        for (var i = 0; i < count; i++)
+        {
+            // Веер по фактическому числу гранат: остаток в 2 штуки ложится симметрично, а не в левую половину.
+            var t = count > 1 ? i / (float) (count - 1) : 0.5f;
+            var angle = forward + Angle.FromDegrees(-launcher.SpreadDegrees + 2f * launcher.SpreadDegrees * t);
+            if (SpawnSmoke(launcher, origin, angle.ToWorldVec()))
+                launched++;
+        }
+
+        if (launched == 0)
+        {
+            _popup.PopupEntity(Loc.GetString("duty-tank-smoke-no-target"), tank, ent.Owner);
+            return;
+        }
+
+        launcher.Grenades -= launched;
         launcher.NextFire = now + TimeSpan.FromSeconds(launcher.Cooldown);
         Dirty(tank, launcher);
         _notice.NotifyCrew(tank, "duty-tank-notice-smoke-fired", TimeSpan.Zero, ("left", launcher.Grenades));
@@ -136,48 +175,44 @@ public sealed partial class DutyTankSmokeSystem : EntitySystem
                 _actions.SetCooldown(action, cooldown);
         }
 
-        // Веер идёт от ствола башни; если наводчик ничего не выбрал — от курса корпуса.
-        var forward = _transform.GetWorldRotation(tank);
-        if (TryComp(ent.Owner, out VehicleWeaponsOperatorComponent? op) &&
-            op.SelectedWeapon is { } weapon &&
-            _turret.TryGetBarrelWorldRotation(weapon, out var barrel))
-        {
-            forward = barrel;
-        }
-
-        var origin = _transform.GetMapCoordinates(tank);
         _audio.PlayPvs(launcher.FireSound, tank);
         _combatAudio.PlaySmokeSalvo(tank);
-
-        for (var i = 0; i < count; i++)
-        {
-            // Веер по фактическому числу гранат: остаток в 2 штуки ложится симметрично, а не в левую половину.
-            var t = count > 1 ? i / (float) (count - 1) : 0.5f;
-            var angle = forward + Angle.FromDegrees(-launcher.SpreadDegrees + 2f * launcher.SpreadDegrees * t);
-            var target = new MapCoordinates(origin.Position + angle.ToWorldVec() * launcher.Range, origin.MapId);
-            SpawnSmoke(launcher, target);
-        }
     }
 
-    private void SpawnSmoke(DutyTankSmokeLauncherComponent launcher, MapCoordinates target)
+    /// <summary>
+    /// Ставит облако на дальности залпа; если там нет плитки, отступает к танку по клетке, пока не найдёт опору.
+    /// </summary>
+    private bool SpawnSmoke(DutyTankSmokeLauncherComponent launcher, MapCoordinates origin, Vector2 dir)
+    {
+        for (var dist = launcher.Range; dist >= 1f; dist -= 1f)
+        {
+            if (TrySpawnSmokeAt(launcher, new MapCoordinates(origin.Position + dir * dist, origin.MapId)))
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool TrySpawnSmokeAt(DutyTankSmokeLauncherComponent launcher, MapCoordinates target)
     {
         if (!_map.TryFindGridAt(target, out var gridUid, out var gridComp))
-            return;
+            return false;
 
         var coords = _map.MapToGrid(gridUid, target);
         if (!_map.TryGetTileRef(gridUid, gridComp, coords, out var tileRef) || tileRef.Tile.IsEmpty)
-            return;
+            return false;
 
-        var smoke = Spawn(launcher.SmokePrototype, coords.SnapToGrid());
+        var smoke = SpawnAttachedTo(launcher.SmokePrototype, coords.SnapToGrid());
         if (!TryComp(smoke, out SmokeComponent? smokeComp))
         {
             Log.Error($"Smoke prototype {launcher.SmokePrototype} was missing SmokeComponent");
             Del(smoke);
-            return;
+            return false;
         }
 
         _smoke.StartSmoke(smoke, new Solution(), launcher.SmokeDuration, launcher.SmokeSpread, smokeComp);
         _audio.PlayPvs(launcher.BurstSound, smoke);
+        return true;
     }
 
     private void OnInteractUsing(Entity<DutyTankSmokeLauncherComponent> ent, ref InteractUsingEvent args)

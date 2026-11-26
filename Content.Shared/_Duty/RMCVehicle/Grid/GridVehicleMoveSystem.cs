@@ -94,7 +94,8 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
     public static bool MovementDebugEnabled { get; set; }
 
     private readonly HashSet<EntityUid> _intersecting = new();
-    private readonly List<EntityUid>[] _hitsBuffers = { new(), new(), new() };
+    // _Duty: пул растёт по глубине рекурсии (цепочка толкания техники), фиксированные три буфера давали выход за массив.
+    private readonly List<List<EntityUid>> _hitsBuffers = new() { new(), new(), new() };
     private int _hitsDepth;
     private readonly Dictionary<EntityUid, TimeSpan> _lastMobCollision = new();
     private readonly DamageSpecifier _mobCollisionDamage = new() { DamageDict = { [CollisionDamageType] = MobCollisionDamage } };
@@ -167,6 +168,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         SubscribeLocalEvent<GridVehicleMoverComponent, MoveEvent>(OnMoverMove);
         SubscribeLocalEvent<GridVehicleMoverComponent, VehicleCanRunEvent>(OnMoverCanRun);
         SubscribeLocalEvent<GridVehicleMoverComponent, PreventCollideEvent>(OnMoverPreventCollide);
+        DutyInitialize(); // _Duty: кэш сносимых прототипов и очистка кулдаунов наезда
     }
 
     private bool IsWithinVehicleBounds(EntityUid xeno)
@@ -265,7 +267,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         if (!force && ent.Comp.SyncedGrid == grid)
             return false;
 
-        var coords = xform.Coordinates.WithEntityId(grid, _transform, EntityManager);
+        var coords = _transform.WithEntityId(xform.Coordinates, grid);
         var tile = _map.TileIndicesFor(grid, gridComp, coords);
 
         ent.Comp.SyncedGrid = grid;
@@ -359,6 +361,9 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
 
         if (MovementDebugEnabled)
             DebugMovementDecisions.Clear();
+
+        if (_net.IsServer)
+            DutyPruneMobCollisions(); // _Duty
 
         var q = EntityQueryEnumerator<GridVehicleMoverComponent, VehicleComponent, TransformComponent>();
 

@@ -122,7 +122,7 @@ public sealed partial class HardpointMenu : FancyWindow
         ErrorLabel.Visible = hasError;
         ErrorLabel.Text = hasError ? error! : string.Empty;
 
-        HardpointList.DisposeAllChildren();
+        HardpointList.RemoveAllChildren();
 
         if (hasFrameIntegrity && frameMaxIntegrity > 0f)
         {
@@ -285,7 +285,7 @@ public sealed partial class HardpointMenu : FancyWindow
                 FontColorOverride = Color.FromHex("#E1EEFF")
             });
 
-            var slotLine = hardpoint.HasItem ? displaySlot : $"Open: {displaySlot}";
+            var slotLine = hardpoint.HasItem ? displaySlot : Loc.GetString("rmc-hardpoint-ui-open-slot", ("slot", displaySlot));
             if (parentSlot != null)
                 slotLine = $"{parentSlot} / {slotLine}";
 
@@ -513,8 +513,19 @@ public sealed partial class HardpointMenu : FancyWindow
         };
     }
 
-    private void ClearPreviewOverlays()
+    protected override void ExitedTree()
     {
+        base.ExitedTree();
+
+        // Окно могут убрать из дерева без Close — иначе превью-сущности утекают.
+        ClearPreviewOverlays();
+    }
+
+    public void ClearPreviewOverlays()
+    {
+        if (_previewOverlays.Count == 0)
+            return;
+
         foreach (var overlay in _previewOverlays)
         {
             if (!overlay.View.Disposed)

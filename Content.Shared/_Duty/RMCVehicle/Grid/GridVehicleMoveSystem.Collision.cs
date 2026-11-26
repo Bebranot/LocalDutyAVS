@@ -72,7 +72,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             return true;
 
         var coords = new EntityCoordinates(grid, gridPos);
-        var world = coords.ToMap(EntityManager, _transform);
+        var world = _transform.ToMapCoordinates(coords);
 
         var debugEnabled = debug && CollisionDebugEnabled;
         if (debugEnabled)
@@ -98,6 +98,10 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
 
         _intersecting.Clear();
         _lookup.GetEntitiesIntersecting(world.MapId, aabb, _intersecting, LookupFlags.Dynamic | LookupFlags.Static);
+        // _Duty: глубина рекурсии не ограничена — докладываем буферы по мере надобности
+        while (_hitsBuffers.Count <= _hitsDepth)
+            _hitsBuffers.Add(new());
+
         var hits = _hitsBuffers[_hitsDepth++];
         try
         {
@@ -132,6 +136,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
                         operatorUid,
                         dutyHull, // _Duty
                         tx, // _Duty
+                        applyEffects, // _Duty
                         out var candidate))
                 {
                     continue;
@@ -290,6 +295,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         EntityUid? operatorUid,
         Box2? dutyHull, // _Duty
         Transform dutyHullTx, // _Duty
+        bool applyEffects, // _Duty
         out CollisionCandidate candidate)
     {
         candidate = default;
@@ -310,7 +316,6 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         var isMob = TryComp(other, out MobStateComponent? mob);
         var isXeno = HasComp<XenoComponent>(other);
         var isVehicle = HasComp<VehicleComponent>(other);
-        DutyTryMarkSmashable(vehicle, other); // _Duty: предохранитель сноса стен танком
         var isSmashable = HasComp<VehicleSmashableComponent>(other);
 
         if (!isMob &&
@@ -339,6 +344,16 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         // _Duty: углы описанной рамки вне корпуса — не столкновение
         if (dutyHull is { } hullLocal && !DutyHullOverlaps(hullLocal, dutyHullTx, otherFixtures, otherTx))
             return false;
+
+        // _Duty-start: предохранитель сноса стен танком. Только после настоящего пересечения с корпусом
+        // (раньше метка вешалась на всё из широкой AABB-выборки). Ставим и в пробах без эффектов:
+        // проба без метки считает стену глухой, и танк тормозил бы о каждую сносимую стену.
+        if (!isSmashable)
+        {
+            DutyTryMarkSmashable(vehicle, other);
+            isSmashable = HasComp<VehicleSmashableComponent>(other);
+        }
+        // _Duty-end
 
         var hardCollidable = _physics.IsHardCollidable((vehicle, vehicleFixtures, vehicleBody), (other, otherFixtures, otherBody));
         var collisionClass = ClassifyCollisionCandidate(
@@ -396,22 +411,6 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         float wheelDamage,
         ref bool playedCollisionSound)
     {
-        if (TryComp(vehicle, out VehicleSqueezeUnderComponent? squeezeUnder) &&
-            _squeezeUnder.CanSqueezeUnder((vehicle, squeezeUnder), xeno))
-        {
-            if (!applyEffects)
-                return CollisionHandlingResult.Continue;
-
-            _squeezeUnder.TryMarkUnder(xeno, (vehicle, squeezeUnder));
-
-            var squeezeVehicleMove = GetVehicleMoveDelta(grid, vehicleWorldPosition, mapId, mover);
-            if (PushMobOutOfVehicle(vehicle, xeno, vehicleAabb, xenoAabb, squeezeVehicleMove))
-                return CollisionHandlingResult.Continue;
-
-            AddBlockingCollision(vehicle, xeno, collisionAabb, xenoAabb, clearance, mapId, debug, blockers);
-            return CollisionHandlingResult.Blocked;
-        }
-
         var blockResult = GetXenoBlockResult(mover, xeno);
 
         if (blockResult == XenoBlockResult.Slow || blockResult == XenoBlockResult.ForcePush)
@@ -955,7 +954,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             if (!smashable.DeleteOnHit || !ShouldPredictVehicleInteractions(vehicle))
                 return false;
 
-            PredictedQueueDel(target);
+            QueueDel(target);
             return true;
         }
 
@@ -1080,7 +1079,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         GridVehicleMoverComponent mover)
     {
         var currentCoords = new EntityCoordinates(grid, mover.Position);
-        var currentWorld = currentCoords.ToMap(EntityManager, _transform);
+        var currentWorld = _transform.ToMapCoordinates(currentCoords);
         if (currentWorld.MapId != mapId)
             return Vector2.Zero;
 

@@ -27,4 +27,20 @@ public sealed partial class DutyTankCrewVoiceComponent : Component
 
     [ViewVariables]
     public float LastSpeed;
+
+    /// <summary>Танк уверенно ехал (скорость выше 1) и ещё не остановился: по нему играет «остановились».</summary>
+    [ViewVariables]
+    public bool WasMoving;
+
+    /// <summary>Чередуем «наводчик, готов» двух вариантов, чтобы не надоедало.</summary>
+    [ViewVariables]
+    public bool ReadyAlt;
+
+    /// <summary>«Броня пробита» уже прозвучала; сбрасывается, когда корпус отремонтировали выше порога.</summary>
+    [ViewVariables]
+    public bool ArmorBreachedSaid;
+
+    /// <summary>«Покинуть машину» уже прозвучало; сбрасывается после ремонта.</summary>
+    [ViewVariables]
+    public bool BailOutSaid;
 }

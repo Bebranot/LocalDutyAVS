@@ -75,7 +75,7 @@ public sealed partial class VehicleWeaponsSeatComponent : Component
 }
 
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
-[Access(typeof(VehicleWeaponsSystem), typeof(VehicleTurretSystem), typeof(VehicleTurretMuzzleSystem))]
+[Access(typeof(VehicleWeaponsSystem), typeof(VehicleTurretSystem))]
 public sealed partial class VehicleTurretComponent : Component
 {
     [DataField, AutoNetworkedField]

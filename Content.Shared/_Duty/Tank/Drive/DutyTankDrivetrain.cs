@@ -24,6 +24,12 @@ public static class DutyTankDrivetrain
     /// <summary>Выше этих оборотов после переключения вниз блокировка передачу не пустит.</summary>
     private const float OverspeedRpm = 2400f;
 
+    /// <summary>
+    /// Потолок <see cref="DutyTankDriveComponent.SinceShift"/>: он сравнивается только с <see cref="MinShiftGap"/>,
+    /// а бесконечный рост менял бы сетевое поле каждый тик и не давал бы не слать состояние стоящего танка.
+    /// </summary>
+    private const float SinceShiftCap = 10f;
+
     /// <param name="Pedal">+1 вперёд, -1 назад/тормоз, 0 отпущено.</param>
     /// <param name="Steer">+1 левый рычаг (против часовой), -1 правый.</param>
     /// <param name="Half">Прикрытый газ.</param>
@@ -42,7 +48,14 @@ public static class DutyTankDrivetrain
     /// <summary>Шаг модели. Возвращает true, если двигатель заглох под нагрузкой.</summary>
     public static bool Step(DutyTankDriveComponent drive, ref float speed, in Input input, float dt)
     {
-        drive.SinceShift += dt;
+        // Мусор в скорости (NaN/∞ из кривого прототипа) обрушил бы MathF.Sign исключением — сбрасываем в ноль.
+        if (!float.IsFinite(speed))
+            speed = 0f;
+
+        if (!float.IsFinite(drive.YawRate))
+            drive.YawRate = 0f;
+
+        drive.SinceShift = MathF.Min(drive.SinceShift + dt, SinceShiftCap);
         if (drive.ShiftLeft > 0f)
             drive.ShiftLeft = MathF.Max(0f, drive.ShiftLeft - dt);
 
@@ -63,11 +76,18 @@ public static class DutyTankDrivetrain
         if (pivot)
             throttle = 0.5f;
 
-        if (!drive.ManualGearbox)
-            SelectGear(drive, speed, throttle, brake, pivot, input);
-
+        // Газ гасим до выбора передачи: заглохший дизель или разбитая трансмиссия не должны щёлкать передачами.
+        // Без привода автомат только сбрасывает в нейтраль стоя — и вниз на накате тоже не переключает.
         if (!canDrive)
             throttle = 0f;
+
+        if (!drive.ManualGearbox)
+        {
+            if (canDrive)
+                SelectGear(drive, speed, throttle, brake, pivot, input);
+            else if (MathF.Abs(speed) <= StandSpeed && !drive.Shifting)
+                drive.Gear = 0;
+        }
 
         drive.Throttle = drive.Shifting && drive.Gear != 0 ? 0f : throttle;
         drive.Braking = brake > 0f;
@@ -134,7 +154,8 @@ public static class DutyTankDrivetrain
             }
 
             // Педаль «назад» сначала тормоз: задняя включится, только если её держать уже стоя.
-            drive.ReverseHold += dt;
+            // Потолок — сам порог: дальше значение не нужно, а рост гонял бы сетевое поле.
+            drive.ReverseHold = MathF.Min(drive.ReverseHold + dt, drive.ReverseHoldTime);
             if (drive.Gear < 0 || drive.ReverseHold >= drive.ReverseHoldTime)
                 throttle = gas;
             else
@@ -251,9 +272,15 @@ public static class DutyTankDrivetrain
         if (gear == 0)
             return 0f;
 
-        return gear < 0
+        // Пустой список передач или NaN в прототипе — «передачи нет», а не индекс -1 и деление на мусор.
+        if (gear > 0 && drive.GearSpeeds.Length == 0)
+            return 0f;
+
+        var top = gear < 0
             ? drive.ReverseSpeed
             : drive.GearSpeeds[Math.Min(gear, drive.GearSpeeds.Length) - 1];
+
+        return float.IsFinite(top) ? top : 0f;
     }
 
     /// <summary>Обороты, которые навязывает дизелю движение на этой передаче.</summary>
@@ -272,14 +299,15 @@ public static class DutyTankDrivetrain
 
         if (rpm <= peak)
         {
-            var low = Math.Clamp((rpm - drive.StallRpm) / (peak - drive.StallRpm), 0f, 1f);
+            // Знаменатели не меньше 1 об/мин: при настройке «порог = пик» вместо NaN получаем ступеньку.
+            var low = Math.Clamp((rpm - drive.StallRpm) / MathF.Max(1f, peak - drive.StallRpm), 0f, 1f);
             return 0.7f + 0.3f * low;
         }
 
         if (rpm <= drive.RatedRpm)
-            return 1f - 0.15f * (rpm - peak) / (drive.RatedRpm - peak);
+            return 1f - 0.15f * (rpm - peak) / MathF.Max(1f, drive.RatedRpm - peak);
 
-        return 0.85f * (drive.MaxRpm - rpm) / (drive.MaxRpm - drive.RatedRpm);
+        return 0.85f * (drive.MaxRpm - rpm) / MathF.Max(1f, drive.MaxRpm - drive.RatedRpm);
     }
 
     private const float CoastStopSpeed = 1f;
@@ -312,7 +340,9 @@ public static class DutyTankDrivetrain
                 var loadRpm = MathF.Max(locked, MathF.Min(drive.IdleRpm + 300f, 1100f));
                 var slipAllowed = !drive.ManualGearbox || drive.Gear <= 2;
                 var torque = TorqueFactor(drive, slipAllowed ? loadRpm : locked);
-                accel = sign * drive.Throttle * MathF.Min(drive.AccelCap, drive.PowerScale / top) * torque * input.Power;
+                accel = top > 0f
+                    ? sign * drive.Throttle * MathF.Min(drive.AccelCap, drive.PowerScale / top) * torque * input.Power
+                    : 0f;
             }
             else if (locked > drive.IdleRpm)
             {
@@ -341,6 +371,8 @@ public static class DutyTankDrivetrain
             drag += 3f;
 
         speed += accel * dt;
+        if (!float.IsFinite(speed))
+            speed = 0f;
 
         var pivotSpeed = drive.PivotYaw * drive.PivotRadius * Math.Clamp(input.Power, 0.4f, 1f);
         if (pivot && MathF.Abs(speed) > pivotSpeed)
@@ -377,10 +409,14 @@ public static class DutyTankDrivetrain
             else
             {
                 var gear = drive.Gear < 0 ? 1 : drive.Gear > 0 ? drive.Gear : BestGear(drive, abs);
-                radius = drive.GearRadii[Math.Min(gear, drive.GearRadii.Length) - 1];
+                // Пустой список радиусов — крутимся как на месте, а не падаем на индексе -1.
+                radius = drive.GearRadii.Length == 0
+                    ? drive.PivotRadius
+                    : drive.GearRadii[Math.Clamp(gear, 1, drive.GearRadii.Length) - 1];
             }
 
-            target = input.Steer * direction * abs / radius;
+            if (radius > 0f && float.IsFinite(radius))
+                target = input.Steer * direction * abs / radius;
         }
 
         var change = drive.YawAcceleration * dt;

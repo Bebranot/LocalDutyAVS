@@ -54,7 +54,6 @@ public sealed partial class HardpointSystem : EntitySystem
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedContainerSystem _containers = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private readonly SharedExplosionSystem _explosion = default!;
     [Dependency] private readonly SharedGunSystem _guns = default!;
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly ItemSlotsSystem _itemSlots = default!;
@@ -160,159 +159,7 @@ public sealed partial class HardpointSystem : EntitySystem
             return;
         }
 
-        if (_net.IsClient)
-        {
-            RefreshVehicleGunModifiers(vehicle, hardpoints, itemSlots);
-            return;
-        }
-
-        var accuracyMult = FixedPoint2.New(1);
-        var fireRateMult = 1f;
-        var speedMult = 1f;
-        var accelMult = 1f;
-        var viewScale = 0f;
-        var cursorMaxOffset = 0f;
-        var cursorOffsetSpeed = 0.5f;
-        var cursorPvsIncrease = 0f;
-        var hasWeaponMods = false;
-        var hasSpeedMods = false;
-        var hasAccelMods = false;
-        var hasViewMods = false;
-
-        void Accumulate(EntityUid item)
-        {
-            if (TryComp(item, out VehicleWeaponSupportAttachmentComponent? weaponMod))
-            {
-                accuracyMult *= weaponMod.AccuracyMultiplier;
-                fireRateMult *= weaponMod.FireRateMultiplier;
-                hasWeaponMods = true;
-            }
-
-            if (TryComp(item, out VehicleSpeedModifierAttachmentComponent? speedMod))
-            {
-                speedMult *= speedMod.SpeedMultiplier;
-                hasSpeedMods = true;
-            }
-
-            if (TryComp(item, out VehicleAccelerationModifierAttachmentComponent? accelMod))
-            {
-                accelMult *= accelMod.AccelerationMultiplier;
-                hasAccelMods = true;
-            }
-
-            if (TryComp(item, out VehicleGunnerViewAttachmentComponent? viewMod))
-            {
-                viewScale = Math.Max(viewScale, viewMod.PvsScale);
-                cursorMaxOffset = Math.Max(cursorMaxOffset, viewMod.CursorMaxOffset);
-                cursorOffsetSpeed = MathF.Max(cursorOffsetSpeed, viewMod.CursorOffsetSpeed);
-                cursorPvsIncrease = Math.Max(cursorPvsIncrease, viewMod.CursorPvsIncrease);
-                hasViewMods = true;
-            }
-        }
-
-        foreach (var slot in hardpoints.Slots)
-        {
-            if (string.IsNullOrWhiteSpace(slot.Id))
-                continue;
-
-            if (!_itemSlots.TryGetSlot((vehicle, itemSlots), slot.Id, out var itemSlot) || !itemSlot.HasItem)
-                continue;
-
-            var item = itemSlot.Item!.Value;
-            if (!IsFunctionalHardpoint(item))
-                continue;
-
-            Accumulate(item);
-
-            if (!TryComp(item, out HardpointSlotsComponent? turretSlots) ||
-                !TryComp(item, out ItemSlotsComponent? turretItemSlots))
-            {
-                continue;
-            }
-
-            foreach (var turretSlot in turretSlots.Slots)
-            {
-                if (string.IsNullOrWhiteSpace(turretSlot.Id))
-                    continue;
-
-                if (!_itemSlots.TryGetSlot((item, turretItemSlots), turretSlot.Id, out var turretItemSlot) ||
-                    !turretItemSlot.HasItem)
-                {
-                    continue;
-                }
-
-                var turretItem = turretItemSlot.Item!.Value;
-                if (!IsFunctionalHardpoint(turretItem))
-                    continue;
-
-                Accumulate(turretItem);
-            }
-        }
-
-        ApplyAccumulatedSupportModifiers(
-            vehicle,
-            hasWeaponMods, accuracyMult, fireRateMult,
-            hasSpeedMods, speedMult,
-            hasAccelMods, accelMult,
-            hasViewMods, viewScale, cursorMaxOffset, cursorOffsetSpeed, cursorPvsIncrease);
-
         RefreshVehicleGunModifiers(vehicle, hardpoints, itemSlots);
-    }
-
-    private void ApplyAccumulatedSupportModifiers(
-        EntityUid vehicle,
-        bool hasWeaponMods, FixedPoint2 accuracyMult, float fireRateMult,
-        bool hasSpeedMods, float speedMult,
-        bool hasAccelMods, float accelMult,
-        bool hasViewMods, float viewScale, float cursorMaxOffset, float cursorOffsetSpeed, float cursorPvsIncrease)
-    {
-        if (hasWeaponMods)
-        {
-            var mods = EnsureComp<VehicleWeaponSupportModifierComponent>(vehicle);
-            mods.AccuracyMultiplier = accuracyMult;
-            mods.FireRateMultiplier = fireRateMult;
-            Dirty(vehicle, mods);
-        }
-        else
-        {
-            RemCompDeferred<VehicleWeaponSupportModifierComponent>(vehicle);
-        }
-
-        if (hasSpeedMods)
-        {
-            var speed = EnsureComp<VehicleSpeedModifierComponent>(vehicle);
-            speed.SpeedMultiplier = speedMult;
-            Dirty(vehicle, speed);
-        }
-        else
-        {
-            RemCompDeferred<VehicleSpeedModifierComponent>(vehicle);
-        }
-
-        if (hasAccelMods)
-        {
-            var accel = EnsureComp<VehicleAccelerationModifierComponent>(vehicle);
-            accel.AccelerationMultiplier = accelMult;
-            Dirty(vehicle, accel);
-        }
-        else
-        {
-            RemCompDeferred<VehicleAccelerationModifierComponent>(vehicle);
-        }
-
-        if (hasViewMods && viewScale > 0f)
-        {
-            var view = EnsureComp<VehicleGunnerViewComponent>(vehicle);
-            view.PvsScale = viewScale;
-            view.CursorMaxOffset = cursorMaxOffset;
-            view.CursorOffsetSpeed = cursorOffsetSpeed;
-            view.CursorPvsIncrease = cursorPvsIncrease;
-            Dirty(vehicle, view);
-        }
-        else
-        {
-            RemCompDeferred<VehicleGunnerViewComponent>(vehicle);
-        }
     }
 
     private void RefreshVehicleGunModifiers(EntityUid vehicle, HardpointSlotsComponent hardpoints, ItemSlotsComponent itemSlots)
@@ -565,14 +412,6 @@ public sealed partial class HardpointSystem : EntitySystem
         if (_net.IsClient)
             return;
 
-        // All xeno damage (brute) gets converted to slash damage
-        if (args.Origin != null && HasComp<VehicleDamageMultiplierComponent>(args.Origin.Value))
-            args.Damage = NormalizeBruteToSlash(args.Damage);
-
-        var incomingMultiplier = GetVehicleIncomingDamageMultiplier(args.Origin, null) /* _Duty: в DamageModifyEvent нет Tool */;
-        if (incomingMultiplier > 1f)
-            args.Damage = ScaleDamage(args.Damage, incomingMultiplier);
-
         var totalDamage = args.Damage.GetTotal().Float();
         if (totalDamage <= 0f)
             return;
@@ -604,30 +443,6 @@ public sealed partial class HardpointSystem : EntitySystem
         }
 
         args.Damage = ScaleDamage(args.Damage, hullFraction);
-    }
-
-    private float GetVehicleIncomingDamageMultiplier(EntityUid? origin, EntityUid? tool)
-    {
-        var multiplier = 1f;
-
-        if (TryGetVehicleDamageMultiplier(origin, out var originMultiplier))
-            multiplier = MathF.Max(multiplier, originMultiplier);
-
-        if (TryGetVehicleDamageMultiplier(tool, out var toolMultiplier))
-            multiplier = MathF.Max(multiplier, toolMultiplier);
-
-        return multiplier;
-    }
-
-    private bool TryGetVehicleDamageMultiplier(EntityUid? source, out float multiplier)
-    {
-        multiplier = 1f;
-
-        if (source == null || !TryComp<VehicleDamageMultiplierComponent>(source.Value, out var vehicleDamage))
-            return false;
-
-        multiplier = MathF.Max(vehicleDamage.Multiplier, 0f);
-        return multiplier > 0f;
     }
 
     private void CollectTopLevelHardpoints(
@@ -691,29 +506,6 @@ public sealed partial class HardpointSystem : EntitySystem
         }
     }
 
-    private static DamageSpecifier NormalizeBruteToSlash(DamageSpecifier source)
-    {
-        var slash = source.DamageDict.GetValueOrDefault("Slash");
-        var pierce = source.DamageDict.GetValueOrDefault("Piercing");
-        var blunt = source.DamageDict.GetValueOrDefault("Blunt");
-        var brute = slash + pierce + blunt;
-
-        if (brute <= FixedPoint2.Zero)
-            return source;
-
-        var normalized = new DamageSpecifier();
-        foreach (var (type, value) in source.DamageDict)
-        {
-            if (type == "Slash" || type == "Piercing" || type == "Blunt") // _Duty: ProtoId не константа
-                continue;
-
-            normalized.DamageDict[type] = value;
-        }
-
-        normalized.DamageDict["Slash"] = brute;
-        return normalized;
-    }
-
     private DamageSpecifier ScaleDamage(DamageSpecifier source, float fraction)
     {
         if (MathF.Abs(fraction - 1f) < 0.0001f)
@@ -775,15 +567,6 @@ public sealed partial class HardpointSystem : EntitySystem
 
     private void CollectHardpointDamageModifierSets(EntityUid hardpoint, List<DamageModifierSet> modifierSets)
     {
-        if (TryComp(hardpoint, out HardpointDamageModifierComponent? hardpointModifiers))
-        {
-            foreach (var modifierSetId in hardpointModifiers.ModifierSets)
-            {
-                if (_prototypeManager.TryIndex<DamageModifierSetPrototype>(modifierSetId, out var modifierSet))
-                    modifierSets.Add(modifierSet);
-            }
-        }
-
         if (TryComp(hardpoint, out VehicleArmorHardpointComponent? armorHardpoint))
         {
             foreach (var modifierSetId in armorHardpoint.ModifierSets)
@@ -1084,14 +867,14 @@ public sealed partial class HardpointSystem : EntitySystem
 
         if (IsDestroyedHardpointIrreparable(ent.Comp, isFrame))
         {
-            _popup.PopupClient(Loc.GetString("rmc-repairable-too-damaged", ("target", ent.Owner)), ent.Owner, args.User, PopupType.SmallCaution);
+            _popup.PopupEntity(Loc.GetString("rmc-repairable-too-damaged", ("target", ent.Owner)), ent.Owner, args.User, PopupType.SmallCaution);
             args.Handled = true;
             return;
         }
 
         if (ent.Comp.Integrity >= ent.Comp.MaxIntegrity)
         {
-            _popup.PopupClient(Loc.GetString("rmc-hardpoint-intact"), ent.Owner, args.User, PopupType.SmallCaution);
+            _popup.PopupEntity(Loc.GetString("rmc-hardpoint-intact"), ent.Owner, args.User, PopupType.SmallCaution);
             args.Handled = true;
             return;
         }
@@ -1106,14 +889,14 @@ public sealed partial class HardpointSystem : EntitySystem
 
         if (usedWelder && isFrame && ent.Comp.Integrity >= weldCap - ent.Comp.FrameRepairEpsilon)
         {
-            _popup.PopupClient("Finish tightening the frame with a wrench.", ent.Owner, args.User, PopupType.SmallCaution);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-hardpoint-frame-finish-tightening"), ent.Owner, args.User, PopupType.SmallCaution);
             args.Handled = true;
             return;
         }
 
         if (usedWrench && ent.Comp.Integrity < weldCap - ent.Comp.FrameRepairEpsilon)
         {
-            _popup.PopupClient("Weld the frame before tightening it.", ent.Owner, args.User, PopupType.SmallCaution);
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-hardpoint-frame-weld-first"), ent.Owner, args.User, PopupType.SmallCaution);
             args.Handled = true;
             return;
         }
@@ -1194,7 +977,7 @@ public sealed partial class HardpointSystem : EntitySystem
         if (ent.Comp.RepairSound != null)
             _audio.PlayPredicted(ent.Comp.RepairSound, ent.Owner, args.User);
 
-        _popup.PopupClient(Loc.GetString("rmc-hardpoint-repaired"), ent.Owner, args.User);
+        _popup.PopupEntity(Loc.GetString("rmc-hardpoint-repaired"), ent.Owner, args.User);
 
         var vehicle = HasComp<VehicleComponent>(ent.Owner) ? ent.Owner : (GetVehicleFromPart(ent.Owner) ?? ent.Owner);
         if (TryComp(ent.Owner, out VehicleWheelItemComponent? _))

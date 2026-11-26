@@ -32,7 +32,7 @@ public sealed partial class VehicleLockComponent : Component
 public sealed partial class VehicleLockActionComponent : Component
 {
     [DataField, AutoNetworkedField]
-    public EntProtoId ActionId = "ActionVehicleLock";
+    public EntProtoId? ActionId;
 
     [DataField, AutoNetworkedField]
     public EntityUid? Action;
