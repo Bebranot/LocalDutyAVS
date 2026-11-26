@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/23/2026 18:00:00
-  entityCount: 63
+  entityCount: 66
 maps:
 - 1
 grids:
@@ -114,6 +114,27 @@ entities:
     components:
     - type: Transform
       pos: 1.3103718,2.201783
+      parent: 2
+- proto: DutyMusicDiskArmata
+  entities:
+  - uid: 65
+    components:
+    - type: Transform
+      pos: 0.28,0.32
+      parent: 2
+- proto: DutyMusicDiskBuckshot
+  entities:
+  - uid: 66
+    components:
+    - type: Transform
+      pos: 0.72,0.3
+      parent: 2
+- proto: DutyTankBoombox
+  entities:
+  - uid: 64
+    components:
+    - type: Transform
+      pos: 0.5,0.72
       parent: 2
 - proto: RMCSeatTankCommander
   entities:

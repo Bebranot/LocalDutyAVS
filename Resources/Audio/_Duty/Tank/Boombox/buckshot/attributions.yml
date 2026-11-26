@@ -1,0 +1,34 @@
+- files:
+  - buckshot_70k.ogg
+  - buckshot_70k_outside.ogg
+  - buckshot_70k_stereo.ogg
+  - buckshot_before_every_load.ogg
+  - buckshot_before_every_load_outside.ogg
+  - buckshot_before_every_load_stereo.ogg
+  - buckshot_blank_shell.ogg
+  - buckshot_blank_shell_outside.ogg
+  - buckshot_blank_shell_stereo.ogg
+  - buckshot_general_release.ogg
+  - buckshot_general_release_outside.ogg
+  - buckshot_general_release_stereo.ogg
+  - buckshot_monochrome_lcd.ogg
+  - buckshot_monochrome_lcd_outside.ogg
+  - buckshot_monochrome_lcd_stereo.ogg
+  - buckshot_overdose_casino.ogg
+  - buckshot_overdose_casino_outside.ogg
+  - buckshot_overdose_casino_stereo.ogg
+  - buckshot_socket_calibration.ogg
+  - buckshot_socket_calibration_outside.ogg
+  - buckshot_socket_calibration_stereo.ogg
+  - buckshot_surrounded.ogg
+  - buckshot_surrounded_outside.ogg
+  - buckshot_surrounded_stereo.ogg
+  - buckshot_twice_or_its_luck.ogg
+  - buckshot_twice_or_its_luck_outside.ogg
+  - buckshot_twice_or_its_luck_stereo.ogg
+  - buckshot_you_are_an_angel.ogg
+  - buckshot_you_are_an_angel_outside.ogg
+  - buckshot_you_are_an_angel_stereo.ogg
+  license: "Custom"
+  copyright: "Buckshot Roulette OST (Mike Klubnika, Alex Peipman). Converted for LocalDuty (mono/stereo/muffled mixes)."
+  source: "Provided by the server owner"

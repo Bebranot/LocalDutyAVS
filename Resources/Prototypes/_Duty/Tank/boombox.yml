@@ -1,0 +1,170 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty <https://github.com/Bebranot/LocalDuty_Reserve>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Бумбокс в салоне Т-90М и две дискеты к нему.
+# Трек джукбокса — моно (его слышно позиционно по салону). Рядом лежат *_stereo.ogg (экипажу у приборов)
+# и *_outside.ogg (глухо снаружи через броню) — их сводит клиент, см. DutyTankBoomboxAudioSystem.
+
+- type: entity
+  parent: BaseItem
+  id: DutyTankBoombox
+  name: boombox
+  description: A battered portable stereo with a disk slot. Somebody wired it into the tank's intercom.
+  components:
+  - type: Sprite
+    sprite: _Duty/Tank/boombox.rsi
+    layers:
+    - state: "on"
+      map: ["enum.JukeboxVisualLayers.Base"]
+  - type: Item
+    size: Large
+  - type: Jukebox
+    onState: "on"
+    offState: "off"
+    selectState: select
+    maxVolume: 2
+  - type: Appearance
+  - type: ActivatableUI
+    key: enum.JukeboxUiKey.Key
+    inHandsOnly: false
+  - type: UserInterface
+    interfaces:
+      enum.JukeboxUiKey.Key:
+        type: JukeboxBoundUserInterface
+  - type: ContainerContainer
+    containers:
+      music_disk: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      music_disk:
+        whitelist:
+          components:
+          - JukeboxDisk
+  - type: DutyTankBoombox
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/ADT/Items/Handling/disk_pickup.ogg
+  - type: StaticPrice
+    price: 150
+
+- type: entity
+  parent: ADTMusicDiskStandard
+  id: DutyMusicDiskArmata
+  name: music disk "ARMATA"
+  description: A scratched disk with a marker scrawl on the label. Plays loud and slow.
+  components:
+  - type: Sprite
+    sprite: ADT/Objects/Misc/music_disk.rsi
+    layers:
+    - state: disk_base
+      color: "#5b6b3a"
+    - state: disk_label_music
+  - type: JukeboxDisk
+    tracksCollection: DutyBoomboxArmata
+
+- type: entity
+  parent: ADTMusicDiskStandard
+  id: DutyMusicDiskBuckshot
+  name: music disk "Buckshot Roulette OST"
+  description: A disk that smells of gunpowder and cheap beer.
+  components:
+  - type: Sprite
+    sprite: ADT/Objects/Misc/music_disk.rsi
+    layers:
+    - state: disk_base
+      color: "#8c1c1c"
+    - state: disk_label_music
+  - type: JukeboxDisk
+    tracksCollection: DutyBoomboxBuckshot
+
+- type: jukeboxList
+  id: DutyBoomboxArmata
+  jukeboxes:
+  - DutyArmataSlowedReverb
+  - DutyArmataSlowedPhonk
+
+- type: jukeboxList
+  id: DutyBoomboxBuckshot
+  jukeboxes:
+  - DutyBuckshotBlankShell
+  - DutyBuckshotGeneralRelease
+  - DutyBuckshotBeforeEveryLoad
+  - DutyBuckshotSocketCalibration
+  - DutyBuckshotMonochromeLcd
+  - DutyBuckshot70k
+  - DutyBuckshotYouAreAnAngel
+  - DutyBuckshotSurrounded
+  - DutyBuckshotTwiceOrItsLuck
+  - DutyBuckshotOverdoseCasino
+
+- type: jukebox
+  id: DutyArmataSlowedReverb
+  name: НАВЕРНОЕ ПОЭТ, EVEN CUTE, ЯКОРЪ, Ernest Merkel — Да, я русский (slowed + reverb)
+  path:
+    path: /Audio/_Duty/Tank/Boombox/armata/armata_da_ya_russkiy_slowed_reverb.ogg
+
+- type: jukebox
+  id: DutyArmataSlowedPhonk
+  name: НАВЕРНОЕ ПОЭТ — Да, я русский (Slowed Phonk Version)
+  path:
+    path: /Audio/_Duty/Tank/Boombox/armata/armata_da_ya_russkiy_slowed_phonk.ogg
+
+- type: jukebox
+  id: DutyBuckshotBlankShell
+  name: Mike Klubnika — Blank Shell
+  path:
+    path: /Audio/_Duty/Tank/Boombox/buckshot/buckshot_blank_shell.ogg
+
+- type: jukebox
+  id: DutyBuckshotGeneralRelease
+  name: Buckshot Roulette — General Release
+  path:
+    path: /Audio/_Duty/Tank/Boombox/buckshot/buckshot_general_release.ogg
+
+- type: jukebox
+  id: DutyBuckshotBeforeEveryLoad
+  name: Mike Klubnika — Before Every Load
+  path:
+    path: /Audio/_Duty/Tank/Boombox/buckshot/buckshot_before_every_load.ogg
+
+- type: jukebox
+  id: DutyBuckshotSocketCalibration
+  name: Mike Klubnika — Socket Calibration
+  path:
+    path: /Audio/_Duty/Tank/Boombox/buckshot/buckshot_socket_calibration.ogg
+
+- type: jukebox
+  id: DutyBuckshotMonochromeLcd
+  name: Mike Klubnika — Monochrome LCD
+  path:
+    path: /Audio/_Duty/Tank/Boombox/buckshot/buckshot_monochrome_lcd.ogg
+
+- type: jukebox
+  id: DutyBuckshot70k
+  name: Buckshot Roulette — 70K
+  path:
+    path: /Audio/_Duty/Tank/Boombox/buckshot/buckshot_70k.ogg
+
+- type: jukebox
+  id: DutyBuckshotYouAreAnAngel
+  name: Mike Klubnika — You Are an Angel
+  path:
+    path: /Audio/_Duty/Tank/Boombox/buckshot/buckshot_you_are_an_angel.ogg
+
+- type: jukebox
+  id: DutyBuckshotSurrounded
+  name: Buckshot Roulette — Surrounded (Round 1)
+  path:
+    path: /Audio/_Duty/Tank/Boombox/buckshot/buckshot_surrounded.ogg
+
+- type: jukebox
+  id: DutyBuckshotTwiceOrItsLuck
+  name: Alex Peipman — Twice or It's Luck (Round 2)
+  path:
+    path: /Audio/_Duty/Tank/Boombox/buckshot/buckshot_twice_or_its_luck.ogg
+
+- type: jukebox
+  id: DutyBuckshotOverdoseCasino
+  name: Buckshot Roulette — Overdose Casino (Round 3)
+  path:
+    path: /Audio/_Duty/Tank/Boombox/buckshot/buckshot_overdose_casino.ogg
