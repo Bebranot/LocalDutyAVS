@@ -187,6 +187,7 @@
     allowedHardpointTypes:
     - HardpointTypeSecondary
   - type: DutyTankSmokeSeat
+  - type: DutyTankHatchSeat
   - type: UserInterface
     interfaces:
       enum.VehicleWeaponsUiKey.Key:

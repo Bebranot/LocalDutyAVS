@@ -1,5 +1,7 @@
 using System;
+using Content.Shared._Duty.Tank.Hatch; // _Duty
 using Content.Shared._RMC14.Vehicle;
+using Content.Shared.Audio.Jukebox; // _Duty
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Audio.Systems;
@@ -17,6 +19,20 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
     private const float MuffleVolumeDb = -8f;
     private const float MaxFalloffDb = -20f;
 
+    // _Duty-start: открытый люк танка пропускает звук в обе стороны
+    /// <summary>Через открытый люк снаружи внутрь — почти без глушения.</summary>
+    private const float OpenHatchMuffleVolumeDb = -3f;
+
+    /// <summary>Звуки салона наружу через открытый люк: тише оригинала, слышно у самого танка.</summary>
+    private const float OutwardVolumeDb = -4f;
+    private const float OutwardMaxDistance = 10f;
+
+    /// <summary>Длинное (музыка, гул) наружу не тащим — у бумбокса своя копия, остальное одноразовое.</summary>
+    private const double OutwardMaxLengthSeconds = 8;
+
+    private bool _relayingOut;
+    // _Duty-end
+
     public override void Initialize()
     {
         SubscribeLocalEvent<AudioComponent, MoveEvent>(OnAudioMove);
@@ -28,8 +44,16 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
         if (comp.Global || comp.Params.Loop || comp.FileName.Length == 0)
             return;
 
+        // _Duty: собственная копия, выпущенная наружу, не должна снова уйти в салон
+        if (_relayingOut)
+            return;
+
         var soundMap = _transform.GetMapId(args.NewPosition);
         if (soundMap == MapId.Nullspace)
+            return;
+
+        // _Duty: звук на карте интерьера — выпустить наружу, если люк открыт
+        if (TryRelayOutward(ent, args.NewPosition))
             return;
 
         var maxDistance = comp.Params.MaxDistance;
@@ -55,16 +79,18 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
                 continue;
             }
 
-            RelayToOccupants(interior, comp, distance, maxDistance);
+            // _Duty: открытый люк почти не глушит звук снаружи
+            var muffle = TryComp(vehicle, out DutyTankHatchComponent? hatch) && hatch.Open ? OpenHatchMuffleVolumeDb : MuffleVolumeDb;
+            RelayToOccupants(interior, comp, distance, maxDistance, muffle);
         }
     }
 
-    private void RelayToOccupants(VehicleInteriorComponent interior, AudioComponent source, float distance, float maxDistance)
+    private void RelayToOccupants(VehicleInteriorComponent interior, AudioComponent source, float distance, float maxDistance, float muffle) // _Duty: muffle
     {
         var specifier = new ResolvedPathSpecifier(source.FileName);
         var falloff = Math.Clamp(distance / maxDistance, 0f, 1f) * MaxFalloffDb;
         var sourceParams = source.Params;
-        var audioParams = sourceParams.WithVolume(sourceParams.Volume + falloff + MuffleVolumeDb);
+        var audioParams = sourceParams.WithVolume(sourceParams.Volume + falloff + muffle); // _Duty: muffle
 
         foreach (var occupant in interior.Passengers)
         {
@@ -88,6 +114,45 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
 
         _audio.PlayGlobal(specifier, actor.PlayerSession, audioParams);
     }
+
+    // _Duty-start: звук салона наружу через открытый люк
+    private bool TryRelayOutward(Entity<AudioComponent> ent, EntityCoordinates position)
+    {
+        var mapUid = _transform.GetMap(position);
+        if (!TryComp(mapUid, out VehicleInteriorLinkComponent? link))
+            return false;
+
+        var vehicle = link.Vehicle;
+        if (!TryComp(vehicle, out DutyTankHatchComponent? hatch) || !hatch.Open || TerminatingOrDeleted(vehicle))
+            return true;
+
+        // Поток джукбокса: снаружи его играет клиентская копия бумбокса.
+        if (HasComp<JukeboxComponent>(Transform(ent).ParentUid))
+            return true;
+
+        var specifier = new ResolvedPathSpecifier(ent.Comp.FileName);
+        if (_audio.GetAudioLength(specifier).TotalSeconds > OutwardMaxLengthSeconds)
+            return true;
+
+        var sourceParams = ent.Comp.Params;
+        var maxDistance = sourceParams.MaxDistance > 0f ? Math.Min(OutwardMaxDistance, sourceParams.MaxDistance) : OutwardMaxDistance;
+        var audioParams = sourceParams
+            .WithVolume(sourceParams.Volume + OutwardVolumeDb)
+            .WithMaxDistance(maxDistance);
+
+        _relayingOut = true;
+        try
+        {
+            _audio.PlayPvs(specifier, vehicle, audioParams);
+        }
+        finally
+        {
+            _relayingOut = false;
+        }
+
+        return true;
+    }
+    // _Duty-end
 
     private bool IsListeningOutside(EntityUid occupant)
     {

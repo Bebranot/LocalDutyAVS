@@ -71,6 +71,7 @@ public sealed partial class VehicleSystem : EntitySystem
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly TurfSystem _turf = default!;
     [Dependency] private readonly VehicleLockSystem _vehicleLock = default!;
+    [Dependency] private readonly Content.Shared._Duty.Tank.Hatch.DutyTankHatchSystem _dutyHatch = default!; // _Duty: люк танка
     [Dependency] private readonly Content.Shared.Vehicle.Systems.VehicleSystem _vehicles = default!;
     [Dependency] private readonly VehicleViewToggleSystem _viewToggle = default!;
 
@@ -493,6 +494,15 @@ public sealed partial class VehicleSystem : EntitySystem
             args.Handled = TryExit(ent, args.User);
             return;
         }
+
+        // _Duty-start: заваренный люк изнутри не открыть
+        if (_dutyHatch.IsExitBlocked(vehicleUid))
+        {
+            _popup.PopupEntity(Loc.GetString("duty-tank-hatch-welded-shut"), args.User, args.User, PopupType.SmallCaution);
+            args.Handled = true;
+            return;
+        }
+        // _Duty-end
 
         ent.Comp.PendingExit = true;
 
@@ -1131,6 +1141,10 @@ public sealed partial class VehicleSystem : EntitySystem
     {
         if (HasComp<GhostComponent>(user))
             return false;
+
+        // _Duty: люк танка заперт или заварен изнутри — входа нет
+        if (_dutyHatch.IsEntryBlocked(vehicle))
+            return true;
 
         return !_vehicleLock.CanPassLock(vehicle, user);
     }

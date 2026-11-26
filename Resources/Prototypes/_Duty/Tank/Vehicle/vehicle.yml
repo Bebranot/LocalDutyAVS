@@ -66,6 +66,7 @@
   - type: DutyTankEngine
   - type: DutyTankModules
   - type: DutyTankDamage
+  - type: DutyTankHatch
   - type: DutyTankSmokeLauncher
   - type: DutyTankAudio
   # Моторы и гусеницы звучат через DutyTankAudio, петля RMC не нужна

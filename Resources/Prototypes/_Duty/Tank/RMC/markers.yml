@@ -22,6 +22,7 @@
   placement:
     mode: PlaceFree
   components:
+  - type: DutyTankHatchPanel # _Duty: управление люком изнутри
   - type: Transform
     anchored: true
   - type: Clickable

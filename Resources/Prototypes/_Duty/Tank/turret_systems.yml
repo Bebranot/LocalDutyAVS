@@ -40,3 +40,40 @@
       map: ["enum.ActionVisuals.Icon"]
   - type: InstantAction
     event: !type:DutyTankSmokeActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankHatchToggle
+  name: Hatch
+  description: Open or close the commander's hatch. With the hatch open the cabin is heard outside, and the outside is heard inside.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    useDelay: 1
+    priority: 9
+  - type: Sprite
+    sprite: Structures/Doors/Airlocks/Standard/basic.rsi
+    layers:
+    - state: closed
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyTankHatchToggleActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankHatchLock
+  name: Hatch Lock
+  description: Lock or unlock the hatch from inside. Nobody can get in while it is locked.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    useDelay: 1
+    priority: 8
+  - type: Sprite
+    layers:
+    - texture: /Textures/Interface/VerbIcons/lock.svg.192dpi.png
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyTankHatchLockActionEvent
