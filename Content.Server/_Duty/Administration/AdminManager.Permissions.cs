@@ -57,6 +57,25 @@ public sealed partial class AdminManager
 
     private readonly object _treeLock = new();
 
+    /// <summary>
+    /// Команды, которые компилируются только под <c>#if DEBUG</c>. Дерево прав общее для всех сборок,
+    /// а в Tools/Release таких команд нет — без этого списка валидатор писал ошибку на каждом старте
+    /// сервера и валил все интеграционные тесты в не-Debug сборке.
+    /// </summary>
+    private static readonly HashSet<string> DebugOnlyCommands = new()
+    {
+        "adminlogbulk",
+    };
+
+    private static bool IsDebugOnlyCommandMissing(string cmd)
+    {
+#if DEBUG
+        return false;
+#else
+        return DebugOnlyCommands.Contains(cmd);
+#endif
+    }
+
     private AdminPermissionTree EnsureTree()
     {
         // Зовётся и из async-продолжений (баны через API, резервные слоты), поэтому под замком
@@ -81,7 +100,8 @@ public sealed partial class AdminManager
                     console[cmd] = l = new List<string>();
                 l.Add(node.ID);
 
-                if (!_commandPermissions.AdminCommands.ContainsKey(cmd) && !_commandPermissions.AnyCommands.Contains(cmd))
+                if (!_commandPermissions.AdminCommands.ContainsKey(cmd) && !_commandPermissions.AnyCommands.Contains(cmd)
+                    && !IsDebugOnlyCommandMissing(cmd))
                     problems.Add($"Узел права '{node.ID}' ссылается на неизвестную консольную команду '{cmd}'");
             }
 
