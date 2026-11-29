@@ -6,8 +6,10 @@ using Content.Server.Chat.Managers;
 using Content.Shared._Duty.Cyberware;
 using Content.Shared._Duty.HealthPhrases;
 using Content.Shared.Chat;
+using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Emp;
+using Content.Shared.FixedPoint;
 using Content.Shared.Implants;
 using Content.Shared.Implants.Components;
 using Content.Shared.Jittering;
@@ -39,6 +41,7 @@ public sealed partial class DutyCyberwareSystem : SharedDutyCyberwareSystem
     [Dependency] private StatusEffectsSystem _statusEffects = default!;
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IPlayerManager _player = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
 
     private static readonly EntProtoId ImmunoblockerEffectProto = "StatusEffectDutyImmunoblocker";
     private static readonly Color OverloadChatColor = Color.FromHex(DutyHealthPhrasesVisuals.ScreamColorHex);
@@ -61,6 +64,9 @@ public sealed partial class DutyCyberwareSystem : SharedDutyCyberwareSystem
     };
 
     private EntityQuery<DutyCyberwareComponent> _cyberQuery;
+
+    // Буфер под возврат сорванных модулей; система однопоточная.
+    private readonly List<EntityUid> _glitchBuffer = new();
 
     public override void Initialize()
     {
@@ -126,16 +132,7 @@ public sealed partial class DutyCyberwareSystem : SharedDutyCyberwareSystem
     {
         if (!TryComp<ImplantedComponent>(host, out var implanted))
         {
-            if (TryComp<DutyCyberHostComponent>(host, out var bonusOnlyHost) && bonusOnlyHost.ExtraLoadLimit != 0)
-            {
-                bonusOnlyHost.Modules.Clear();
-                bonusOnlyHost.Load = 0;
-                bonusOnlyHost.LoadLimit = DutyCyberHostComponent.BaseLoadLimit + bonusOnlyHost.ExtraLoadLimit;
-                Dirty(host, bonusOnlyHost);
-                return;
-            }
-
-            RemCompDeferred<DutyCyberHostComponent>(host);
+            ResetEmptyHost(host);
             return;
         }
 
@@ -170,16 +167,7 @@ public sealed partial class DutyCyberwareSystem : SharedDutyCyberwareSystem
 
         if (order.Count == 0)
         {
-            if (TryComp<DutyCyberHostComponent>(host, out var bonusOnlyHost) && bonusOnlyHost.ExtraLoadLimit != 0)
-            {
-                bonusOnlyHost.Modules.Clear();
-                bonusOnlyHost.Load = 0;
-                bonusOnlyHost.LoadLimit = DutyCyberHostComponent.BaseLoadLimit + bonusOnlyHost.ExtraLoadLimit;
-                Dirty(host, bonusOnlyHost);
-                return;
-            }
-
-            RemCompDeferred<DutyCyberHostComponent>(host);
+            ResetEmptyHost(host);
             return;
         }
 
@@ -205,6 +193,48 @@ public sealed partial class DutyCyberwareSystem : SharedDutyCyberwareSystem
         }
 
         Dirty(host, hostComp);
+    }
+
+    /// <summary>
+    /// В теле не осталось киберимплантов. Компонент носителя живёт дальше, пока на нём висит бонус лимита от пака
+    /// или активный ЭМИ-сбой: иначе «вынул-вставил» стирал бы EmpUntil и обходил ЭМИ хирургией.
+    /// </summary>
+    private void ResetEmptyHost(EntityUid host)
+    {
+        if (!TryComp<DutyCyberHostComponent>(host, out var comp))
+            return;
+
+        var empActive = comp.EmpUntil is { } until && until > Timing.CurTime;
+        if (comp.ExtraLoadLimit == 0 && !empActive)
+        {
+            RemCompDeferred<DutyCyberHostComponent>(host);
+            return;
+        }
+
+        comp.Modules.Clear();
+        comp.Load = 0;
+        comp.LoadLimit = DutyCyberHostComponent.BaseLoadLimit + comp.ExtraLoadLimit;
+        Dirty(host, comp);
+    }
+
+    /// <summary>
+    /// Гасит ли ЭМИ анти-ЭМИ экран в теле. Зовётся и из <see cref="OnHostEmp"/>, и из Сандевистана,
+    /// чтобы экран защищал все ЭМИ-реакции одинаково.
+    /// </summary>
+    public bool IsEmpShielded(EntityUid host)
+    {
+        if (!TryComp<ImplantedComponent>(host, out var implanted))
+            return false;
+
+        var shield = new DutyCyberEmpShieldEvent(host);
+        foreach (var implant in implanted.ImplantContainer.ContainedEntities)
+        {
+            RaiseLocalEvent(implant, ref shield);
+            if (shield.Cancelled)
+                return true;
+        }
+
+        return false;
     }
 
     #endregion
@@ -234,6 +264,16 @@ public sealed partial class DutyCyberwareSystem : SharedDutyCyberwareSystem
 
     private void OnRemoved(Entity<DutyCyberwareComponent> ent, ref ImplantRemovedEvent args)
     {
+        // Сорванный перегрузом модуль не должен остаться «оффлайн» навсегда, если его вынули до возврата в строй.
+        if (TryComp<DutyCyberHostComponent>(args.Implanted, out var host)
+            && host.GlitchedModules.Remove(ent.Owner)
+            && ent.Comp.State == DutyCyberModuleState.Offline)
+        {
+            ent.Comp.State = DutyCyberModuleState.Online;
+            ent.Comp.CooldownEnd = null;
+            Dirty(ent);
+        }
+
         // Событие идёт из EntGotRemovedFromContainerMessage: имплант уже вне контейнера, пересчёт его не учтёт.
         RefreshHost(args.Implanted);
     }
@@ -256,13 +296,8 @@ public sealed partial class DutyCyberwareSystem : SharedDutyCyberwareSystem
         if (!anySensitive)
             return;
 
-        var shield = new DutyCyberEmpShieldEvent(ent);
-        foreach (var implant in implanted.ImplantContainer.ContainedEntities)
-        {
-            RaiseLocalEvent(implant, ref shield);
-            if (shield.Cancelled)
-                return;
-        }
+        if (IsEmpShielded(ent))
+            return;
 
         var duration = args.Duration < EmpMin ? EmpMin : args.Duration > EmpMax ? EmpMax : args.Duration;
         var until = Timing.CurTime + duration;
@@ -317,7 +352,17 @@ public sealed partial class DutyCyberwareSystem : SharedDutyCyberwareSystem
                         RaiseLocalEvent(implant, ref ended);
                     }
                 }
+
+                // Носитель жил только ради ЭМИ-таймера (импланты уже вынуты) — теперь он не нужен.
+                if (host.Modules.Count == 0 && host.ExtraLoadLimit == 0)
+                {
+                    RemCompDeferred<DutyCyberHostComponent>(uid);
+                    continue;
+                }
             }
+
+            if (host.GlitchedModules.Count > 0)
+                RestoreGlitchedModules(uid, host, now);
 
             var hasImmuno = _statusEffects.HasStatusEffect(uid, ImmunoblockerEffectProto);
             if (host.ImmunoblockerActive != hasImmuno)
@@ -343,6 +388,68 @@ public sealed partial class DutyCyberwareSystem : SharedDutyCyberwareSystem
             _stamina.TakeStaminaDamage(uid, 6f * over);
             // _Duty: красное сообщение шрифтом Underdog в чат игрока при перегрузе.
             SendOverloadChatWarning(uid);
+
+            // _Duty: ступени перегруза выше «просто тряски». Иммуноблокатор уже отсёк тик выше — гасит и их.
+            var ratio = (float) host.Load / MathF.Max(1, host.LoadLimit);
+            if (ratio >= host.OverloadGlitchRatio && _random.Prob(host.OverloadGlitchChance))
+                GlitchRandomModule(uid, host, now);
+
+            if (ratio >= host.OverloadDamageRatio)
+            {
+                var damage = new DamageSpecifier();
+                damage.DamageDict["Cellular"] = FixedPoint2.New(_random.NextFloat(host.OverloadDamageMin, host.OverloadDamageMax));
+                _damageable.TryChangeDamage(uid, damage, ignoreResistances: true);
+            }
+        }
+    }
+
+    /// <summary>Сорвать случайный онлайновый ЭМИ-чувствительный модуль в оффлайн на 10–20 с (поля носителя).</summary>
+    private void GlitchRandomModule(EntityUid uid, DutyCyberHostComponent host, TimeSpan now)
+    {
+        if (!TryComp<ImplantedComponent>(uid, out var implanted))
+            return;
+
+        // Берём только модули в спокойном состоянии: сорвать Active/Cooldown значило бы затереть их собственные таймеры.
+        var candidates = new List<EntityUid>();
+        foreach (var implant in implanted.ImplantContainer.ContainedEntities)
+        {
+            if (_cyberQuery.TryComp(implant, out var cyber)
+                && cyber.EmpSensitive
+                && cyber.State == DutyCyberModuleState.Online
+                && !host.GlitchedModules.ContainsKey(implant))
+            {
+                candidates.Add(implant);
+            }
+        }
+
+        if (candidates.Count == 0)
+            return;
+
+        var pick = _random.Pick(candidates);
+        var until = now + TimeSpan.FromSeconds(_random.NextFloat(host.OverloadGlitchMinSeconds, host.OverloadGlitchMaxSeconds));
+        host.GlitchedModules[pick] = until;
+        SetModuleState(pick, DutyCyberModuleState.Offline, until);
+
+        _popup.PopupEntity(Loc.GetString("duty-cyber-overload-glitch", ("module", Loc.GetString(Comp<DutyCyberwareComponent>(pick).ModuleName))),
+            uid, uid, PopupType.MediumCaution);
+    }
+
+    private void RestoreGlitchedModules(EntityUid uid, DutyCyberHostComponent host, TimeSpan now)
+    {
+        _glitchBuffer.Clear();
+        foreach (var (implant, until) in host.GlitchedModules)
+        {
+            if (until <= now)
+                _glitchBuffer.Add(implant);
+        }
+
+        foreach (var implant in _glitchBuffer)
+        {
+            host.GlitchedModules.Remove(implant);
+
+            // Модуль мог за это время сменить состояние сам (ЭМИ-ожог, другая система) — тогда не трогаем.
+            if (_cyberQuery.TryComp(implant, out var cyber) && cyber.State == DutyCyberModuleState.Offline)
+                SetModuleState(implant, DutyCyberModuleState.Online, null, null, cyber);
         }
     }
 

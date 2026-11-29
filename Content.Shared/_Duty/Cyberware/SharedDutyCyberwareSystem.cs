@@ -59,9 +59,6 @@ public abstract partial class SharedDutyCyberwareSystem : EntitySystem
     }
 
     /// <summary>
-    /// Сколько всего имплантов-прототипа <paramref name="predicate"/> в теле (для стакающихся модулей).
-    /// </summary>
-    /// <summary>
     /// Первый оставшийся в теле имплант с компонентом <typeparamref name="T"/>. Нужен держателям ссылки
     /// на «текущий» имплант: при извлечении одного из двух одинаковых ссылка переезжает на второй, а не протухает.
     /// </summary>
@@ -79,6 +76,9 @@ public abstract partial class SharedDutyCyberwareSystem : EntitySystem
         return null;
     }
 
+    /// <summary>
+    /// Сколько всего имплантов-прототипа <paramref name="predicate"/> в теле (для стакающихся модулей).
+    /// </summary>
     public int CountImplants(EntityUid host, Func<EntityUid, bool> predicate)
     {
         if (!TryComp<ImplantedComponent>(host, out var implanted))

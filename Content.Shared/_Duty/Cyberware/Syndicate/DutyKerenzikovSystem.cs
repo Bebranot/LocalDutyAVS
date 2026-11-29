@@ -42,6 +42,17 @@ public sealed partial class DutyKerenzikovSystem : EntitySystem
         if (!_net.IsServer)
             return;
 
+        // Имплант вынут посреди разгона/кулдауна: состояние живёт в самом импланте и без носителя никто его не сбросит,
+        // а host-компонент с таймерами при повторном вживлении создаётся заново — иначе HUD навсегда «кулдаун».
+        if (TryComp<DutyCyberwareComponent>(ent, out var cyber)
+            && cyber.State is DutyCyberModuleState.Active or DutyCyberModuleState.Cooldown)
+        {
+            cyber.State = DutyCyberModuleState.Online;
+            cyber.CooldownEnd = null;
+            cyber.Detail = string.Empty;
+            Dirty(ent, cyber);
+        }
+
         // Имплант уже вне контейнера: если в теле остался второй — маркер нужен.
         // Разгон и маркеры на оружии снимает серверная система по ComponentShutdown носителя.
         if (_cyber.FindImplant<DutyKerenzikovComponent>(args.Implanted) == null)

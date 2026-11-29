@@ -74,6 +74,18 @@ public sealed partial class DutyBlackBoxSystem : EntitySystem
 
     private void OnRemoved(Entity<DutyBlackBoxComponent> ent, ref ImplantRemovedEvent args)
     {
+        // Второй чёрный ящик в теле остаётся «текущим»: переводим маркер на него, а не снимаем.
+        if (_cyber.FindImplant<DutyBlackBoxComponent>(args.Implanted) is { } other
+            && TryComp<DutyBlackBoxComponent>(other, out var otherComp)
+            && TryComp<DutyBlackBoxHostComponent>(args.Implanted, out var host))
+        {
+            host.Implant = other;
+            host.RouteSize = otherComp.RouteSize;
+            host.MinStep = otherComp.MinStep;
+            host.InterrogateTime = otherComp.InterrogateTime;
+            return;
+        }
+
         RemComp<DutyBlackBoxHostComponent>(args.Implanted);
     }
 

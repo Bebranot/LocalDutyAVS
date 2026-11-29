@@ -1,4 +1,5 @@
 using Content.Server.Chat.Managers; // _Duty
+using Content.Server._Duty.Cyberware; // _Duty
 using Content.Shared.ADT.Abilities;
 using Content.Shared.ADT.Trail;
 using Content.Shared.ADT.Sandevistan;
@@ -37,6 +38,7 @@ public sealed class SandevistanSystem : EntitySystem
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private BloodstreamSystem _bloodstream = default!; // _Duty
     [Dependency] private IChatManager _chat = default!; // _Duty
+    [Dependency] private DutyCyberwareSystem _cyber = default!; // _Duty
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private SharedJitteringSystem _jittering = default!;
     [Dependency] private MobStateSystem _mobState = default!;
@@ -127,7 +129,7 @@ public sealed class SandevistanSystem : EntitySystem
             if (popup == -1)
                 continue;
 
-            _popup.PopupCursor(Loc.GetString("sandevistan-overload-" + popup), uid, PopupType.LargeCaution);
+            _popup.PopupCursor(Loc.GetString($"sandevistan-overload-{popup}"), uid, PopupType.LargeCaution); // _Duty: интерполяция, чтобы duty_check не принимал префикс за ключ
             comp.NextPopupTime = _timing.CurTime + comp.PopupDelay;
         }
 
@@ -174,6 +176,30 @@ public sealed class SandevistanSystem : EntitySystem
     {
         ent.Comp.ActionUid = _actions.AddAction(ent, ent.Comp.ActionProto);
         ent.Comp.EmpLastPulse = _timing.CurTime - ent.Comp.EmpCooldown;
+
+        // _Duty-start: таймеры переживают «вынул-вставил»: возвращаем то, что сохранил OnShutdown
+        if (TryComp<DutySandevistanMemoryComponent>(ent, out var memory))
+        {
+            ent.Comp.CooldownUntil = memory.CooldownUntil;
+            ent.Comp.CrashUntil = memory.CrashUntil;
+            ent.Comp.EmpLastPulse = memory.EmpLastPulse;
+            ent.Comp.LastEnabled = memory.LastEnabled;
+            ent.Comp.CurrentLoad = memory.CurrentLoad;
+
+            // Счётчик запусков остывал бы и без импланта — засчитываем время «в отлучке».
+            var interval = ent.Comp.UseDecayIntervalSeconds;
+            var elapsed = memory.UseDecayElapsed + (float) (_timing.CurTime - memory.SavedAt).TotalSeconds;
+            var decayed = (int) (elapsed / interval);
+            ent.Comp.UsesCount = Math.Max(0, memory.UsesCount - decayed);
+            ent.Comp.UseDecayElapsed = ent.Comp.UsesCount > 0 ? elapsed % interval : 0f;
+
+            RemComp<DutySandevistanMemoryComponent>(ent);
+
+            if (ent.Comp.CrashUntil is { } crashUntil && crashUntil > _timing.CurTime)
+                _speed.RefreshMovementSpeedModifiers(ent.Owner);
+        }
+        // _Duty-end
+
         SyncCyberHud(ent, ent.Comp); // _Duty
     }
 
@@ -297,6 +323,21 @@ public sealed class SandevistanSystem : EntitySystem
     {
         Disable(ent, ent.Comp, immediate: true);
         Del(ent.Comp.ActionUid);
+
+        // _Duty-start: запоминаем кулдаун/откат/счётчик/ЭМИ-блок, чтобы вынуть имплант и вставить обратно было нельзя ради сброса
+        if (!TerminatingOrDeleted(ent))
+        {
+            var memory = EnsureComp<DutySandevistanMemoryComponent>(ent);
+            memory.SavedAt = _timing.CurTime;
+            memory.CooldownUntil = ent.Comp.CooldownUntil;
+            memory.CrashUntil = ent.Comp.CrashUntil;
+            memory.EmpLastPulse = ent.Comp.EmpLastPulse;
+            memory.LastEnabled = ent.Comp.LastEnabled;
+            memory.CurrentLoad = ent.Comp.CurrentLoad;
+            memory.UsesCount = ent.Comp.UsesCount;
+            memory.UseDecayElapsed = ent.Comp.UseDecayElapsed;
+        }
+        // _Duty-end
 
         // _Duty: сбрасываем индикатор Сандевистана в HUD при удалении компонента
         if (TryComp<DutyCyberHostComponent>(ent, out var host))
@@ -439,6 +480,10 @@ public sealed class SandevistanSystem : EntitySystem
 
     private void OnEmpPulse(Entity<SandevistanUserComponent> ent, ref EmpPulseEvent args)
     {
+        // _Duty: анти-ЭМИ экран защищает и Сандевистан, а не только модули киберсистемы
+        if (_cyber.IsEmpShielded(ent))
+            return;
+
         ent.Comp.EmpLastPulse = _timing.CurTime;
         var uid = ent.Owner;
 

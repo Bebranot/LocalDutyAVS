@@ -63,6 +63,21 @@ public sealed partial class DutyGorlexThermalSystem : EntitySystem
 
     private void OnRemoved(Entity<DutyGorlexThermalComponent> ent, ref ImplantRemovedEvent args)
     {
+        // Вынутый имплант не должен остаться «Active» в HUD, если его потом вживят снова.
+        if (TryComp<DutyCyberwareComponent>(ent, out var cyber) && cyber.State == DutyCyberModuleState.Active)
+            _cyber.SetModuleState(ent, DutyCyberModuleState.Online, comp: cyber);
+
+        // Второй термовизор в теле держит маркер: переводим ссылку на него, а режим сбрасываем —
+        // переключатель был привязан к вынутому импланту.
+        if (_cyber.FindImplant<DutyGorlexThermalComponent>(args.Implanted) is { } other
+            && _hostQuery.TryComp(args.Implanted, out var host))
+        {
+            host.Implant = other;
+            host.Active = false;
+            Dirty(args.Implanted, host);
+            return;
+        }
+
         RemComp<DutyGorlexThermalHostComponent>(args.Implanted);
     }
 

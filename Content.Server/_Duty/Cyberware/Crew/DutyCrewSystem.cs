@@ -78,6 +78,7 @@ public sealed partial class DutyCrewSystem : EntitySystem
         SubscribeLocalEvent<DutyCrewEmpShieldComponent, DutyCyberEmpShieldEvent>(OnEmpShield);
 
         SubscribeLocalEvent<DutyCrewRecorderComponent, DutyCrewRecorderEvent>(OnRecorder);
+        SubscribeLocalEvent<DutyCrewRecorderComponent, ImplantRemovedEvent>(OnRecorderRemoved);
         SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
 
         SubscribeLocalEvent<DutyMagFeetImplantComponent, DutyCyberGrantChangedEvent>(OnMagFeetChanged);
@@ -282,6 +283,16 @@ public sealed partial class DutyCrewSystem : EntitySystem
         _cyber.SetModuleState(ent.Owner, DutyCyberModuleState.Active);
         _popup.PopupEntity(Loc.GetString("duty-crew-recorder-start"), user, user);
         _audio.PlayPvs(BootSound, user);
+    }
+
+    private void OnRecorderRemoved(Entity<DutyCrewRecorderComponent> ent, ref ImplantRemovedEvent args)
+    {
+        // Вынутый диктофон не пишет: сбрасываем и флаг, и строку HUD, иначе после повторного вживления он «Active» без записи.
+        if (!ent.Comp.Recording)
+            return;
+
+        ent.Comp.Recording = false;
+        _cyber.SetModuleState(ent.Owner, DutyCyberModuleState.Online);
     }
 
     private void OnSpoke(EntitySpokeEvent args)

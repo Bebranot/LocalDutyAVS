@@ -29,6 +29,13 @@ public sealed partial class DutyCyberPackImplanterComponent : Component
     [DataField]
     public int LoadLimitBonus;
 
+    /// <summary>
+    /// Потолок суммарного бонуса лимита от всех паков на одном теле (<see cref="DutyCyberHostComponent.ExtraLoadLimit"/>).
+    /// Без него стопка паков делала бы нейроперегруз недостижимым.
+    /// </summary>
+    [DataField]
+    public int MaxTotalLoadBonus = 6;
+
     /// <summary>Удалять ли имплантер после использования.</summary>
     [DataField]
     public bool OneUse = true;

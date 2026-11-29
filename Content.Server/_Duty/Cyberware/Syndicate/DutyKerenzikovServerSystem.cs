@@ -7,7 +7,10 @@ using Content.Shared._Duty.Cyberware;
 using Content.Shared._Duty.Cyberware.Syndicate;
 using Content.Shared.ADT.Trail;
 using Content.Shared.Chat;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
+using Content.Shared.FixedPoint;
 using Content.Shared.Hands;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs;
@@ -20,6 +23,7 @@ using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Server.Player;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Duty.Cyberware.Syndicate;
@@ -41,6 +45,10 @@ public sealed partial class DutyKerenzikovServerSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedGunSystem _gun = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+
+    private static readonly ProtoId<DamageGroupPrototype> BruteGroup = "Brute";
+    private static readonly ProtoId<DamageGroupPrototype> BurnGroup = "Burn";
 
     // Опасность рядом ищем часто (пуля пролетает 2.5 тайла за доли секунды), но носителей единицы — это дёшево.
     private const float DangerScanInterval = 0.1f;
@@ -71,11 +79,25 @@ public sealed partial class DutyKerenzikovServerSystem : EntitySystem
 
     private void OnDamaged(Entity<DutyKerenzikovHostComponent> ent, ref DamageChangedEvent args)
     {
-        // Самоповреждение (голод, яд в крови, Сандевистан) — не угроза, на которую дёргаются рефлексы.
-        if (!args.DamageIncreased || args.Origin == ent.Owner)
+        // Самоповреждение (голод, яд в крови, Сандевистан) и урон без источника (кровотечение, яд) —
+        // не угроза, на которую дёргаются рефлексы: нужен чужой источник и физический удар.
+        if (!args.DamageIncreased || args.Origin is not { } origin || origin == ent.Owner)
+            return;
+
+        if (!IsPhysicalHit(args.DamageDelta))
             return;
 
         TryActivate(ent, "duty-kerenzikov-chat-trigger-damage");
+    }
+
+    /// <summary>Урон содержит Brute/Burn: удар, пуля, ожог. Bloodloss/Poison/Asphyxiation/Cellular рефлекс не будят.</summary>
+    private bool IsPhysicalHit(DamageSpecifier? delta)
+    {
+        if (delta == null)
+            return false;
+
+        return delta.TryGetDamageInGroup(_proto.Index(BruteGroup), out var brute) && brute > FixedPoint2.Zero
+               || delta.TryGetDamageInGroup(_proto.Index(BurnGroup), out var burn) && burn > FixedPoint2.Zero;
     }
 
     private bool IsDangerNear(Entity<DutyKerenzikovHostComponent> ent)

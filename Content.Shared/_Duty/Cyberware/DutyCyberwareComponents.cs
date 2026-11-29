@@ -129,6 +129,36 @@ public sealed partial class DutyCyberHostComponent : Component
     [DataField, AutoPausedField]
     public TimeSpan NextOverloadTick;
 
+    // _Duty: ступени перегруза. Отношение нагрузки к лимиту (1.3 = 130%), от которого в тике перегруза
+    // может сорвать случайный модуль в оффлайн.
+    [DataField]
+    public float OverloadGlitchRatio = 1.3f;
+
+    /// <summary>Шанс сбоя модуля за тик перегруза на второй ступени.</summary>
+    [DataField]
+    public float OverloadGlitchChance = 0.25f;
+
+    /// <summary>Сколько секунд сорванный модуль лежит в оффлайне (минимум/максимум).</summary>
+    [DataField]
+    public float OverloadGlitchMinSeconds = 10f;
+
+    [DataField]
+    public float OverloadGlitchMaxSeconds = 20f;
+
+    /// <summary>Третья ступень: от этого отношения нагрузки к лимиту (1.6 = 160%) каждый тик перегруза бьёт током нейросети.</summary>
+    [DataField]
+    public float OverloadDamageRatio = 1.6f;
+
+    /// <summary>Cellular-урон за тик на третьей ступени (случайно между минимумом и максимумом).</summary>
+    [DataField]
+    public float OverloadDamageMin = 2f;
+
+    [DataField]
+    public float OverloadDamageMax = 4f;
+
+    /// <summary>Модули, сорванные перегрузом, и момент возвращения в строй (только сервер, не сериализуется).</summary>
+    public Dictionary<EntityUid, TimeSpan> GlitchedModules = new();
+
     // _Duty: сетевое состояние Сандевистана и иммуноблокаторов для HUD киберсистемы.
     [AutoNetworkedField]
     public bool SandevistanPresent;

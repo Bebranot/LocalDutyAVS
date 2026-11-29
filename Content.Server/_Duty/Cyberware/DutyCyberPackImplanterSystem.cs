@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared._Duty.Cyberware;
+using Content.Shared._Duty.Cyberware.Surgery;
 using Content.Shared.Implants;
 using Content.Shared.Implants.Components;
 using Content.Shared.Interaction;
@@ -72,7 +73,7 @@ public sealed class DutyCyberPackImplanterSystem : EntitySystem
 
         foreach (var protoId in comp.GuaranteedImplants)
         {
-            if (TryImplantUnique(target, protoId, existingImplants))
+            if (TryImplantUnique(user, target, protoId, existingImplants))
                 implantedCount++;
         }
 
@@ -87,19 +88,27 @@ public sealed class DutyCyberPackImplanterSystem : EntitySystem
                 var protoId = candidates[idx];
                 candidates.RemoveAt(idx);
 
-                if (TryImplantUnique(target, protoId, existingImplants))
+                if (TryImplantUnique(user, target, protoId, existingImplants))
                     implantedCount++;
             }
         }
 
-        if (comp.LoadLimitBonus != 0)
-            _cyberware.AddLoadLimitBonus(target, comp.LoadLimitBonus);
+        // Бонус лимита — награда за вживлённое железо: пустой пак (всё отклонено/уже стоит) его не даёт,
+        // а суммарный бонус от паков упирается в потолок, чтобы пачка паков не делала перегруз недостижимым.
+        var grantedBonus = 0;
+        if (implantedCount > 0 && comp.LoadLimitBonus != 0)
+        {
+            var current = TryComp<DutyCyberHostComponent>(target, out var host) ? host.ExtraLoadLimit : 0;
+            grantedBonus = Math.Clamp(comp.LoadLimitBonus, 0, Math.Max(0, comp.MaxTotalLoadBonus - current));
+            if (grantedBonus > 0)
+                _cyberware.AddLoadLimitBonus(target, grantedBonus);
+        }
 
         if (comp.InjectSound != null)
             _audio.PlayPvs(comp.InjectSound, target);
 
         _popup.PopupEntity(
-            Loc.GetString("duty-cyber-pack-implanted", ("count", implantedCount), ("bonus", comp.LoadLimitBonus)),
+            Loc.GetString("duty-cyber-pack-implanted", ("count", implantedCount), ("bonus", grantedBonus)),
             target,
             user);
 
@@ -141,13 +150,30 @@ public sealed class DutyCyberPackImplanterSystem : EntitySystem
         return candidates;
     }
 
-    private bool TryImplantUnique(EntityUid target, EntProtoId protoId, HashSet<string> existing)
+    private bool TryImplantUnique(EntityUid user, EntityUid target, EntProtoId protoId, HashSet<string> existing)
     {
         if (!StackableImplants.Contains(protoId.Id) && existing.Contains(protoId.Id))
             return false;
 
-        if (_implants.AddImplant(target, protoId) == null)
+        // Не AddImplant: он вживляет в обход DutyCyberImplantAttemptEvent (лимит пластин «Панциря», второй Сандевистан).
+        // Спавним сами, спрашиваем имплант и только потом вживляем; отклонённый удаляем.
+        var implant = Spawn(protoId, Transform(target).Coordinates);
+        if (!TryComp<SubdermalImplantComponent>(implant, out var sub))
+        {
+            Del(implant);
             return false;
+        }
+
+        var attempt = new DutyCyberImplantAttemptEvent(target, user);
+        RaiseLocalEvent(implant, ref attempt);
+        if (attempt.Cancelled)
+        {
+            Del(implant);
+            _popup.PopupEntity(Loc.GetString(attempt.Reason ?? "duty-surgery-fail-denied"), target, user);
+            return false;
+        }
+
+        _implants.ForceImplant(target, (implant, sub));
 
         existing.Add(protoId.Id);
         return true;
