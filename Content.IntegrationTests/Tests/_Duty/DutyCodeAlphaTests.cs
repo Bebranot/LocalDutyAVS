@@ -58,6 +58,10 @@ public sealed class DutyCodeAlphaTests : GameTest
 
     private async Task<(EntityUid Station, EntityCoordinates Coords)> CreateStationWithGridAsync()
     {
+        // Пара переиспользуется между тестами, а с DummyTicker раунд не перезапускается: состояние системы
+        // (активная станция) от предыдущего теста иначе протекает в следующий.
+        await Server.WaitPost(() => _alpha.Deactivate());
+
         var testMap = await Pair.CreateTestMap();
         var station = EntityUid.Invalid;
 
@@ -118,7 +122,9 @@ public sealed class DutyCodeAlphaTests : GameTest
                 }
 
                 // Регрессия 2d27706791: КПК, панель призрака, борг и ИИ строят ключ alert-level-{level}-instructions.
-                var instructionsKey = $"alert-level-{DutyCodeAlphaVisuals.AlertLevel}-instructions";
+                // Ключ берём из поля прототипа: id стал PascalCase, а ключи локали остались строчными.
+                var instructionsKey = alphaProto?.Instructions?.Id
+                    ?? $"alert-level-{DutyCodeAlphaVisuals.AlertLevel.ToLowerInvariant()}-instructions";
                 Assert.That(_loc.TryGetString(instructionsKey, out var instructions) && instructions != instructionsKey, Is.True,
                     $"Ключ локали '{instructionsKey}' отсутствует или возвращает сырой ключ.");
 
