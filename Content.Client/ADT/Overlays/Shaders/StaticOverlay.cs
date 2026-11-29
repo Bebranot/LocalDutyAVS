@@ -23,6 +23,7 @@ public sealed class StaticOverlay : Overlay
     public override OverlaySpace Space => OverlaySpace.WorldSpace;
     public override bool RequestScreenTexture => true;
     private readonly ShaderInstance _staticShader;
+    private readonly StatusEffectsSystem _status; // _Duty: кэш системы
 
     private (TimeSpan, TimeSpan)? _time;
     private float? _fullTimeLeft;
@@ -34,6 +35,7 @@ public sealed class StaticOverlay : Overlay
     {
         IoCManager.InjectDependencies(this);
         _staticShader = _prototypeManager.Index(SeeingStaticShader).InstanceUnique();
+        _status = _entityManager.EntitySysManager.GetEntitySystem<StatusEffectsSystem>(); // _Duty: кэш системы, не резолвить каждый кадр
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -46,9 +48,7 @@ public sealed class StaticOverlay : Overlay
         if (!_entityManager.TryGetComponent<SeeingStaticComponent>(playerEntity, out var staticComp))
             return;
 
-        var status = _entityManager.EntitySysManager.GetEntitySystem<StatusEffectsSystem>();
-
-        if (!status.TryGetTime(playerEntity.Value, SharedSeeingStaticSystem.StaticKey, out var timeData))
+        if (!_status.TryGetTime(playerEntity.Value, SharedSeeingStaticSystem.StaticKey, out var timeData)) // _Duty: кэшированная система
         {
             MixAmount = 0;
             return;
@@ -73,6 +73,10 @@ public sealed class StaticOverlay : Overlay
 
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
+        // _Duty: без эффекта выходим до копирования экрана
+        if (MixAmount <= 0)
+            return false;
+
         if (!_entityManager.TryGetComponent(_sharedPlayerManager.LocalEntity, out EyeComponent? eyeComp))
             return false;
 

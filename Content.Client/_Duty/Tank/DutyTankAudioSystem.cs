@@ -37,6 +37,11 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
 
     private const float TurretSampleInterval = 0.1f;
 
+    /// <summary>Период пересчёта громкости петель (реальное время), ~20 Гц.</summary>
+    private const float UpdateInterval = 0.05f;
+
+    private float _updateAccum;
+
     private enum Kind
     {
         Idle,
@@ -130,6 +135,16 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
     {
         base.FrameUpdate(frameTime);
 
+        // Громкость петель двигаем ~20 раз в секунду, а не каждый кадр: при FadeRate 2/с шаг за 50 мс
+        // (~0.1 усиления) на слух неотличим от покадрового, зато не дёргаем SetVolume у десятков потоков
+        // и не обходим все танки на каждом кадре. Накопленное время идёт в шаг затухания, скорость не меняется.
+        _updateAccum += frameTime;
+        if (_updateAccum < UpdateInterval)
+            return;
+
+        frameTime = _updateAccum;
+        _updateAccum = 0f;
+
         var player = _player.LocalEntity;
         var mapUid = player is { } p ? Transform(p).MapUid : null;
 
@@ -193,6 +208,14 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
             set.Seen = true;
 
             var active = hasListener && uid != ownTank && InRange(uid, listenerMap, cfg);
+
+            // Вне слышимости и все петли уже погашены — ни входы, ни UpdateSet не нужны.
+            if (!active && IsSilent(set))
+            {
+                set.TurretMoving = false;
+                continue;
+            }
+
             _turretSpeed.TryGetValue(uid, out var turretSpeed);
 
             var inputs = new Inputs
@@ -224,6 +247,17 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
         }
     }
 
+    private static bool IsSilent(LoopSet set)
+    {
+        foreach (var loop in set.Loops)
+        {
+            if (loop.Stream != null || loop.Gain > 0f)
+                return false;
+        }
+
+        return true;
+    }
+
     private static float GetEngineHealth(DutyTankModulesComponent modules)
     {
         return modules.Health.TryGetValue(DutyTankModule.Engine, out var health)
@@ -250,6 +284,14 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
 
         _nextTurretSample = now + TimeSpan.FromSeconds(TurretSampleInterval);
         _turretSpeed.Clear();
+
+        // Скорость башен нужна только слышимым снаружи танкам; без наборов не обходим все башни.
+        // Базу прошлых поворотов сбрасываем, чтобы при появлении танка не вышел скачок за долгий dt.
+        if (_tankSets.Count == 0)
+        {
+            _turretLast.Clear();
+            return;
+        }
 
         var turrets = EntityQueryEnumerator<VehicleTurretComponent>();
         while (turrets.MoveNext(out var uid, out var turret))

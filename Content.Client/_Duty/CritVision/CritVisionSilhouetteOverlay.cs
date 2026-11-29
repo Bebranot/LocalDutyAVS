@@ -129,15 +129,16 @@ public sealed partial class CritVisionSilhouetteOverlay : Overlay
             if (!sprite.Visible || sprite.ContainerOccluded || xform.MapID != args.MapId)
                 continue;
 
+            // Дистанция раньше дорогих проверок контейнера/стелса: дальние выходят сразу.
+            var (targetWorldPos, targetWorldRot) = _transform.GetWorldPositionRotation(xform);
+            if ((targetWorldPos - originWorldPos).LengthSquared() > maxCenterDistSq)
+                continue;
+
             var meta = _metaQuery.GetComponent(uid);
             if (_container.IsEntityInContainer(uid, meta))
                 continue;
 
             if (_stealthQuery.TryGetComponent(uid, out var stealth) && _stealth.GetVisibility(uid, stealth) <= 0.5f)
-                continue;
-
-            var (targetWorldPos, targetWorldRot) = _transform.GetWorldPositionRotation(xform);
-            if ((targetWorldPos - originWorldPos).LengthSquared() > maxCenterDistSq)
                 continue;
 
             var targetMapCoords = new MapCoordinates(targetWorldPos, xform.MapID);

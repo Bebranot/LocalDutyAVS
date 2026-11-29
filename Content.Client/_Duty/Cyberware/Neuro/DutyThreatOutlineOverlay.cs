@@ -84,19 +84,25 @@ public sealed partial class DutyThreatOutlineOverlay : Overlay
         var query = _entMan.EntityQueryEnumerator<CriminalRecordComponent, SpriteComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var record, out var sprite, out var xform))
         {
-            if (uid == _local || record.StatusIcon != WantedIcon && record.StatusIcon != HostileIcon)
+            // Дёшево отсекаем тех, кто вне карты/экрана, до сравнения строк и поиска компонентов.
+            if (uid == _local || xform.MapID != args.MapId)
                 continue;
 
-            if (!sprite.Visible || sprite.ContainerOccluded || xform.MapID != args.MapId)
+            var position = _transform.GetWorldPosition(xform);
+            if (!visible.Contains(position))
+                continue;
+
+            if (record.StatusIcon != WantedIcon && record.StatusIcon != HostileIcon)
+                continue;
+
+            if (!sprite.Visible || sprite.ContainerOccluded)
                 continue;
 
             // «Призрак в сети» глушит и распознаватель: база его не видит, пока не сорван ЭМИ.
             if (_entMan.TryGetComponent(uid, out DutyNeuroGhostComponent? ghost) && ghost.Hidden)
                 continue;
 
-            var (position, rotation) = _transform.GetWorldPositionRotation(xform);
-            if (!visible.Contains(position))
-                continue;
+            var rotation = _transform.GetWorldRotation(xform);
 
             _sprite.RenderSprite((uid, sprite), handle, eye.Rotation, rotation, position, _post);
         }

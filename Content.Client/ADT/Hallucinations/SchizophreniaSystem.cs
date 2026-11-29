@@ -30,6 +30,7 @@ public sealed partial class SchizophreniaSystem : EntitySystem
     private Dictionary<NetEntity, TimeSpan> _layers = new();
     private readonly List<NetEntity> _expiredLayers = new();
     private readonly HashSet<EntityUid> _hiddenMobs = new();
+    private readonly List<string> _dueMusic = new(); // _Duty: буфер ключей для Update
 
     public override void Initialize()
     {
@@ -214,29 +215,39 @@ public sealed partial class SchizophreniaSystem : EntitySystem
     {
         base.Update(frameTime);
 
+        // _Duty: при ре-предикте Update идёт несколько раз за тик, а музыка — чисто клиентский звук
+        if (!_timing.IsFirstTimePredicted)
+            return;
+
         if (!TryComp<HallucinationsMusicComponent>(_player.LocalEntity, out var comp))
             return;
 
-        foreach (var item in comp.NextMusic.ToDictionary())
+        // _Duty: вместо ToDictionary() собираем только созревшие ключи в переиспользуемый список (без копии словаря)
+        _dueMusic.Clear();
+        var now = _timing.CurTime;
+        foreach (var (key, time) in comp.NextMusic)
         {
-            if (item.Value > _timing.CurTime)
-                continue;
+            if (time <= now)
+                _dueMusic.Add(key);
+        }
 
-            if (!comp.Music.TryGetValue(item.Key, out var music))
+        foreach (var key in _dueMusic)
+        {
+            if (!comp.Music.TryGetValue(key, out var music))
                 continue;
 
             if (music.Delay.HasValue)
-                comp.NextMusic[item.Key] = _timing.CurTime + TimeSpan.FromSeconds(music.Delay.Value.Next(_random));
+                comp.NextMusic[key] = _timing.CurTime + TimeSpan.FromSeconds(music.Delay.Value.Next(_random)); // _Duty: key вместо item.Key
             else
-                comp.NextMusic.Remove(item.Key);
+                comp.NextMusic.Remove(key); // _Duty: key вместо item.Key
 
-            var hasMusic = comp.ActiveMusic.TryGetValue(item.Key, out var exsisting) && exsisting.IsValid();
+            var hasMusic = comp.ActiveMusic.TryGetValue(key, out var exsisting) && exsisting.IsValid(); // _Duty: key
 
             var mus = _audio.PlayGlobal(music.Sound, _player.LocalEntity.Value, AudioParams.Default.WithLoop(music.Delay == null));
             if (!mus.HasValue)
                 continue;
 
-            comp.ActiveMusic[item.Key] = mus.Value.Entity;
+            comp.ActiveMusic[key] = mus.Value.Entity; // _Duty: key
 
             if (!hasMusic)
                 _contentAudio.FadeIn(mus.Value.Entity, duration: 5f);

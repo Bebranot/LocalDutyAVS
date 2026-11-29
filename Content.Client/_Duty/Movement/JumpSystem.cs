@@ -53,7 +53,7 @@ public sealed partial class JumpSystem : SharedJumpSystem
     public override void Initialize()
     {
         base.Initialize();
-        _overlay = new JumpShadowOverlay(EntityManager, _timing);
+        _overlay = new JumpShadowOverlay(EntityManager, _timing, _restingOffsets);
         _overlays.AddOverlay(_overlay);
 
         SubscribeLocalEvent<JumpComponent, AfterAutoHandleStateEvent>(OnJumpState);
@@ -154,7 +154,7 @@ public sealed partial class JumpSystem : SharedJumpSystem
     }
 }
 
-public sealed class JumpShadowOverlay(IEntityManager entities, IGameTiming timing) : Overlay
+public sealed class JumpShadowOverlay(IEntityManager entities, IGameTiming timing, IReadOnlyDictionary<EntityUid, Vector2> hopping) : Overlay
 {
     public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowEntities;
 
@@ -170,9 +170,16 @@ public sealed class JumpShadowOverlay(IEntityManager entities, IGameTiming timin
         var screenTilt = Matrix3Helpers.CreateRotation(-eyeRot);
         var now = timing.CurTime;
 
-        var query = entities.EntityQueryEnumerator<JumpComponent, SpriteComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out var jump, out var sprite, out var xform))
+        // JumpComponent висит на всех мобах постоянно, поэтому обход по компоненту каждый кадр дорог.
+        // Идущие подлёты уже ведёт JumpSystem (_restingOffsets: добавляется в PlayHop, снимается по
+        // завершению анимации и ComponentRemove) — рисуем тень только им.
+        foreach (var uid in hopping.Keys)
         {
+            if (!entities.TryGetComponent(uid, out JumpComponent? jump) ||
+                !entities.TryGetComponent(uid, out SpriteComponent? sprite) ||
+                !entities.TryGetComponent(uid, out TransformComponent? xform))
+                continue;
+
             var elapsed = (now - jump.JumpStarted).TotalSeconds;
             if (elapsed < 0 || elapsed > HopDuration)
                 continue;
