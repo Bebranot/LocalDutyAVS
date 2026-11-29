@@ -1,6 +1,8 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using Content.Packaging;
+using Content.Shared.CCVar; // _Duty
+using Robust.Shared.Configuration; // _Duty
 using Robust.Packaging;
 using Robust.Packaging.AssetProcessing;
 using Robust.Server.ServerStatus;
@@ -20,6 +22,8 @@ public sealed class ContentMagicAczProvider : IMagicAczProvider
     {
         var contentDir = DefaultMagicAczProvider.FindContentRootPath(_deps);
 
-        await ClientPackaging.WriteResources(contentDir, pass, logger, cancel);
+        // _Duty: PDB в ACZ — по cvar duty.acz_strip_pdb.
+        var stripPdb = _deps.Resolve<IConfigurationManager>().GetCVar(DutyCCVars.AczStripPdb);
+        await ClientPackaging.WriteResources(contentDir, pass, logger, cancel, stripPdb);
     }
 }

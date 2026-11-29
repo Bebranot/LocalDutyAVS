@@ -64,7 +64,8 @@ public static class ClientPackaging
         string contentDir,
         AssetPass pass,
         IPackageLogger logger,
-        CancellationToken cancel)
+        CancellationToken cancel,
+        bool stripPdb = false) // _Duty: см. duty.acz_strip_pdb
     {
         var graph = new RobustClientAssetGraph();
         pass.Dependencies.Add(new AssetPassDependency(graph.Output.Name));
@@ -75,7 +76,16 @@ public static class ClientPackaging
         };
         dropSvgPass.AddDependency(graph.Input).AddBefore(graph.PresetPasses);
 
-        AssetGraph.CalculateGraph([pass, dropSvgPass, ..graph.AllPasses], logger);
+        // _Duty-start: по желанию выкидываем отладочные символы сборок — клиенту для игры они не нужны,
+        // а занимают большую и часто меняющуюся часть ACZ-загрузки.
+        var dropPdbPass = new AssetPassFilterDrop(f => stripPdb && f.Path.EndsWith(".pdb"))
+        {
+            Name = "DutyDropPdbPass",
+        };
+        dropPdbPass.AddDependency(graph.Input).AddBefore(graph.PresetPasses);
+
+        AssetGraph.CalculateGraph([pass, dropSvgPass, dropPdbPass, ..graph.AllPasses], logger);
+        // _Duty-end
 
         var inputPass = graph.Input;
 
