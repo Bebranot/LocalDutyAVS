@@ -24,6 +24,15 @@ public sealed class TileSpeedModifierSystem : EntitySystem
         if (args.NewPosition == args.OldPosition)
             return;
 
+        // _Duty-start: MoveEvent приходит на каждое смещение каждого моба (десятки раз в секунду на сущность),
+        // а скорость тайла меняется только при переходе на другой тайл. Пока родитель и тайл те же — выходим
+        // до поиска тайла. Тайлы гридов 1×1, поэтому индекс — пол от локальной позиции.
+        if (args.NewPosition.EntityId == args.OldPosition.EntityId
+            && MathF.Floor(args.NewPosition.X) == MathF.Floor(args.OldPosition.X)
+            && MathF.Floor(args.NewPosition.Y) == MathF.Floor(args.OldPosition.Y))
+            return;
+        // _Duty-end
+
         var speed = GetTileSpeedModifier(args.NewPosition);
 
         if (HasComp<GhostComponent>(ent))
