@@ -58,6 +58,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyGorlexTacticalNetImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 # ── Трекер СБ v2 ──
 
@@ -244,6 +245,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyNeuroGhostImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 # ── Червь ICE (Синдикат) ──
 
@@ -270,6 +272,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyIceWormImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 - type: entity
   parent: BaseAction

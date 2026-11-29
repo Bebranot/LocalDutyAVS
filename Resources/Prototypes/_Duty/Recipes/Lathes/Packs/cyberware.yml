@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+- type: latheRecipePack
+  id: DutyCyberMedicalPack
+  recipes:
+  - DutyCyberClockRecipe
+  - DutyCyberMedVisorRecipe
+  - DutyCyberChemScannerRecipe
+  - DutyCyberLiverRecipe
+  - DutyCyberLungFilterRecipe
+  - DutyCyberThermoRecipe
+  - DutyCyberEmptyKitRecipe
+  - DutyCyberScannerRecipe
+  - DutyCyberMesonRecipe
+  - DutyCyberWeldLensRecipe
+  - DutyCyberOmnitoolRecipe
+  - DutyCyberMagFeetRecipe
+  - DutyCyberHemostatRecipe
+  - DutyCyberRecorderRecipe
+  - DutyCyberNightVisionRecipe
+  - DutyCyberSkeletonRecipe
+  - DutyCyberEmpShieldRecipe
+  - DutyCyberAdrenalineRecipe
+  - DutyCyberLazarusRecipe
+
+- type: latheRecipePack
+  id: DutyCyberSecurityPack
+  recipes:
+  - DutyCyberReflexBlockRecipe
+  - DutyCyberBodycamRecipe
+  - DutyCyberStressAnalyzerRecipe
+  - DutyCyberTrackerV2Recipe
+  - DutyCyberPanicButtonRecipe
+  - DutyCyberNavigatorRecipe
+  - DutyCyberNeuroNtSecRecipe
+  - DutyCyberThreatScannerRecipe
+  - DutyCyberArmorRecipe
+  - DutyCyberArmorEliteRecipe
+  - DutyCyberNeuroSealRecipe
+  - DutyCyberNeuroSealCommandRecipe
+  - DutyCyberBlackBoxCaptainRecipe

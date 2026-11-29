@@ -1,0 +1,368 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Крафт операционных наборов киберимплантов. Медицинские — медтехфаб (DutyCyberMedicalPack),
+# служебные — охранный техфаб (DutyCyberSecurityPack). Отпираются технологиями из Research/cyberware.yml.
+
+# ── Базовая кибернетика (медтехфаб): бытовые импланты с нагрузкой 1, мирный апгрейд экипажа ──
+
+- type: latheRecipe
+  id: DutyCyberClockRecipe
+  result: DutyImplantKitClock
+  completetime: 6
+  materials:
+    Steel: 300
+    Glass: 200
+    Plastic: 300
+    Silver: 50
+
+- type: latheRecipe
+  id: DutyCyberMedVisorRecipe
+  result: DutyImplantKitMedVisor
+  completetime: 6
+  materials:
+    Steel: 300
+    Glass: 200
+    Plastic: 300
+    Silver: 50
+
+- type: latheRecipe
+  id: DutyCyberChemScannerRecipe
+  result: DutyImplantKitChemScanner
+  completetime: 6
+  materials:
+    Steel: 300
+    Glass: 200
+    Plastic: 300
+    Silver: 50
+
+- type: latheRecipe
+  id: DutyCyberLiverRecipe
+  result: DutyImplantKitLiver
+  completetime: 6
+  materials:
+    Steel: 300
+    Glass: 200
+    Plastic: 300
+    Silver: 50
+
+- type: latheRecipe
+  id: DutyCyberLungFilterRecipe
+  result: DutyImplantKitLungFilter
+  completetime: 6
+  materials:
+    Steel: 300
+    Glass: 200
+    Plastic: 300
+    Silver: 50
+
+- type: latheRecipe
+  id: DutyCyberThermoRecipe
+  result: DutyImplantKitThermo
+  completetime: 6
+  materials:
+    Steel: 300
+    Glass: 200
+    Plastic: 300
+    Silver: 50
+
+- type: latheRecipe
+  id: DutyCyberEmptyKitRecipe
+  result: DutyImplantSurgeryKitEmpty
+  completetime: 4
+  materials:
+    Steel: 300
+    Plastic: 200
+
+- type: latheRecipe
+  id: DutyCyberScannerRecipe
+  result: DutyCyberScanner
+  completetime: 4
+  materials:
+    Steel: 200
+    Glass: 200
+    Plastic: 100
+
+# ── Прикладная кибернетика: инструменты в теле — дороже, серебро и немного золота ──
+
+- type: latheRecipe
+  id: DutyCyberMesonRecipe
+  result: DutyImplantKitMeson
+  completetime: 8
+  materials:
+    Steel: 500
+    Glass: 300
+    Plastic: 300
+    Silver: 150
+    Gold: 50
+
+- type: latheRecipe
+  id: DutyCyberWeldLensRecipe
+  result: DutyImplantKitWeldLens
+  completetime: 8
+  materials:
+    Steel: 500
+    Glass: 300
+    Plastic: 300
+    Silver: 150
+    Gold: 50
+
+- type: latheRecipe
+  id: DutyCyberOmnitoolRecipe
+  result: DutyImplantKitOmnitool
+  completetime: 8
+  materials:
+    Steel: 900
+    Glass: 300
+    Plastic: 300
+    Silver: 150
+    Gold: 50
+
+- type: latheRecipe
+  id: DutyCyberMagFeetRecipe
+  result: DutyImplantKitMagFeet
+  completetime: 8
+  materials:
+    Steel: 800
+    Glass: 300
+    Plastic: 300
+    Silver: 150
+    Gold: 50
+
+- type: latheRecipe
+  id: DutyCyberHemostatRecipe
+  result: DutyImplantKitHemostat
+  completetime: 8
+  materials:
+    Steel: 500
+    Glass: 300
+    Plastic: 300
+    Silver: 150
+    Gold: 50
+
+- type: latheRecipe
+  id: DutyCyberRecorderRecipe
+  result: DutyImplantKitRecorder
+  completetime: 8
+  materials:
+    Steel: 500
+    Glass: 300
+    Plastic: 300
+    Silver: 150
+    Gold: 50
+
+# ── Продвинутая кибернетика: боевая ценность (ночное зрение, скелет, анти-ЭМИ, адреналин) — плазма и золото ──
+
+- type: latheRecipe
+  id: DutyCyberNightVisionRecipe
+  result: DutyImplantKitNightVision
+  completetime: 10
+  materials:
+    Steel: 800
+    Glass: 400
+    Plastic: 400
+    Silver: 300
+    Gold: 200
+    Plasma: 200
+    Diamond: 50
+
+- type: latheRecipe
+  id: DutyCyberSkeletonRecipe
+  result: DutyImplantKitSkeleton
+  completetime: 10
+  materials:
+    Steel: 1500
+    Glass: 400
+    Plastic: 400
+    Silver: 300
+    Gold: 200
+    Plasma: 200
+
+- type: latheRecipe
+  id: DutyCyberEmpShieldRecipe
+  result: DutyImplantKitEmpShield
+  completetime: 10
+  materials:
+    Steel: 800
+    Glass: 400
+    Plastic: 400
+    Silver: 300
+    Gold: 200
+    Plasma: 200
+
+- type: latheRecipe
+  id: DutyCyberAdrenalineRecipe
+  result: DutyImplantKitAdrenaline
+  completetime: 10
+  materials:
+    Steel: 800
+    Glass: 400
+    Plastic: 400
+    Silver: 300
+    Gold: 200
+    Plasma: 200
+
+# ── «Лазарь»: одноразовая автореанимация — самый дорогой медицинский имплант ──
+
+- type: latheRecipe
+  id: DutyCyberLazarusRecipe
+  result: DutyImplantKitLazarus
+  completetime: 15
+  materials:
+    Steel: 1000
+    Glass: 500
+    Plastic: 500
+    Silver: 400
+    Gold: 400
+    Plasma: 400
+    Uranium: 200
+    Diamond: 100
+
+# ── Служебная кибернетика СБ (охранный техфаб) ──
+
+- type: latheRecipe
+  id: DutyCyberReflexBlockRecipe
+  result: DutyImplantKitReflexBlock
+  completetime: 8
+  materials:
+    Steel: 600
+    Glass: 300
+    Plastic: 400
+    Silver: 200
+    Gold: 100
+
+- type: latheRecipe
+  id: DutyCyberBodycamRecipe
+  result: DutyImplantKitBodycam
+  completetime: 8
+  materials:
+    Steel: 600
+    Glass: 300
+    Plastic: 400
+    Silver: 200
+    Gold: 100
+
+- type: latheRecipe
+  id: DutyCyberStressAnalyzerRecipe
+  result: DutyImplantKitStressAnalyzer
+  completetime: 8
+  materials:
+    Steel: 600
+    Glass: 300
+    Plastic: 400
+    Silver: 200
+    Gold: 100
+
+- type: latheRecipe
+  id: DutyCyberTrackerV2Recipe
+  result: DutyImplantKitTrackerV2
+  completetime: 8
+  materials:
+    Steel: 600
+    Glass: 300
+    Plastic: 400
+    Silver: 200
+    Gold: 100
+
+- type: latheRecipe
+  id: DutyCyberPanicButtonRecipe
+  result: DutyImplantKitPanicButton
+  completetime: 8
+  materials:
+    Steel: 600
+    Glass: 300
+    Plastic: 400
+    Silver: 200
+    Gold: 100
+
+- type: latheRecipe
+  id: DutyCyberNavigatorRecipe
+  result: DutyImplantKitNavigator
+  completetime: 8
+  materials:
+    Steel: 600
+    Glass: 300
+    Plastic: 400
+    Silver: 200
+    Gold: 100
+
+- type: latheRecipe
+  id: DutyCyberNeuroNtSecRecipe
+  result: DutyImplantKitNeuroNtSec
+  completetime: 8
+  materials:
+    Steel: 600
+    Glass: 300
+    Plastic: 400
+    Silver: 200
+    Gold: 100
+
+- type: latheRecipe
+  id: DutyCyberThreatScannerRecipe
+  result: DutyImplantKitThreatScanner
+  completetime: 10
+  materials:
+    Steel: 600
+    Glass: 300
+    Plastic: 400
+    Silver: 200
+    Gold: 300
+
+# ── Подкожная броня: −15/28/40% урона за 1/2/3 пластины — дорого, «Чешуя» ещё и легче ──
+
+- type: latheRecipe
+  id: DutyCyberArmorRecipe
+  result: DutyImplantKitArmor
+  completetime: 12
+  materials:
+    Steel: 1500
+    Plastic: 400
+    Silver: 300
+    Plasma: 300
+
+- type: latheRecipe
+  id: DutyCyberArmorEliteRecipe
+  result: DutyImplantKitArmorElite
+  completetime: 15
+  materials:
+    Steel: 1500
+    Plastic: 600
+    Silver: 400
+    Gold: 300
+    Plasma: 400
+    Diamond: 100
+
+# ── Печати доступа и капитанский ящик: ставятся только своему отделу (DutyCyberDepartmentRestriction) ──
+
+- type: latheRecipe
+  id: DutyCyberNeuroSealRecipe
+  result: DutyImplantKitNeuroSeal
+  completetime: 10
+  materials:
+    Steel: 500
+    Glass: 300
+    Plastic: 300
+    Silver: 200
+    Gold: 300
+
+- type: latheRecipe
+  id: DutyCyberNeuroSealCommandRecipe
+  result: DutyImplantKitNeuroSealCommand
+  completetime: 12
+  materials:
+    Steel: 500
+    Glass: 300
+    Plastic: 300
+    Silver: 300
+    Gold: 600
+    Diamond: 100
+
+- type: latheRecipe
+  id: DutyCyberBlackBoxCaptainRecipe
+  result: DutyImplantKitBlackBoxCaptain
+  completetime: 10
+  materials:
+    Steel: 800
+    Plastic: 400
+    Silver: 300
+    Gold: 300

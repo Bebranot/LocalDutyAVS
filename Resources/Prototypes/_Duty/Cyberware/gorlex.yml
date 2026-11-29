@@ -92,6 +92,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyBloodLoopImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 - type: entity
   parent: DutyImplantSurgeryKitBase
@@ -100,6 +101,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyDrumDamperImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 - type: entity
   parent: DutyImplantSurgeryKitBase
@@ -108,6 +110,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutySmartlinkImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 - type: entity
   parent: DutyImplantSurgeryKitBase
@@ -116,6 +119,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyGorlexThermalImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 - type: entity
   parent: DutyImplantSurgeryKitBase
@@ -124,6 +128,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyBlackBoxImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 # Звук-заглушка рывка «Кровавого контура». Меняется здесь, в одном месте.
 - type: soundCollection

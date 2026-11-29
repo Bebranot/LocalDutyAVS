@@ -533,6 +533,7 @@
     # ADT-tweak-end
     # _Duty-start
     - DutySecImplantsPack
+    - DutyCyberSecurityPack # служебные киберимпланты, броня и печати доступа
     - BraceletSecurity # браслеты СБ из технологии Bracelets не печатались нигде
     - DutyAmmoExpansivePack # экспансивные коробки сталкерских калибров (технология DutyAmmoExpansiveTech)
     - DutyAmmoArmorPiercingPack # бронебойные коробки (технология DutyAmmoArmorPiercingTech)
@@ -629,6 +630,7 @@
     - ADTThermoTech
     - ADTMedbeamPack
     #ADT-Tweak End
+    - DutyCyberMedicalPack # _Duty: операционные наборы киберимплантов (Research/cyberware.yml)
   - type: Machine
     board: MedicalTechFabCircuitboard
   - type: StealTarget

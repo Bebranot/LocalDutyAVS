@@ -186,6 +186,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyLockpickFingersImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 - type: entity
   parent: DutyImplantSurgeryKitBase
@@ -194,6 +195,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyChameleonSkinImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 - type: entity
   parent: DutyImplantSurgeryKitBase
@@ -202,6 +204,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyKerenzikovImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 - type: entity
   parent: DutyImplantSurgeryKitBase
@@ -210,6 +213,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyVoiceParasiteImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 - type: entity
   parent: DutyImplantSurgeryKitBase
@@ -218,6 +222,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyAutoInjectorImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 - type: entity
   parent: DutyImplantSurgeryKitBase
@@ -226,6 +231,7 @@
   components:
   - type: DutyImplantSurgeryKit
     implant: DutyFakeTrackerImplant
+    allowSelf: true # кустарный набор Синдиката: агент часто оперирует себя сам
 
 # ── Звуки-заглушки (список «что достать» — в отчёте) ─────────
 

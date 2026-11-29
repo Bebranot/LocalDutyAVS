@@ -109,6 +109,10 @@
   - type: DutyBlackBoxCaptainImplant
     window: 30
     channel: Command
+  # Пишет в командный канал — ставится только командованию, иначе это бесплатный жучок в эфир глав.
+  - type: DutyCyberDepartmentRestriction
+    departments:
+    - Command
 - type: entity
   parent: DutyImplantSurgeryKitBase
   id: DutyImplantKitBlackBoxCaptain
@@ -128,6 +132,10 @@
     load: 2
     empSensitive: true
   - type: DutyNeuroSealImplant
+  # Прошивка под личный номер сотрудника СБ: чужому печать не встанет.
+  - type: DutyCyberDepartmentRestriction
+    departments:
+    - Security
   - type: Access
     groups:
     - Security
@@ -150,6 +158,10 @@
     load: 2
     empSensitive: true
   - type: DutyNeuroSealImplant
+  # Полный доступ — только главам; украденный набор бесполезен.
+  - type: DutyCyberDepartmentRestriction
+    departments:
+    - Command
   - type: Access
     groups:
     - AllAccess
