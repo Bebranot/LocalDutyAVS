@@ -180,6 +180,10 @@ public sealed partial class SandevistanUserComponent : Component
     [ViewVariables(VVAccess.ReadWrite)]
     public int ColorAccumulator = 0;
 
+    // _Duty: когда в следующий раз обновлять цвет шлейфа (троттлинг ~10 Гц вместо Dirty каждый тик)
+    [ViewVariables(VVAccess.ReadWrite)]
+    public TimeSpan NextTrailUpdate = TimeSpan.Zero;
+
     [ViewVariables(VVAccess.ReadWrite)]
     public TimeSpan EmpLastPulse = TimeSpan.Zero;
 

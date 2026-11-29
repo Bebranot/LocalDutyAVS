@@ -3,6 +3,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.Tools;
 using Content.Shared.Tools.Systems;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing; // _Duty
 
 namespace Content.Server.ADT.Particles;
 
@@ -13,6 +14,11 @@ public sealed class WelderParticleMarkerSystem : EntitySystem
 
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedToolSystem _tool = default!;
+    [Dependency] private IGameTiming _timing = default!; // _Duty
+
+    // _Duty: троттлинг Update
+    private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(0.2);
+    private TimeSpan _nextUpdate;
 
     private readonly Dictionary<DoAfterId, EntityUid> _markers = new();
     private readonly List<DoAfterId> _toRemove = new();
@@ -26,6 +32,13 @@ public sealed class WelderParticleMarkerSystem : EntitySystem
 
     public override void Update(float frameTime)
     {
+        // _Duty-start: скан всех активных DoAfter раз в 0.2 с, а не каждый тик
+        if (_timing.CurTime < _nextUpdate)
+            return;
+
+        _nextUpdate = _timing.CurTime + UpdateInterval;
+        // _Duty-end
+
         _seen.Clear();
 
         var enumerator = EntityQueryEnumerator<DoAfterComponent, ActiveDoAfterComponent>();

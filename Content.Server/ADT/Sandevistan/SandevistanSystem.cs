@@ -89,12 +89,15 @@ public sealed class SandevistanSystem : EntitySystem
                 continue;
             }
 
-            if (comp.Trail != null)
+            // _Duty-start: цвет шлейфа и Dirty ~10 Гц; шаг 3 вместо 1 сохраняет скорость радуги при ~30 тиках/с
+            if (comp.Trail != null && _timing.CurTime >= comp.NextTrailUpdate)
             {
+                comp.NextTrailUpdate = _timing.CurTime + TimeSpan.FromMilliseconds(100);
                 comp.Trail.Color = Color.FromHsv(new Vector4(comp.ColorAccumulator % 100f / 100f, 1, 1, 1));
-                comp.ColorAccumulator++;
+                comp.ColorAccumulator += 3;
                 Dirty(uid, comp.Trail);
             }
+            // _Duty-end
 
             comp.CurrentLoad += comp.LoadPerActiveSecond * frameTime;
 
