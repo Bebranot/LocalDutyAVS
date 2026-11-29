@@ -36,3 +36,21 @@ duty-tank-damage-examine-track-right = [color=orange]The right track has come of
 duty-tank-damage-examine-broken = [color=orange]Out of order: { $module }.[/color]
 duty-tank-damage-extinguisher-empty = The extinguisher is empty.
 duty-tank-damage-cylinder-not-full = The extinguisher is not full enough to make a cylinder.
+
+## Field repair kit
+duty-tank-repair-kit-need-prone = Lie down next to the tank to repair it.
+duty-tank-repair-kit-moving = The tank is moving. You'd get run over.
+duty-tank-repair-kit-inspect = Inspection: { $broken } modules down, { $damaged } damaged, hull at { $hull }%.
+duty-tank-repair-kit-hull-wrecked = The hull is wrecked: only welding can fix it.
+duty-tank-repair-kit-start-track = Tensioning the track ({ $module })...
+duty-tank-repair-kit-start-replace = Replacing burnt parts: { $module }...
+duty-tank-repair-kit-start-repair = Repairing: { $module }...
+duty-tank-repair-kit-start-hull = Patching hull breaches...
+duty-tank-repair-kit-track-done = Track tensioned: { $module }, { $percent }%.
+duty-tank-repair-kit-module-done = { CAPITALIZE($module) }: { $percent }%.
+duty-tank-repair-kit-hull-done = Hull patched to { $percent }%.
+duty-tank-repair-kit-done = Field repair complete. The rest needs tools, welding and a workshop.
+duty-tank-repair-kit-no-supplies = The repair kit is out of materials. Refill it with steel sheets.
+duty-tank-repair-kit-full = The repair kit is already full.
+duty-tank-repair-kit-refilled = Sheets packed: { $sheets }. Supplies at { $percent }%.
+duty-tank-repair-kit-examine = Supplies: [color=yellow]{ $percent }%[/color]. Refill with steel or armor-steel sheets.

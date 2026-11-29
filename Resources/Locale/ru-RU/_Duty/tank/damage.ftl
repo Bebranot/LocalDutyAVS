@@ -39,3 +39,25 @@ ent-DutyTankFireEffect = огонь
     .desc = Пламя над моторным отделением.
 duty-tank-damage-extinguisher-empty = Огнетушитель пуст.
 duty-tank-damage-cylinder-not-full = Огнетушитель заполнен не полностью: баллон из него не собрать.
+
+## Полевой ремкомплект
+ent-DutyTankRepairKit = полевой ремкомплект танкиста
+    .desc = Тяжёлый ящик с пальцами траков, прокладками и запчастями. Ложись у борта и чини.
+ent-DutyTankRepairKitEmpty = { ent-DutyTankRepairKit }
+    .desc = { ent-DutyTankRepairKit.desc }
+duty-tank-repair-kit-need-prone = Чтобы чинить танк, лягте у борта.
+duty-tank-repair-kit-moving = Танк едет: так вас просто переедут.
+duty-tank-repair-kit-inspect = Осмотр: выведено узлов — { $broken }, повреждено — { $damaged }, корпус { $hull }%.
+duty-tank-repair-kit-hull-wrecked = Корпус разбит: без сварки его не поднять.
+duty-tank-repair-kit-start-track = Натягиваете гусеницу ({ $module })...
+duty-tank-repair-kit-start-replace = Меняете сгоревшие детали: { $module }...
+duty-tank-repair-kit-start-repair = Чините: { $module }...
+duty-tank-repair-kit-start-hull = Латаете пробоины в корпусе...
+duty-tank-repair-kit-track-done = Гусеница натянута: { $module }, { $percent }%.
+duty-tank-repair-kit-module-done = { CAPITALIZE($module) }: { $percent }%.
+duty-tank-repair-kit-hull-done = Корпус залатан до { $percent }%.
+duty-tank-repair-kit-done = Полевой ремонт закончен. Остальное — ключами, сваркой и в мастерской.
+duty-tank-repair-kit-no-supplies = В ремкомплекте кончились материалы. Пополните его листами стали.
+duty-tank-repair-kit-full = Ремкомплект и так полон.
+duty-tank-repair-kit-refilled = Уложено листов: { $sheets }. Запас — { $percent }%.
+duty-tank-repair-kit-examine = Запас материалов: [color=yellow]{ $percent }%[/color]. Пополняется листами стали и броне-стали.

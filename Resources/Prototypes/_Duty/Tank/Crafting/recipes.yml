@@ -242,9 +242,20 @@
     Gunpowder: 150
     Plastic: 100
 
+- type: latheRecipe
+  id: DutyTankRepairKitRecipe
+  result: DutyTankRepairKit
+  categories:
+  - DutyTankChassis
+  completetime: 20
+  materials:
+    Steel: 1200
+    Plastic: 200
+
 - type: latheRecipePack
   id: DutyTankWorkshopPack
   recipes:
+  - DutyTankRepairKitRecipe
   - DutyTankArmorSteelRecipe
   - DutyTankCylinderBlockRecipe
   - DutyTankTurbochargerRecipe

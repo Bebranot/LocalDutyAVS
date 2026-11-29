@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Полевой ремкомплект танкиста: лёг у борта, ЛКМ по танку — и чинишь этапами (DutyTankRepairKitSystem).
+# Не ящик для инструментов: внутрь ничего не положить, зато листы стали и броне-стали пополняют запас.
+- type: entity
+  parent: BaseItem
+  id: DutyTankRepairKit
+  name: tank field repair kit
+  description: A heavy crate of track pins, gaskets and spare parts. Lie down next to a tank and get to work.
+  components:
+  - type: Sprite
+    sprite: Objects/Tools/Toolboxes/toolbox_green.rsi
+    state: icon
+  - type: Item
+    sprite: Objects/Tools/Toolboxes/toolbox_green.rsi
+    size: Huge
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Items/toolbox_drop.ogg
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 12
+    soundHit:
+      path: "/Audio/Weapons/smash.ogg"
+  - type: DutyTankRepairKit
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 400
+
+# Без запаса: для мастерской, наполнять листами.
+- type: entity
+  parent: DutyTankRepairKit
+  id: DutyTankRepairKitEmpty
+  suffix: Empty
+  components:
+  - type: DutyTankRepairKit
+    supplies: 0
