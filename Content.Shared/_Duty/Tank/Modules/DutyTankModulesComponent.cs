@@ -25,7 +25,7 @@ public enum DutyTankModule : byte
 /// Внутренние узлы танка: у каждого 0..100 здоровья. 0 — узел не работает, ниже 50 — работает плохо.
 /// Отдельно от хардпоинтов RMC: те — навесное, а это начинка корпуса. Меняет сервер через <see cref="DutyTankModulesSystem"/>.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 public sealed partial class DutyTankModulesComponent : Component
 {
     public const float MaxHealth = 100f;
@@ -44,6 +44,13 @@ public sealed partial class DutyTankModulesComponent : Component
 
     [DataField]
     public int MaxExtinguisherCharges = 2;
+
+    /// <summary>
+    /// До какого момента ЭМИ глушит электронные узлы (<see cref="DutyTankModulesSystem.EmpModules"/>).
+    /// Это не урон: здоровье узлов не трогаем, они просто считаются неработающими, пока CurTime меньше этого значения.
+    /// </summary>
+    [DataField, AutoNetworkedField, AutoPausedField]
+    public TimeSpan EmpUntil;
 }
 
 /// <summary>Здоровье узла изменилось. Поднимается на танке (broadcast), только сервер.</summary>

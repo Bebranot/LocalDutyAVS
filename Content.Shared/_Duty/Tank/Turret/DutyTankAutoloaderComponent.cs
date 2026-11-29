@@ -34,7 +34,7 @@ public sealed partial class DutyTankAutoloaderComponent : Component
 
     /// <summary>Заряжание тем же типом, с.</summary>
     [DataField]
-    public float SameTypeTime = 6.5f;
+    public float SameTypeTime = 7.5f;
 
     /// <summary>Другой тип: карусель проворачивается, с.</summary>
     [DataField]

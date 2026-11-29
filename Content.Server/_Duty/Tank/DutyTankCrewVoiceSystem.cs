@@ -139,7 +139,10 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
             if (interior.Passengers.Count == 0)
                 continue;
 
-            var voice = EnsureComp<DutyTankCrewVoiceComponent>(uid);
+            // Компонент создаётся один раз; на каждом тике EnsureComp не нужен.
+            if (!TryComp(uid, out DutyTankCrewVoiceComponent? voice))
+                voice = EnsureComp<DutyTankCrewVoiceComponent>(uid);
+
             if (now < voice.NextPoll)
                 continue;
 

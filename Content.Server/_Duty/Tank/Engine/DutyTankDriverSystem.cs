@@ -22,6 +22,7 @@ public sealed partial class DutyTankDriverSystem : EntitySystem
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private DutyTankEngineSystem _engine = default!;
+    [Dependency] private DutyTankModulesSystem _modules = default!;
     [Dependency] private DutyTankCrewNoticeSystem _notice = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
@@ -181,6 +182,14 @@ public sealed partial class DutyTankDriverSystem : EntitySystem
         if (TryComp(tank, out DutyTankModulesComponent? modules))
         {
             state.Modules = new Dictionary<DutyTankModule, float>(modules.Health);
+
+            // Заглушённая ЭМИ электроника на панели мехвода — как неработающая.
+            foreach (var module in DutyTankModulesSystem.EmpModules)
+            {
+                if (_modules.IsEmpDisabled(tank, module, modules))
+                    state.Modules[module] = 0f;
+            }
+
             state.OnFire = modules.OnFire;
             state.ExtinguisherCharges = modules.ExtinguisherCharges;
         }

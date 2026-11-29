@@ -48,9 +48,9 @@ public sealed partial class DutyTankDriveComponent : Component
     [DataField]
     public float DownshiftRpm = 1050f;
 
-    /// <summary>Предел сцепления гусениц — выше этого ускорения танк не разгонится.</summary>
+    /// <summary>Предел сцепления гусениц — выше этого ускорения танк не разгонится. 0.85 даёт разгон 0-60 км/ч за ~8 с: реальный Т-90 медленнее (~10+ с), но на станции вялый танк мешает больше, чем радует реализмом.</summary>
     [DataField]
-    public float AccelCap = 1.2f;
+    public float AccelCap = 0.85f;
 
     /// <summary>Тяговая постоянная: ускорение = PowerScale / скорость передачи.</summary>
     [DataField]

@@ -4,19 +4,24 @@
 
 using System.Numerics;
 using Content.Server._Duty.Tank.Audio;
+using Content.Server.Explosion.EntitySystems;
 using Content.Server.Fluids.EntitySystems;
 using Content.Shared._Duty.Tank.Damage;
 using Content.Shared._Duty.Tank.Drive;
 using Content.Shared._Duty.Tank.Engine;
 using Content.Shared._Duty.Tank.Modules;
+using Content.Shared._Duty.Tank.Turret;
 using Content.Shared._RMC14.Vehicle;
 using Content.Shared.Chemistry.Components;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Emp;
 using Content.Shared.FixedPoint;
 using Content.Shared.Popups;
+using Content.Shared.Weapons.Ranged.Events;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -39,6 +44,8 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
     [Dependency] private SharedTransformSystem _xform = default!;
     [Dependency] private DamageableSystem _damage = default!;
     [Dependency] private SmokeSystem _smoke = default!;
+    [Dependency] private ExplosionSystem _explosion = default!;
+    [Dependency] private ItemSlotsSystem _itemSlots = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -50,6 +57,21 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
     private static readonly TimeSpan TdaInterval = TimeSpan.FromSeconds(1.5); // реже и меньше облаков: ТДА держат часами, а дым — это сущности
 
     private static readonly ProtoId<DamageTypePrototype> HeatType = "Heat";
+    private static readonly ProtoId<DamageTypePrototype> PiercingType = "Piercing";
+    private static readonly ProtoId<DamageTypePrototype> BluntType = "Blunt";
+
+    /// <summary>Слот брони в раме танка: там стоит «Реликт».</summary>
+    private const string ArmorSlotId = "armor";
+
+    /// <summary>Откуда пришёл удар относительно корпуса.</summary>
+    private enum HitSector : byte
+    {
+        Unknown,
+        Front,
+        Rear,
+        Left,
+        Right,
+    }
 
     private static readonly DutyTankModule[] AllModules = Enum.GetValues<DutyTankModule>();
 
@@ -79,6 +101,8 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
         SubscribeLocalEvent<DutyTankDamageComponent, DamageModifyEvent>(OnDamageModify);
         SubscribeLocalEvent<DutyTankDamageComponent, DutyTankCrashedEvent>(OnCrashed);
         SubscribeLocalEvent<DutyTankDamageComponent, DutyTankExtinguishRequestEvent>(OnExtinguishRequest);
+        // Пара (DutyTankDamageComponent, EmpPulseEvent) свободна: проверено grep по Content.*
+        SubscribeLocalEvent<DutyTankDamageComponent, EmpPulseEvent>(OnEmpPulse);
         SubscribeLocalEvent<DutyTankModuleChangedEvent>(OnModuleChanged);
         SubscribeLocalEvent<DutyTankFireChangedEvent>(OnFireChanged);
 
@@ -103,23 +127,194 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
 
         ent.Comp.LastModuleHitTick = tick;
 
+        // Огонь, кулаки и давка (Heat/Blunt без Piercing/Structural) узлы не бросают: пожар и столкновения у танка свои.
+        var penetrating = GetPenetratingDamage(args.OriginalDamage);
+
         // Пробитие — это и есть попадание по узлу; остальное броня держит, и звучит это иначе.
         var explosive = IsExplosive(args.OriginalDamage, total);
-        var penetrated = total >= ent.Comp.HitThreshold && _random.Prob(Math.Clamp(total / 150f, 0.1f, 0.75f));
+        var sector = GetHitSector(ent.Owner, args.Origin);
+        var penetrated = false;
+        if (penetrating >= ent.Comp.HitThreshold)
+        {
+            var chance = Math.Clamp(penetrating / 150f, 0.1f, 0.75f);
+
+            // Блок «Реликта» гасит удары спереди и с бортов; с кормы и с неизвестной стороны он не помогает.
+            if (sector is HitSector.Front or HitSector.Left or HitSector.Right && HasActiveRelikt(ent.Owner))
+                chance *= explosive ? ent.Comp.ReliktShapedChargeMultiplier : ent.Comp.ReliktOtherMultiplier;
+
+            penetrated = _random.Prob(chance);
+        }
+
         _combatAudio.PlayHit(ent.Owner, total, penetrated, explosive);
 
         if (!penetrated)
             return;
 
-        BuildWeights(ent.Owner, args.Origin, explosive);
+        BuildWeights(sector, explosive);
 
-        var hits = total >= ent.Comp.DoubleHitThreshold ? 2 : 1;
+        var autoloaderKilled = false;
+        var hits = penetrating >= ent.Comp.DoubleHitThreshold ? 2 : 1;
         for (var i = 0; i < hits && _weights.Count > 0; i++)
         {
             var module = PickWeighted();
-            var amount = total * _random.NextFloat(0.35f, 0.7f);
+            var amount = penetrating * _random.NextFloat(0.35f, 0.7f);
+            var before = _modules.GetHealth(ent, module, modules);
             HitModule(ent, modules, module, amount);
+
+            if (module == DutyTankModule.Autoloader && before > 0f && _modules.GetHealth(ent, module, modules) <= 0f)
+                autoloaderKilled = true;
         }
+
+        // Детонацию даёт только то попадание, что убило карусель: добитая карусель уже не рвётся второй раз
+        // (иначе собственный взрыв танка по цепочке перебивал бы узел снова).
+        if (autoloaderKilled
+            && (modules.OnFire || penetrating >= ent.Comp.AmmoDetonationMinHit)
+            && _random.Prob(ent.Comp.AmmoDetonationChance * GetAmmoFraction(ent)))
+        {
+            DetonateAmmo(ent, modules, args.Origin);
+            return;
+        }
+
+        if (_random.Prob(ent.Comp.ShrapnelChance))
+            Shrapnel(ent, explosive, hits, args.Origin);
+    }
+
+    /// <summary>Пробивающая часть урона: Piercing и Structural, а тепло — только если оно идёт вместе с ними (снаряд, а не огонь).</summary>
+    private static float GetPenetratingDamage(DamageSpecifier damage)
+    {
+        var solid = 0f;
+        if (damage.DamageDict.TryGetValue(PiercingType, out var piercing))
+            solid += piercing.Float();
+        if (damage.DamageDict.TryGetValue("Structural", out var structural))
+            solid += structural.Float();
+
+        if (solid <= 0f)
+            return 0f;
+
+        if (damage.DamageDict.TryGetValue(HeatType, out var heat))
+            solid += heat.Float();
+
+        return solid;
+    }
+
+    private bool HasActiveRelikt(EntityUid tank)
+    {
+        if (!_itemSlots.TryGetSlot((tank, null), ArmorSlotId, out var slot) || slot.Item is not { } armor)
+            return false;
+
+        if (!HasComp<VehicleArmorHardpointComponent>(armor))
+            return false;
+
+        // Разбитый блок (целостность 0) уже не защищает.
+        return !TryComp(armor, out HardpointIntegrityComponent? integrity) || integrity.Integrity > 0f;
+    }
+
+    /// <summary>Доля заряженной карусели АЗ: сумма снарядов всех пушечных хардпоинтов башни, делённая на полную укладку.</summary>
+    private float GetAmmoFraction(Entity<DutyTankDamageComponent> ent)
+    {
+        if (!TryComp(ent, out ItemSlotsComponent? tankSlots))
+            return 0f;
+
+        var rounds = 0;
+        foreach (var tankSlot in tankSlots.Slots.Values)
+        {
+            if (tankSlot.Item is not { } turret
+                || !HasComp<DutyTankAutoloaderComponent>(turret)
+                || !TryComp(turret, out ItemSlotsComponent? turretSlots))
+            {
+                continue;
+            }
+
+            foreach (var turretSlot in turretSlots.Slots.Values)
+            {
+                if (turretSlot.Item is not { } cannon || !HasComp<DutyTankCannonComponent>(cannon))
+                    continue;
+
+                var ev = new GetAmmoCountEvent();
+                RaiseLocalEvent(cannon, ref ev);
+                rounds += ev.Count;
+            }
+        }
+
+        return Math.Clamp(rounds / (float) Math.Max(ent.Comp.AmmoFullRounds, 1), 0f, 1f);
+    }
+
+    private void FillPassengers(EntityUid tank)
+    {
+        _passengerBuffer.Clear();
+        if (_interiorQuery.TryComp(tank, out var interior))
+            _passengerBuffer.AddRange(interior.Passengers);
+    }
+
+    /// <summary>Осколки брони: пробитие ранит одного члена экипажа (при сильном попадании — двух).</summary>
+    private void Shrapnel(Entity<DutyTankDamageComponent> ent, bool explosive, int hits, EntityUid? origin)
+    {
+        FillPassengers(ent);
+        var victims = hits >= 2 ? 2 : 1;
+        for (var i = 0; i < victims && _passengerBuffer.Count > 0; i++)
+        {
+            var index = _random.Next(_passengerBuffer.Count);
+            var victim = _passengerBuffer[index];
+            _passengerBuffer.RemoveAt(index);
+
+            if (TerminatingOrDeleted(victim) || !_damageableQuery.HasComp(victim))
+                continue;
+
+            var damage = new DamageSpecifier(_proto.Index(PiercingType), FixedPoint2.New(_random.NextFloat(ent.Comp.ShrapnelMin, ent.Comp.ShrapnelMax)));
+            if (explosive)
+                damage.DamageDict[HeatType] = FixedPoint2.New(ent.Comp.ShrapnelHeat);
+
+            // Урон может убить: попап раньше, пока сущность точно жива.
+            _popup.PopupEntity(Loc.GetString("duty-tank-damage-shrapnel"), victim, victim, PopupType.MediumCaution);
+            _damage.TryChangeDamage(victim, damage, origin: origin);
+        }
+
+        _passengerBuffer.Clear();
+    }
+
+    /// <summary>Взрыв боекомплекта: экипаж в крит или смерть, башня и АЗ выбиты, корпус горит и разбит.</summary>
+    private void DetonateAmmo(Entity<DutyTankDamageComponent> ent, DutyTankModulesComponent modules, EntityUid? origin)
+    {
+        var comp = ent.Comp;
+        NotifyCrew(ent, Loc.GetString("duty-tank-damage-ammo-detonation"), PopupType.LargeCaution);
+
+        FillPassengers(ent);
+        var damage = new DamageSpecifier();
+        damage.DamageDict[HeatType] = FixedPoint2.New(comp.AmmoDetonationHeat);
+        damage.DamageDict[BluntType] = FixedPoint2.New(comp.AmmoDetonationBlunt);
+        foreach (var passenger in _passengerBuffer)
+        {
+            // Взрыв внутри корпуса: броня экипажа не спасает.
+            if (!TerminatingOrDeleted(passenger) && _damageableQuery.HasComp(passenger))
+                _damage.TryChangeDamage(passenger, damage, true, origin: origin);
+        }
+        _passengerBuffer.Clear();
+
+        _modules.SetHealth(ent, DutyTankModule.TurretDrive, 0f, modules);
+        _modules.SetHealth(ent, DutyTankModule.Autoloader, 0f, modules);
+        _modules.SetFire(ent, true, modules);
+        _hardpoints.DamageHardpoint(ent, ent, comp.AmmoDetonationHullDamage);
+
+        // Последним: взрыв идёт в очередь и сам попадёт по танку (DamageModifyEvent), а узлы уже выбиты.
+        _explosion.QueueExplosion(
+            ent,
+            comp.AmmoDetonationExplosion,
+            comp.AmmoDetonationIntensity,
+            comp.AmmoDetonationSlope,
+            comp.AmmoDetonationMaxTileIntensity,
+            maxTileBreak: 0,
+            canCreateVacuum: false,
+            user: origin);
+    }
+
+    private void OnEmpPulse(Entity<DutyTankDamageComponent> ent, ref EmpPulseEvent args)
+    {
+        // Дизель ЭМИ не глушит: отказывает только электроника (список узлов — DutyTankModulesSystem.EmpModules).
+        var seconds = ent.Comp.EmpDuration;
+        _modules.ApplyEmp(ent, TimeSpan.FromSeconds(seconds));
+        args.Affected = true;
+
+        NotifyCrew(ent, Loc.GetString("duty-tank-damage-emp", ("seconds", (int) seconds)), PopupType.LargeCaution);
     }
 
     /// <summary>Взрывчатка - это в основном структурный и тепловой урон.</summary>
@@ -137,52 +332,59 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
         return blast / total >= 0.5f;
     }
 
-    private void BuildWeights(EntityUid tank, EntityUid? origin, bool explosive)
+    /// <summary>Сторона удара по положению источника; без источника или в упор — Unknown.</summary>
+    private HitSector GetHitSector(EntityUid tank, EntityUid? origin)
+    {
+        if (origin is not { } source
+            || TerminatingOrDeleted(source)
+            || !TryComp(source, out TransformComponent? sourceXform))
+        {
+            return HitSector.Unknown;
+        }
+
+        var tankXform = Transform(tank);
+        if (sourceXform.MapID != tankXform.MapID)
+            return HitSector.Unknown;
+
+        var dir = _xform.GetWorldPosition(sourceXform) - _xform.GetWorldPosition(tankXform);
+        if (dir.LengthSquared() <= 0.01f)
+            return HitSector.Unknown;
+
+        dir = Vector2.Normalize(dir);
+        var forward = _xform.GetWorldRotation(tankXform).ToWorldVec();
+        var left = new Vector2(-forward.Y, forward.X);
+        var along = Vector2.Dot(dir, forward);
+        var side = Vector2.Dot(dir, left);
+
+        if (MathF.Abs(along) >= MathF.Abs(side))
+            return along > 0f ? HitSector.Front : HitSector.Rear;
+
+        return side > 0f ? HitSector.Left : HitSector.Right;
+    }
+
+    private void BuildWeights(HitSector sector, bool explosive)
     {
         _weights.Clear();
 
-        if (origin is { } source
-            && !TerminatingOrDeleted(source)
-            && TryComp(source, out TransformComponent? sourceXform))
+        switch (sector)
         {
-            var tankXform = Transform(tank);
-            if (sourceXform.MapID == tankXform.MapID)
-            {
-                var dir = _xform.GetWorldPosition(sourceXform) - _xform.GetWorldPosition(tankXform);
-                if (dir.LengthSquared() > 0.01f)
-                {
-                    dir = Vector2.Normalize(dir);
-                    var forward = _xform.GetWorldRotation(tankXform).ToWorldVec();
-                    var left = new Vector2(-forward.Y, forward.X);
-                    var along = Vector2.Dot(dir, forward);
-                    var side = Vector2.Dot(dir, left);
-
-                    if (MathF.Abs(along) >= MathF.Abs(side))
-                    {
-                        if (along > 0f)
-                        {
-                            _weights.Add((DutyTankModule.Optics, 3f));
-                            _weights.Add((DutyTankModule.TurretDrive, 2f));
-                            _weights.Add((DutyTankModule.Autoloader, 1f));
-                        }
-                        else
-                        {
-                            _weights.Add((DutyTankModule.Engine, 4f));
-                            _weights.Add((DutyTankModule.Transmission, 3f));
-                            _weights.Add((DutyTankModule.Fuel, 3f));
-                        }
-                    }
-                    else
-                    {
-                        var track = side > 0f ? DutyTankModule.LeftTrack : DutyTankModule.RightTrack;
-                        _weights.Add((track, explosive ? 8f : 4f));
-                        _weights.Add((DutyTankModule.Fuel, 2f));
-                        _weights.Add((DutyTankModule.Battery, 2f));
-                    }
-
-                    return;
-                }
-            }
+            case HitSector.Front:
+                _weights.Add((DutyTankModule.Optics, 3f));
+                _weights.Add((DutyTankModule.TurretDrive, 2f));
+                _weights.Add((DutyTankModule.Autoloader, 1f));
+                return;
+            case HitSector.Rear:
+                _weights.Add((DutyTankModule.Engine, 4f));
+                _weights.Add((DutyTankModule.Transmission, 3f));
+                _weights.Add((DutyTankModule.Fuel, 3f));
+                return;
+            case HitSector.Left:
+            case HitSector.Right:
+                var track = sector == HitSector.Left ? DutyTankModule.LeftTrack : DutyTankModule.RightTrack;
+                _weights.Add((track, explosive ? 8f : 4f));
+                _weights.Add((DutyTankModule.Fuel, 2f));
+                _weights.Add((DutyTankModule.Battery, 2f));
+                return;
         }
 
         // Источник неизвестен - узлы равновероятны.

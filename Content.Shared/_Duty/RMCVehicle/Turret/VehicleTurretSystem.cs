@@ -29,6 +29,10 @@ public sealed class VehicleTurretSystem : EntitySystem
     private const float PixelsPerMeter = 32f;
     private const float FireAlignmentToleranceDegrees = 2f;
 
+    // _Duty: максимальное отклонение выстрела (в обе стороны), если оптика Т-90М разбита / ниже 50 %
+    private const float OpticsBrokenScatterDegrees = 3.5f;
+    private const float OpticsDamagedScatterDegrees = 1.5f;
+
     [Dependency] private readonly SharedContainerSystem _container = default!;
     [Dependency] private readonly INetManager _net = default!;
     [Dependency] private readonly ISharedPlayerManager _player = default!;
@@ -915,6 +919,7 @@ public sealed class VehicleTurretSystem : EntitySystem
         }
 
         ApplyShotDirectionConstraint(ent.Comp, targetUid, targetTurret, vehicle, ref args);
+        ApplyDutyOpticsScatter(ent.Owner, vehicle, ref args);
 
         if (args.ToCoordinates is { } finalTarget && TryComp(ent.Owner, out GunComponent? gun))
         {
@@ -922,6 +927,45 @@ public sealed class VehicleTurretSystem : EntitySystem
             gun.ShootCoordinates = finalTarget;
 #pragma warning restore RA0002
         }
+    }
+
+    /// <summary>
+    /// _Duty: разбитые прицельные приборы Т-90М — наводчик стреляет «на глаз». Отклоняем линию выстрела на случайный угол.
+    /// Своё событие GunRefreshModifiers не берём: оно пересчитывается только при вставке хардпоинта и не знало бы о поломке узла.
+    /// Угол детерминирован от тика и оружия, чтобы предсказанный на клиенте выстрел совпадал с серверным.
+    /// </summary>
+    private void ApplyDutyOpticsScatter(EntityUid gun, EntityUid vehicle, ref DutyGunAimEvent args)
+    {
+        if (!HasComp<DutyTankModulesComponent>(vehicle) || args.ToCoordinates is not { } target)
+            return;
+
+        var fraction = _dutyPower.GetFraction(vehicle, DutyTankModule.Optics);
+        var maxDegrees = fraction <= 0f ? OpticsBrokenScatterDegrees : fraction < 0.5f ? OpticsDamagedScatterDegrees : 0f;
+        if (maxDegrees <= 0f)
+            return;
+
+        var muzzle = _transform.ToMapCoordinates(args.FromCoordinates);
+        var targetMap = _transform.ToMapCoordinates(target);
+        if (targetMap.MapId != muzzle.MapId)
+            return;
+
+        var offset = targetMap.Position - muzzle.Position;
+        if (offset.LengthSquared() < 0.0001f)
+            return;
+
+        // Сид — тик и NetEntity: локальный EntityUid на клиенте и сервере разный, предикт бы разъехался.
+        var hash = unchecked((uint) _timing.CurTick.Value * 2654435761u ^ (uint) GetNetEntity(gun).Id * 2246822519u);
+        hash ^= hash >> 15;
+        hash *= 2654435761u;
+        hash ^= hash >> 13;
+        var roll = (hash & 0xFFFFFF) / (float) 0xFFFFFF;
+        var angle = MathHelper.DegreesToRadians((roll * 2f - 1f) * maxDegrees);
+        var rotated = new Vector2(
+            offset.X * MathF.Cos(angle) - offset.Y * MathF.Sin(angle),
+            offset.X * MathF.Sin(angle) + offset.Y * MathF.Cos(angle));
+
+        var scattered = new MapCoordinates(muzzle.Position + rotated, muzzle.MapId);
+        args = args with { ToCoordinates = _transform.ToCoordinates(scattered) };
     }
 
     private bool IsTurretFunctional(EntityUid turretUid)

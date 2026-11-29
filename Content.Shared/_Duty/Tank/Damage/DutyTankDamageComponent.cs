@@ -4,7 +4,9 @@
 
 using Content.Shared._Duty.Tank.Modules;
 using Content.Shared.DoAfter;
+using Content.Shared.Explosion;
 using Robust.Shared.Audio;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
 
@@ -27,6 +29,76 @@ public sealed partial class DutyTankDamageComponent : Component
     /// <summary>С этого урона страдают сразу два узла.</summary>
     [DataField]
     public float DoubleHitThreshold = 80f;
+
+    // --- Динамическая защита «Реликт» ---
+
+    /// <summary>Множитель шанса пробития спереди и с бортов, если блок «Реликта» цел, для кумулятивных попаданий (Heat+Structural не меньше половины).</summary>
+    [DataField]
+    public float ReliktShapedChargeMultiplier = 0.4f;
+
+    /// <summary>То же для остальных пробивающих попаданий (подкалиберные, пули): ДЗ их гасит хуже кумулятива.</summary>
+    [DataField]
+    public float ReliktOtherMultiplier = 0.7f;
+
+    // --- Осколки по экипажу ---
+
+    /// <summary>Шанс, что пробитие ранит кого-то из экипажа.</summary>
+    [DataField]
+    public float ShrapnelChance = 0.5f;
+
+    [DataField]
+    public float ShrapnelMin = 15f;
+
+    [DataField]
+    public float ShrapnelMax = 30f;
+
+    /// <summary>Дополнительный Heat, если попадание взрывное.</summary>
+    [DataField]
+    public float ShrapnelHeat = 10f;
+
+    // --- Детонация боекомплекта ---
+
+    /// <summary>Шанс детонации при полной карусели; с меньшим числом снарядов пропорционально ниже.</summary>
+    [DataField]
+    public float AmmoDetonationChance = 0.35f;
+
+    /// <summary>Снарядов в полной карусели АЗ (по описанию автомата заряжания).</summary>
+    [DataField]
+    public int AmmoFullRounds = 22;
+
+    /// <summary>Если танк не горит, детонация возможна только от попадания не слабее этого урона.</summary>
+    [DataField]
+    public float AmmoDetonationMinHit = 300f;
+
+    /// <summary>Урон каждому члену экипажа при детонации: вместе это крит или смерть, но не гибель в фарш.</summary>
+    [DataField]
+    public float AmmoDetonationHeat = 80f;
+
+    [DataField]
+    public float AmmoDetonationBlunt = 60f;
+
+    /// <summary>Урон корпусу (целостность хардпоинта рамы) от детонации.</summary>
+    [DataField]
+    public float AmmoDetonationHullDamage = 400f;
+
+    /// <summary>Тип и сила взрыва: без пролома пола, на пару стен вокруг.</summary>
+    [DataField]
+    public ProtoId<ExplosionPrototype> AmmoDetonationExplosion = "DutyTank125HE";
+
+    [DataField]
+    public float AmmoDetonationIntensity = 500f;
+
+    [DataField]
+    public float AmmoDetonationSlope = 3f;
+
+    [DataField]
+    public float AmmoDetonationMaxTileIntensity = 15f;
+
+    // --- ЭМИ ---
+
+    /// <summary>На сколько секунд ЭМИ глушит аккумуляторы, привод башни и автомат заряжания.</summary>
+    [DataField]
+    public float EmpDuration = 15f;
 
     /// <summary>Боковое ускорение (клеток/с²), выше которого гусеница может слететь.</summary>
     [DataField]

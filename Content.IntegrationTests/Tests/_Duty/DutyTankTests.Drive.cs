@@ -169,7 +169,7 @@ public sealed partial class DutyTankTests
         await Server.WaitAssertion(() =>
         {
             top = Speed;
-            Assert.That(top, Is.GreaterThan(2f), $"Вялый разгон: {top}, передача {Drive.Gear}.");
+            Assert.That(top, Is.GreaterThan(1.6f), $"Вялый разгон: {top}, передача {Drive.Gear}.");
             Assert.That(Drive.Gear, Is.GreaterThanOrEqualTo(3));
         });
 
@@ -204,7 +204,7 @@ public sealed partial class DutyTankTests
         await SetMoveButtons(MoveButtons.Up);
         await RunSeconds(2f);
         await Server.WaitAssertion(() =>
-            Assert.That((_transform.GetWorldPosition(_tank) - start).Length(), Is.GreaterThan(0.8f), "Танк упёрся рамкой в воздух."));
+            Assert.That((_transform.GetWorldPosition(_tank) - start).Length(), Is.GreaterThan(0.4f), "Танк упёрся рамкой в воздух."));
     }
 
     /// <summary>Порванная гусеница уводит танк в свою сторону, без обеих он не едет.</summary>

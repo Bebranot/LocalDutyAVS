@@ -213,14 +213,17 @@ public sealed partial class DutyTankEngineSystem : EntitySystem
             charge += 0.006f;
 
         // Отключённая батарея не разряжается и не заряжается.
-        var battery = _modules.GetFraction(ent, DutyTankModule.Battery, modules);
-        if (engine.BatteryOn)
+        // Ёмкость — по физическому состоянию АКБ, а не по GetFraction: тот под ЭМИ отдаёт 0 и стёр бы заряд насовсем.
+        var battery = _modules.GetHealth(ent, DutyTankModule.Battery, modules) / DutyTankModulesComponent.MaxHealth;
+        var batteryEmp = _modules.IsEmpDisabled(ent, DutyTankModule.Battery, modules);
+        if (engine.BatteryOn && !batteryEmp)
             engine.BatteryCharge += (charge - drain) * dt;
 
         engine.BatteryCharge = Math.Clamp(engine.BatteryCharge, 0f, battery);
+        // Под ЭМИ заряд цел, но АКБ не отдаёт ток: без двигателя или ВСУ танк обесточен до конца импульса.
         engine.Powered = engine.EngineRunning ||
                          engine.ApuOn ||
-                         engine.BatteryOn && engine.BatteryCharge > MinBattery;
+                         engine.BatteryOn && !batteryEmp && engine.BatteryCharge > MinBattery;
 
         if (engine.EngineRunning)
             engine.AirPressure = MathF.Min(MaxAir, engine.AirPressure + 0.6f * dt);
@@ -443,7 +446,8 @@ public sealed partial class DutyTankEngineSystem : EntitySystem
             _ => 0f,
         };
 
-        if (battery > 0f && !engine.BatteryOn)
+        // Под ЭМИ АКБ ток не отдаёт — электростартер не крутит; воздушный пуск по-прежнему возможен.
+        if (battery > 0f && (!engine.BatteryOn || _modules.IsEmpDisabled(ent, DutyTankModule.Battery)))
             return Fail(ent, "duty-tank-fault-no-power", user);
 
         // Запас на питание насосов во время прокрутки: впритык батарея сядет посреди пуска.

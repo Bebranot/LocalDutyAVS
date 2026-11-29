@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 # Рецепты станка DutyTankWorkshop. Время и стоимость подобраны так, чтобы лейт-часть всего танка занимала около 16 минут.
-# Ключевые id результатов (боеприпасные короба) пока заглушки из stubs.yml.
+# Результаты — реальные прототипы из Crafting/parts.yml (детали и снаряды 125 мм).
 
 - type: latheCategory
   id: DutyTankMaterials

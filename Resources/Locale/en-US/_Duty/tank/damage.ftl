@@ -13,6 +13,9 @@ duty-tank-damage-track-dropped-left = The left track has come off!
 duty-tank-damage-track-dropped-right = The right track has come off!
 duty-tank-damage-fire-started = Engine compartment fire!
 duty-tank-damage-fire-out = The fire is out.
+duty-tank-damage-shrapnel = Armor fragments tear into you!
+duty-tank-damage-ammo-detonation = AMMUNITION DETONATION! BAIL OUT!
+duty-tank-damage-emp = Electromagnetic pulse! Batteries, turret drive and autoloader are down for { $seconds } s.
 
 duty-tank-damage-ppo-no-fire = There is no fire.
 duty-tank-damage-ppo-empty = Fire suppression cylinders are empty!

@@ -13,6 +13,9 @@ duty-tank-damage-track-dropped-left = Сброшена левая гусениц
 duty-tank-damage-track-dropped-right = Сброшена правая гусеница!
 duty-tank-damage-fire-started = Пожар в МТО!
 duty-tank-damage-fire-out = Пожар потушен.
+duty-tank-damage-shrapnel = Осколки брони впились в вас!
+duty-tank-damage-ammo-detonation = ДЕТОНАЦИЯ БОЕКОМПЛЕКТА! ВСЕМ ПОКИНУТЬ МАШИНУ!
+duty-tank-damage-emp = Электромагнитный импульс! Аккумуляторы, привод башни и автомат заряжания отключены на { $seconds } с.
 
 duty-tank-damage-ppo-no-fire = Пожара нет.
 duty-tank-damage-ppo-empty = Баллоны ППО пусты!
