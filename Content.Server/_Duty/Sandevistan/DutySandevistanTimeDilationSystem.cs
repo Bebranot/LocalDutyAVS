@@ -9,6 +9,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost.Components;
 using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Systems;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
@@ -29,6 +30,7 @@ public sealed class DutySandevistanTimeDilationSystem : EntitySystem
     [Dependency] private readonly GameTicker _gameTicker = default!;
     [Dependency] private readonly SharedPhysicsSystem _physics = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private MovementSpeedModifierSystem _speed = default!;
 
     private readonly Dictionary<MapId, float> _activeMaps = new();
     private readonly List<EntityUid> _toRemoveDilated = new();
@@ -199,6 +201,9 @@ public sealed class DutySandevistanTimeDilationSystem : EntitySystem
             {
                 dilated.TimeScale = targetScale;
                 Dirty(uid, dilated);
+                // Скорость считается из TimeScale; без пересчёта у сервера остаётся старое замедление,
+                // а клиент при первом своём пересчёте берёт новое — откаты позиции у всех на карте.
+                _speed.RefreshMovementSpeedModifiers(uid);
             }
         }
 
@@ -322,6 +327,8 @@ public sealed class DutySandevistanTimeDilationSystem : EntitySystem
         {
             dilated.TimeScale = scale;
             Dirty(uid, dilated);
+            // EnsureComp пересчитал скорость ещё с дефолтным TimeScale — пересчитываем с настоящим.
+            _speed.RefreshMovementSpeedModifiers(uid);
         }
     }
 

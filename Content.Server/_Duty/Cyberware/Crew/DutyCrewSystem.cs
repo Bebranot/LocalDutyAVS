@@ -378,15 +378,23 @@ public sealed partial class DutyCrewSystem : EntitySystem
             _bloodstream.TryModifyBleedAmount(host, -hemostat.ReductionPerSecond * dt);
         }
 
-        // Адреналин: разгон кончился — снимаем.
+        // Адреналин: разгон кончился — снимаем. Сразу (RemComp, после обхода), а не отложенно:
+        // при RemCompDeferred пересчёт скорости ещё видел компонент и сервер оставлял разгон,
+        // а клиент при своём пересчёте его терял — откат позиции.
+        _expiredBoosts.Clear();
         var boosts = EntityQueryEnumerator<DutyAdrenalineBoostComponent>();
         while (boosts.MoveNext(out var uid, out var boost))
         {
-            if (boost.EndTime > now)
-                continue;
+            if (boost.EndTime <= now)
+                _expiredBoosts.Add(uid);
+        }
 
-            RemCompDeferred<DutyAdrenalineBoostComponent>(uid);
+        foreach (var uid in _expiredBoosts)
+        {
+            RemComp<DutyAdrenalineBoostComponent>(uid);
             _speed.RefreshMovementSpeedModifiers(uid);
         }
     }
+
+    private readonly List<EntityUid> _expiredBoosts = new();
 }

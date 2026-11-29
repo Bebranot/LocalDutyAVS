@@ -77,6 +77,7 @@ public sealed class DutySprintSystem : EntitySystem
     private const float TwoHandedWeaponFactor = 0.85f;
     private const float SprintFloor = 0.5f;       // абсолютный пол множителя
     private const float RefreshEpsilon = 0.01f;
+    private const float SprintModifierStep = 0.02f;
 
     // _Duty Trauma: доп. расход выносливости при переломе торса (сложнее дышать на бегу).
     private const float TorsoFractureCrackDrainPenalty = 0.1f;
@@ -285,7 +286,11 @@ public sealed class DutySprintSystem : EntitySystem
                     * GetHandFactor(ent)
                     * GetSlotFactor(ent);
 
-        return MathF.Max(SprintFloor, total);
+        // Квантуем шагом 0.02: выносливость на клиенте и сервере тикает по своим таймлайнам и чуть расходится,
+        // а непрерывный множитель давал разные значения и пересчёты в разные тики — постоянные мелкие
+        // поправки позиции на бегу. Со ступенькой обе стороны почти всегда сходятся, и Dirty скорости реже.
+        var stepped = MathF.Round(total / SprintModifierStep) * SprintModifierStep;
+        return MathF.Max(SprintFloor, stepped);
     }
 
     private float GetEnduranceFactor(DutyStaminaComponent comp)
@@ -452,104 +457,117 @@ public sealed class DutySprintSystem : EntitySystem
             return;
 
         var now = _timing.CurTime;
-        var isClient = _net.IsClient;
-        var local = _player.LocalEntity;
+        // _Duty: клиент предсказывает только своё тело — берём его напрямую, а не обходим всех
+        // носителей ActiveDutyStaminaComponent ради пропуска чужих внутри цикла.
+        // Чужой запас и так приходит с сервера каждый тик; своя симуляция чужих лишь тратила кадр,
+        // снимала с них сетевой маркер и проигрывала звук рывка второй раз поверх серверного PlayPredicted.
+        if (_net.IsClient)
+        {
+            if (_player.LocalEntity is { } local
+                && HasComp<ActiveDutyStaminaComponent>(local)
+                && TryComp(local, out DutyStaminaComponent? localComp))
+            {
+                TickStamina(local, localComp, frameTime, now);
+            }
+
+            return;
+        }
+
         var query = EntityQueryEnumerator<ActiveDutyStaminaComponent, DutyStaminaComponent>();
         while (query.MoveNext(out var uid, out _, out var comp))
         {
-            // Клиент предсказывает только своё тело. Чужой запас и так приходит с сервера каждый тик,
-            // а своя симуляция чужих лишь тратила кадр, снимала с них сетевой маркер и проигрывала
-            // звук рывка второй раз поверх серверного PlayPredicted.
-            if (isClient && uid != local)
-                continue;
-
-            var sprinting = IsSprinting(uid, comp);
-
-            // Остановился посреди рывка с зажатой C — рывок окончен, как при отпускании клавиши.
-            // Иначе стоило тронуться снова, и звук, пыль и ускорение запускались заново в обход
-            // SprintCooldown. Снова побежать — только повторным нажатием C после отката.
-            if (UpdateSprintIdle(uid, comp, sprinting, now))
-                sprinting = false;
-
-            var old = comp.Current;
-            var oldBreathing = comp.Breathing;
-
-            // Звук рывка на фронте «побежал». Фронт держим только в первом предсказанном проходе:
-            // клиентский Update за тик вызывается многократно при ре-предсказании, иначе фронт
-            // съел бы непредсказанный проход и звук не сыграл бы вовсе.
-            if (_timing.IsFirstTimePredicted)
-            {
-                if (sprinting && !comp.WasSprinting)
-                    _audio.PlayPredicted(comp.SprintStartSound, uid, uid);
-
-                comp.WasSprinting = sprinting;
-            }
-
-            if (sprinting)
-            {
-                comp.SprintElapsed += frameTime;
-
-                if (comp.Current > 0f)
-                {
-                    var drainMult = float.Lerp(1f, comp.MaxDrainPenalty, GetDrainPenaltyFraction(uid));
-                    comp.Current = MathF.Max(0f, comp.Current - comp.DrainPerSecond * drainMult * frameTime);
-
-                    if (comp.Current <= 0f)
-                    {
-                        comp.Exhausted = true;
-                        comp.NextRegen = now + TimeSpan.FromSeconds(comp.ExhaustRegenDelay);
-                    }
-                    else
-                    {
-                        comp.NextRegen = now + TimeSpan.FromSeconds(comp.PartialRegenDelay);
-                    }
-                }
-            }
-            else
-            {
-                comp.SprintElapsed = 0f;
-
-                if (now >= comp.NextRegen && comp.Current < comp.Max)
-                {
-                    var rate = comp.Exhausted ? comp.ExhaustRegenRate : comp.PartialRegenRate;
-                    comp.Current = MathF.Min(comp.Max, comp.Current + rate * frameTime);
-
-                    if (comp.Current >= comp.Max)
-                        comp.Exhausted = false;
-                }
-            }
-
-            // Отдышка: старт после N секунд непрерывного спринта, держится до восстановления
-            // до BreathingStopFraction (даже стоя на месте). Считаем ТОЛЬКО на сервере —
-            // иначе клиентское предсказание выносливости гасит флаг раньше и звук обрывается.
-            if (_net.IsServer)
-            {
-                if (sprinting && comp.CanGetWinded && comp.SprintElapsed >= comp.BreathingStartSeconds)
-                    comp.Breathing = true;
-                else if (comp.Breathing && (!comp.CanGetWinded || comp.Current >= comp.Max * comp.BreathingStopFraction))
-                    comp.Breathing = false;
-            }
-
-            var staminaChanged = !MathHelper.CloseTo(old, comp.Current);
-
-            if (staminaChanged)
-            {
-                UpdateAlert(uid, comp);
-
-                if (MathF.Abs(GetSprintModifier((uid, comp)) - comp.LastSprintModifier) > RefreshEpsilon)
-                    _movementSpeed.RefreshMovementSpeedModifiers(uid);
-            }
-
-            if (staminaChanged || comp.Breathing != oldBreathing)
-                DirtyFields(uid, comp, null, TickDirtyFields);
-
-            // Пока клавиша зажата, маркер НЕ снимаем, даже если запас полон. Иначе: держим C,
-            // останавливаемся, выносливость дотикивает до максимума, маркер уходит — и дальше
-            // бежать можно бесплатно, потому что SetWantsSprint на зажатой клавише повторно не
-            // вызовется (ранний выход по comp.WantsSprint == wants) и маркер уже не вернётся.
-            if (!sprinting && !comp.WantsSprint && comp.Current >= comp.Max && !comp.Breathing)
-                RemComp<ActiveDutyStaminaComponent>(uid);
+            TickStamina(uid, comp, frameTime, now);
         }
+    }
+
+    private void TickStamina(EntityUid uid, DutyStaminaComponent comp, float frameTime, TimeSpan now)
+    {
+        var sprinting = IsSprinting(uid, comp);
+
+        // Остановился посреди рывка с зажатой C — рывок окончен, как при отпускании клавиши.
+        // Иначе стоило тронуться снова, и звук, пыль и ускорение запускались заново в обход
+        // SprintCooldown. Снова побежать — только повторным нажатием C после отката.
+        if (UpdateSprintIdle(uid, comp, sprinting, now))
+            sprinting = false;
+
+        var old = comp.Current;
+        var oldBreathing = comp.Breathing;
+
+        // Звук рывка на фронте «побежал». Фронт держим только в первом предсказанном проходе:
+        // клиентский Update за тик вызывается многократно при ре-предсказании, иначе фронт
+        // съел бы непредсказанный проход и звук не сыграл бы вовсе.
+        if (_timing.IsFirstTimePredicted)
+        {
+            if (sprinting && !comp.WasSprinting)
+                _audio.PlayPredicted(comp.SprintStartSound, uid, uid);
+
+            comp.WasSprinting = sprinting;
+        }
+
+        if (sprinting)
+        {
+            comp.SprintElapsed += frameTime;
+
+            if (comp.Current > 0f)
+            {
+                var drainMult = float.Lerp(1f, comp.MaxDrainPenalty, GetDrainPenaltyFraction(uid));
+                comp.Current = MathF.Max(0f, comp.Current - comp.DrainPerSecond * drainMult * frameTime);
+
+                if (comp.Current <= 0f)
+                {
+                    comp.Exhausted = true;
+                    comp.NextRegen = now + TimeSpan.FromSeconds(comp.ExhaustRegenDelay);
+                }
+                else
+                {
+                    comp.NextRegen = now + TimeSpan.FromSeconds(comp.PartialRegenDelay);
+                }
+            }
+        }
+        else
+        {
+            comp.SprintElapsed = 0f;
+
+            if (now >= comp.NextRegen && comp.Current < comp.Max)
+            {
+                var rate = comp.Exhausted ? comp.ExhaustRegenRate : comp.PartialRegenRate;
+                comp.Current = MathF.Min(comp.Max, comp.Current + rate * frameTime);
+
+                if (comp.Current >= comp.Max)
+                    comp.Exhausted = false;
+            }
+        }
+
+        // Отдышка: старт после N секунд непрерывного спринта, держится до восстановления
+        // до BreathingStopFraction (даже стоя на месте). Считаем ТОЛЬКО на сервере —
+        // иначе клиентское предсказание выносливости гасит флаг раньше и звук обрывается.
+        if (_net.IsServer)
+        {
+            if (sprinting && comp.CanGetWinded && comp.SprintElapsed >= comp.BreathingStartSeconds)
+                comp.Breathing = true;
+            else if (comp.Breathing && (!comp.CanGetWinded || comp.Current >= comp.Max * comp.BreathingStopFraction))
+                comp.Breathing = false;
+        }
+
+        var staminaChanged = !MathHelper.CloseTo(old, comp.Current);
+
+        if (staminaChanged)
+        {
+            UpdateAlert(uid, comp);
+
+            if (MathF.Abs(GetSprintModifier((uid, comp)) - comp.LastSprintModifier) > RefreshEpsilon)
+                _movementSpeed.RefreshMovementSpeedModifiers(uid);
+        }
+
+        if (staminaChanged || comp.Breathing != oldBreathing)
+            DirtyFields(uid, comp, null, TickDirtyFields);
+
+        // Пока клавиша зажата, маркер НЕ снимаем, даже если запас полон. Иначе: держим C,
+        // останавливаемся, выносливость дотикивает до максимума, маркер уходит — и дальше
+        // бежать можно бесплатно, потому что SetWantsSprint на зажатой клавише повторно не
+        // вызовется (ранний выход по comp.WantsSprint == wants) и маркер уже не вернётся.
+        if (!sprinting && !comp.WantsSprint && comp.Current >= comp.Max && !comp.Breathing)
+            RemComp<ActiveDutyStaminaComponent>(uid);
     }
 
     private void UpdateAlert(EntityUid uid, DutyStaminaComponent comp)
