@@ -52,6 +52,16 @@ public sealed partial class TargetObjectiveSystem : EntitySystem
         return target != null;
     }
 
+    // _Duty-start: панель заданий (dutymissiond) меняет жертву уже выданной цели — название надо пересчитать
+    public void RefreshTitle(EntityUid uid, TargetObjectiveComponent? comp = null)
+    {
+        if (!Resolve(uid, ref comp) || comp.Target is not { } target)
+            return;
+
+        _metaData.SetEntityName(uid, GetTitle(target, comp.Title));
+    }
+    // _Duty-end
+
     private string GetTitle(EntityUid target, string title)
     {
         var targetName = "Unknown";
