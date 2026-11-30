@@ -96,11 +96,16 @@ public abstract partial class SharedHeartbeatSystem : EntitySystem
             // Софт-крит попадает сюда: «живучесть» уже отрицательная — тяжёлый пульс.
             default:
                 var hp = GetVitalFraction(uid); // 0..1
+                HeartbeatLevel computed;
                 if (hp < comp.HeavyHpThreshold)
-                    return HeartbeatLevel.Heavy;
-                if (hp < comp.LightHpThreshold)
-                    return HeartbeatLevel.Light;
-                return HeartbeatLevel.None;
+                    computed = HeartbeatLevel.Heavy;
+                else if (hp < comp.LightHpThreshold)
+                    computed = HeartbeatLevel.Light;
+                else
+                    computed = HeartbeatLevel.None;
+
+                // Стимуляторы поднимают пульс не ниже своего уровня (только для живых и не в крите).
+                return computed >= comp.DrugMinLevel ? computed : comp.DrugMinLevel;
         }
     }
 

@@ -380,10 +380,12 @@
   metabolisms:
     Bloodstream:
       effects:
-      - !type:ModifyStatusEffect
-        effectProto: StatusEffectSeeingRainbow
-        type: Add
-        time: 10
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      # _Duty: радугу заменил DutyDrugDose
+      - !type:DutyDrugDose
+        classes:
+          Psychedelic: 0.25
+      # _Duty-tweak-end
   # TODO: PROPER hallucinations
 
 - type: reagent

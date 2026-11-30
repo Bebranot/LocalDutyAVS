@@ -70,6 +70,13 @@ public sealed partial class HeartbeatComponent : Component
     [DataField]
     public float FadedVolume = -12f;
 
+    /// <summary>
+    /// Минимальный уровень пульса от веществ (стимуляторы). Ставит сервер; не сетится —
+    /// клиенту достаточно итогового <see cref="Level"/>. На мёртвых и в крите игнорируется.
+    /// </summary>
+    [DataField]
+    public HeartbeatLevel DrugMinLevel = HeartbeatLevel.None;
+
     // ── Рантайм-заглушка (не сетится) ──────────────────────────────────────────
     /// <summary>
     /// До этого времени уровень пульса принудительно = None (эффект Лазаруса / «вторая

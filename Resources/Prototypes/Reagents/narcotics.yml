@@ -15,6 +15,11 @@
       effects:
       - !type:DissociativeExtendFront # ADT-Tweak
         seconds: 3
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      - !type:DutyDrugDose
+        classes:
+          Stimulant: 0.2
+      # _Duty-tweak-end
       - !type:HealthChange
         # Start ADT tweak
         conditions:
@@ -97,6 +102,11 @@
   metabolisms:
     Bloodstream:
       effects:
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      - !type:DutyDrugDose
+        classes:
+          Stimulant: 0.1
+      # _Duty-tweak-end
       # Main effects
       - !type:MovementSpeedModifier
         walkSpeedModifier: 1.15
@@ -184,6 +194,11 @@
       effects:
       - !type:DissociativeExtendFront # ADT-Tweak
         seconds: 3
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      - !type:DutyDrugDose
+        classes:
+          Stimulant: 0.15
+      # _Duty-tweak-end
       # Main effects
       - !type:MovementSpeedModifier
         walkSpeedModifier: 1.25
@@ -275,10 +290,12 @@
   metabolisms:
     Bloodstream:
       effects:
-      - !type:ModifyStatusEffect
-        effectProto: StatusEffectSeeingRainbow
-        time: 16
-        type: Add
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      # _Duty: радугу заменил DutyDrugDose
+      - !type:DutyDrugDose
+        classes:
+          Cannabinoid: 0.2
+      # _Duty-tweak-end
 
 - type: reagent
   id: Nicotine
@@ -300,6 +317,11 @@
         damage:
           types:
             Cellular: 0.002
+      # _Duty-tweak-start: реалистичные эффекты наркотиков (мягко: скорость метаболизма 0.05)
+      - !type:DutyDrugDose
+        classes:
+          Stimulant: 0.03
+      # _Duty-tweak-end
   # ADT-Tweak-End
 
 # TODO: Replace these nonstandardized effects with generic brain damage
@@ -322,10 +344,12 @@
         damage:
           types:
             Poison: 2
-      - !type:ModifyStatusEffect
-        effectProto: StatusEffectSeeingRainbow
-        time: 10
-        type: Add
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      # _Duty: радугу заменил DutyDrugDose
+      - !type:DutyDrugDose
+        classes:
+          Dissociative: 0.15
+      # _Duty-tweak-end
       - !type:Vomit # Vomiting is a symptom of brain damage
         probability: 0.05
       - !type:Drunk # Headaches and slurring are major symptoms of brain damage, this is close enough
@@ -342,10 +366,12 @@
   metabolisms:
     Bloodstream:
       effects:
-      - !type:ModifyStatusEffect
-        effectProto: StatusEffectSeeingRainbow
-        type: Add
-        time: 5
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      # _Duty: радугу заменил DutyDrugDose
+      - !type:DutyDrugDose
+        classes:
+          Psychedelic: 0.2
+      # _Duty-tweak-end
       # ADT-Tweak-start
       #- !type:Hallucinate
       #  hallucinations: [ SupermatterPack ]
@@ -366,10 +392,12 @@
   metabolisms:
     Bloodstream:
       effects:
-      - !type:ModifyStatusEffect
-        effectProto: StatusEffectSeeingRainbow
-        type: Add
-        time: 5
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      # _Duty: радугу заменил DutyDrugDose
+      - !type:DutyDrugDose
+        classes:
+          Psychedelic: 0.15
+      # _Duty-tweak-end
       # ADT-Tweak-start
       #- !type:Hallucinate
       #  hallucinations: [ SupermatterPack ]
@@ -601,9 +629,13 @@
         - !type:ReagentCondition
           reagent: StrawberryIce
           min: 10
-      - !type:ModifyStatusEffect
-        effectProto: StatusEffectSeeingRainbow
-        time: 10
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      # _Duty: радугу заменил DutyDrugDose
+      - !type:DutyDrugDose
+        classes:
+          Stimulant: 0.15
+          Psychedelic: 0.05
+      # _Duty-tweak-end
       # Side effects
       - !type:GenericStatusEffect
         key: Stutter
@@ -701,10 +733,13 @@
         - !type:ReagentCondition
           reagent: Happiness
           max: 20
-      - !type:ModifyStatusEffect
-        effectProto: StatusEffectSeeingRainbow
-        type: Add
-        time: 5
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      # _Duty: радугу заменил DutyDrugDose
+      - !type:DutyDrugDose
+        classes:
+          Stimulant: 0.1
+          Cannabinoid: 0.1
+      # _Duty-tweak-end
       # ADT-Tweak-start
       #- !type:Hallucinate
       #  hallucinations: [ SupermatterPack ]

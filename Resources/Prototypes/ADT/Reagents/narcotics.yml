@@ -20,10 +20,12 @@
         visualType: Small
         messages: [ "medicine-effect-pain" ]
         probability: 0.05
-      - !type:ModifyStatusEffect
-        effectProto: StatusEffectSeeingRainbow
-        type: Add
-        time: 20 # THC масло по 16 добавляет.
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      # _Duty: радугу заменил DutyDrugDose
+      - !type:DutyDrugDose
+        classes:
+          Opioid: 0.25
+      # _Duty-tweak-end
       - !type:PopupMessage
         type: Local
         visualType: Small
@@ -148,10 +150,12 @@
         effectProto: StatusEffectDrowsiness
         time: 10
         type: Remove
-      - !type:ModifyStatusEffect
-        effectProto: StatusEffectSeeingRainbow
-        type: Add
-        time: 16
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      # _Duty: радугу заменил DutyDrugDose
+      - !type:DutyDrugDose
+        classes:
+          Stimulant: 0.25
+      # _Duty-tweak-end
       - !type:ResetNarcolepsy
         conditions:
         - !type:ReagentCondition
@@ -182,10 +186,12 @@
   metabolisms:
     Bloodstream:
       effects:
-      - !type:ModifyStatusEffect
-        effectProto: StatusEffectSeeingRainbow
-        time: 16
-        type: Add
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      # _Duty: радугу заменил DutyDrugDose
+      - !type:DutyDrugDose
+        classes:
+          Psychedelic: 0.3
+      # _Duty-tweak-end
       - !type:Jitter
       - !type:Hallucinate
         hallucinations: [ Liminal ]
@@ -203,10 +209,12 @@
   metabolisms:
     Bloodstream:
       effects:
-      - !type:ModifyStatusEffect
-        effectProto: StatusEffectSeeingRainbow
-        type: Add
-        time: 8
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      # _Duty: радугу заменил DutyDrugDose
+      - !type:DutyDrugDose
+        classes:
+          Dissociative: 0.3
+      # _Duty-tweak-end
       #- !type:Hallucinate
       #  hallucinations: [ SupermatterPack ] # заглушка до норм галюнов
       #  type: Add

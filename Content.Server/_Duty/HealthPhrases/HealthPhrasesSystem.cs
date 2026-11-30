@@ -276,6 +276,12 @@ public sealed class HealthPhrasesSystem : EntitySystem
 
     public void TryOutputPhrase(EntityUid uid, HealthPhrasesComponent phrases, HpLevel level, PhraseType type, string raceKey)
     {
+        // Опиоиды глушат боль: чем сильнее действие, тем чаще фразы о боли просто не звучат.
+        if (TryComp<Content.Shared._Duty.Drugs.DutyDrugStateComponent>(uid, out var drug)
+            && drug.Opioid > 0.3f
+            && _random.Prob(Math.Min(0.85f, drug.Opioid)))
+            return;
+
         var text = PickPhrase(phrases, level, type, raceKey);
         if (text == null)
             return;

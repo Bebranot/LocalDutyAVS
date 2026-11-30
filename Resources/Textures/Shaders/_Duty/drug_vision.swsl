@@ -1,0 +1,106 @@
+// _Duty: экранный эффект веществ (Content.Client/_Duty/Drugs/DutyDrugOverlay.cs).
+// Один проход на все классы: C# смешивает интенсивности классов в униформы ниже.
+// Все униформы в нейтральном значении (0, а для saturation/contrast — 1) не меняют картинку.
+// Идея — не «мультяшный трип», а узнаваемые физиологические признаки:
+//   стимулятор — расширенные зрачки: свет режет глаза, картинка контрастнее;
+//   опиоид — суженные зрачки и седация: темнее по краям, тепло, «провалы век»;
+//   каннабиноид — краски ярче, мягкая виньетка, медленное «плавание»;
+//   психоделик — стены «дышат», оттенки плывут, цветные кромки;
+//   диссоциатив — обесцвечивание, туннельное зрение, «двоение» оторванного восприятия.
+
+uniform sampler2D SCREEN_TEXTURE;
+
+uniform highp float saturation;   // 1 = как есть, >1 ярче, <1 серее
+uniform highp float contrast;     // 1 = как есть
+uniform highp float highlight;    // 0..1 подъём светов (засвет при мидриазе)
+uniform highp float warmth;       // 0..1 тёплый сдвиг баланса
+uniform highp float vignette;     // 0..1 затемнение краёв
+uniform highp float tunnel;       // 0..1 сужение поля зрения (радиус виньетки)
+uniform highp float edgeBlur;     // 0..1 размытие по краям
+uniform highp float warp;         // 0..1 «дыхание» экрана
+uniform highp float wobble;       // 0..1 медленное плавание картинки
+uniform highp float hueShift;     // радианы, сдвиг оттенка (накапливается в C#)
+uniform highp float chroma;       // 0..1 цветные кромки (хроматическая аберрация)
+uniform highp float ghost;        // 0..1 полупрозрачный сдвинутый дубль картинки
+uniform highp float fade;         // 0..1 затемнение всего экрана («клюёт носом»)
+
+highp vec3 hueRotate(highp vec3 c, highp float a) {
+    // Поворот оттенка в YIQ: яркость сохраняется, вращается только цвет.
+    highp mat3 toYIQ = mat3(0.299, 0.596, 0.211,
+                            0.587, -0.274, -0.523,
+                            0.114, -0.322, 0.312);
+    highp mat3 toRGB = mat3(1.0, 1.0, 1.0,
+                            0.956, -0.272, -1.106,
+                            0.621, -0.647, 1.703);
+    highp vec3 yiq = toYIQ * c;
+    highp float cs = cos(a);
+    highp float sn = sin(a);
+    yiq.yz = vec2(yiq.y * cs - yiq.z * sn, yiq.y * sn + yiq.z * cs);
+    return toRGB * yiq;
+}
+
+highp vec3 sampleScreen(highp vec2 uv) {
+    return zTextureSpec(SCREEN_TEXTURE, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
+}
+
+void fragment() {
+    highp vec2 uv = FRAGCOORD.xy * SCREEN_PIXEL_SIZE.xy;
+    highp vec2 center = vec2(0.5);
+    highp vec2 fromCenter = uv - center;
+    highp float dist = length(fromCenter);
+
+    // «Дыхание»: медленное радиальное растяжение-сжатие (период ~6 с) плюс
+    // волнистое смещение с разной фазой по осям — стены будто вздымаются.
+    highp float breath = sin(TIME * 1.05) * 0.5 + 0.5;
+    highp vec2 suv = uv;
+    suv -= fromCenter * (warp * 0.018 * breath);
+    suv += vec2(sin(uv.y * 7.0 + TIME * 0.7), cos(uv.x * 6.0 + TIME * 0.55)) * (warp * 0.004);
+
+    // Плавание (каннабиноид, диссоциатив): весь кадр медленно дрейфует.
+    suv += vec2(sin(TIME * 0.37), cos(TIME * 0.29)) * (wobble * 0.004);
+
+    highp vec3 col;
+    if (chroma > 0.001) {
+        // Цветные кромки сильнее к краям экрана, как у реальной аберрации.
+        highp vec2 ca = fromCenter * (chroma * 0.012 * (0.3 + dist));
+        col.r = sampleScreen(suv + ca).r;
+        col.g = sampleScreen(suv).g;
+        col.b = sampleScreen(suv - ca).b;
+    } else {
+        col = sampleScreen(suv);
+    }
+
+    // Размытие по краям: центр чёткий, периферия «плывёт» (седация, туннель).
+    if (edgeBlur > 0.001) {
+        highp float bw = smoothstep(0.2, 0.65, dist) * edgeBlur;
+        highp vec2 px = SCREEN_PIXEL_SIZE.xy * (1.0 + 3.0 * bw);
+        highp vec3 blur = (sampleScreen(suv + vec2(px.x, 0.0)) + sampleScreen(suv - vec2(px.x, 0.0))
+                         + sampleScreen(suv + vec2(0.0, px.y)) + sampleScreen(suv - vec2(0.0, px.y))) * 0.25;
+        col = mix(col, blur, bw);
+    }
+
+    // Двоение: лёгкий сдвинутый дубль, медленно гуляющий по кругу.
+    if (ghost > 0.001) {
+        highp vec2 go = vec2(cos(TIME * 0.4), sin(TIME * 0.4)) * 0.006;
+        col = mix(col, sampleScreen(suv + go), ghost * 0.35);
+    }
+
+    // Цвет.
+    highp float luma = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(vec3(luma), col, saturation);
+    if (abs(hueShift) > 0.0001)
+        col = hueRotate(col, hueShift);
+    col = (col - 0.5) * contrast + 0.5;
+    col += highlight * 0.18 * smoothstep(0.55, 1.0, luma);
+    col *= mix(vec3(1.0), vec3(1.08, 1.0, 0.86), warmth);
+
+    // Виньетка и туннель: радиус сужается с tunnel, сила — vignette.
+    highp float inner = mix(0.42, 0.12, tunnel);
+    highp float outer = mix(0.85, 0.48, tunnel);
+    highp float vig = smoothstep(inner, outer, dist);
+    col *= 1.0 - clamp(vignette * vig, 0.0, 0.92);
+
+    col *= 1.0 - clamp(fade, 0.0, 0.9);
+
+    COLOR = vec4(clamp(col, 0.0, 1.0), 1.0);
+}

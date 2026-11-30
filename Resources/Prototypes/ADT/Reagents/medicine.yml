@@ -396,10 +396,12 @@
         - !type:ReagentCondition
           reagent: ADTMorphine
           min: 30.05
-      - !type:ModifyStatusEffect #не забываем, что морфин ещё и наркотик.
-        effectProto: StatusEffectSeeingRainbow
-        type: Add
-        time: 2.5
+      # _Duty-tweak-start: реалистичные эффекты наркотиков
+      # _Duty: радугу заменил DutyDrugDose (морфин ещё и наркотик)
+      - !type:DutyDrugDose
+        classes:
+          Opioid: 0.3
+      # _Duty-tweak-end
       # ADT-Tweak-Start: передоз морфина даёт лекарственную зависимость
       - !type:AdjustAddictionLevel
         kind: Medicine
