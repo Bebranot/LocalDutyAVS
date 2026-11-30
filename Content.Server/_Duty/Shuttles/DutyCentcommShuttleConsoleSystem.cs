@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server.ADT.Shuttles.Components;
 using Content.Server.Administration.Logs;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Shuttles.Components;
@@ -102,7 +103,7 @@ public sealed partial class DutyCentcommShuttleConsoleSystem : EntitySystem
             return;
         }
 
-        if (TryComp<ShuttleConsoleComponent>(ent, out var console) && !console.IsHandheldConsole && !Transform(ent).Anchored)
+        if (HasComp<ShuttleConsoleComponent>(ent) && !HasComp<ADTHandheldShuttleConsoleComponent>(ent) && !Transform(ent).Anchored) // ADT убрал IsHandheldConsole в пользу отдельного компонента
             return;
 
         if (!_access.IsAllowed(user, ent))

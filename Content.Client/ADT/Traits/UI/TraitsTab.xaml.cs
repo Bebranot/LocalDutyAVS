@@ -101,8 +101,8 @@ public sealed partial class TraitsTab : BoxContainer
         _prototype.PrototypesReloaded += OnProtoReload;
         _adtSponsors.Updated += OnSponsorsUpdated;
 
-        _cfg.OnValueChanged(SimpleStationCCVars.MaxTraitCount, OnMaxTraitCountChanged, true);
-        _cfg.OnValueChanged(SimpleStationCCVars.MaxTraitPoints, OnMaxTraitPointsChanged, true);
+        _cfg.OnValueChanged(ADTCCVars.MaxTraitCount, OnMaxTraitCountChanged, true);
+        _cfg.OnValueChanged(ADTCCVars.MaxTraitPoints, OnMaxTraitPointsChanged, true);
 
         BuildFilters();
         BuildAll();
@@ -119,8 +119,8 @@ public sealed partial class TraitsTab : BoxContainer
 
         _prototype.PrototypesReloaded -= OnProtoReload;
         _adtSponsors.Updated -= OnSponsorsUpdated;
-        _cfg.UnsubValueChanged(SimpleStationCCVars.MaxTraitCount, OnMaxTraitCountChanged);
-        _cfg.UnsubValueChanged(SimpleStationCCVars.MaxTraitPoints, OnMaxTraitPointsChanged);
+        _cfg.UnsubValueChanged(ADTCCVars.MaxTraitCount, OnMaxTraitCountChanged);
+        _cfg.UnsubValueChanged(ADTCCVars.MaxTraitPoints, OnMaxTraitPointsChanged);
     }
 
     #region Public API (используется HumanoidProfileEditor)

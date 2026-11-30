@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using System.Text;
+using Content.Shared.ADT.CCVar;
 using Content.Shared.CCVar;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface.Controllers;
@@ -76,7 +77,7 @@ public sealed partial class LowEndModeUIController : UIController
         _preset.Add(Bool(CCVars.ParallaxLowQuality, true));
         _preset.Add(Bool(CCVars.AmbientOcclusion, false));
         // «Низко», а не «выкл»: часть эффектов читается как подсказка, пусть останется хотя бы намёком.
-        _preset.Add(Int(CCVars.ParticleQuality, 1, atMost: true));
+        _preset.Add(Int(ADTCCVars.ParticleQuality, 1, atMost: true));
 
         // Без VSync и лимита игра крутит кадры впустую и греет слабый ноутбук до троттлинга.
         // 0 у движка значит «без лимита», поэтому он тоже считается «выше 60».
