@@ -1,6 +1,9 @@
 # _Duty: Синтез иммуноблокаторов: Dylovene 1 + Inaprovaline 1 + Carbon 1 + Mercury 1 -> Immunoblocker 4.
 - type: reaction
   id: Immunoblocker
+  # Без приоритета смесь раньше успевает прореагировать в Bicaridine (Inaprovaline + Carbon)
+  # и Tricordrazine (Inaprovaline + Dylovene), и иммуноблокатор не синтезируется.
+  priority: 10
   reactants:
     Dylovene:
       amount: 1
