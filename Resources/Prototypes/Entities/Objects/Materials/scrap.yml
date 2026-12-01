@@ -29,6 +29,8 @@
     - SalvageScrap
   # _Duty: без Material хранилище материалов не принимает лом — нужно станку самодельного Т-90М (DutyTankWorkshop).
   # Обычные лейты лом не берут: у них whitelist по тегам Sheet/RawMaterial/Ingot.
+  # С Material лом считается сырьём (переработка, цена по составу), поэтому составы лома, выпадающего
+  # при разрушении шлюзов/пожарных шлюзов/интеркомов, урезаны до стоимости постройки (тест NoMaterialArbitrage).
   - type: Material
 
 - type: entity
@@ -148,9 +150,10 @@
     - 0,0,4,4 # 5x5
     heldPrefix: "airlock-1"
   - type: MultiHandedItem
+  # _Duty: лом из разрушенного шлюза (2x ScrapAirlock1 + ScrapAirlock2) не дороже и не больше стали, чем постройка шлюза (4 листа, 150 кредитов).
   - type: PhysicalComposition
     materialComposition:
-      Steel: 1500 # 15 sheets
+      Steel: 150 # _Duty: было 1500
   #ADT-Tweak-Start
   - type: Tag
     tags:
@@ -171,10 +174,11 @@
     shape:
     - 0,0,3,0
     heldPrefix: "airlock-3"
+  # _Duty: лом из разрушенного шлюза (2x ScrapAirlock1 + ScrapAirlock2) не дороже и не больше стали, чем постройка шлюза (4 листа, 150 кредитов).
   - type: PhysicalComposition
     materialComposition:
-      Steel: 200 # 2 sheets
-      Glass: 500 # 5 sheets
+      Steel: 100 # _Duty: было 200
+      Glass: 200 # _Duty: было 500
   #ADT-Tweak-Start
   - type: Tag
     tags:
@@ -310,9 +314,10 @@
     - 0,0,4,4 # 5x5
     heldPrefix: "firelock-1"
   - type: MultiHandedItem
+  # _Duty: три куска лома пожарного шлюза вместе — не больше стали, чем на его постройку (3 листа), и не дороже самого шлюза.
   - type: PhysicalComposition
     materialComposition:
-      Steel: 2000 # 20 sheets
+      Steel: 100 # _Duty: было 2000 (20 sheets)
 
 - type: entity
   parent: BaseScrap
@@ -329,9 +334,10 @@
     - 0,0,4,4 # 5x5
     heldPrefix: "firelock-2"
   - type: MultiHandedItem
+  # _Duty: три куска лома пожарного шлюза вместе — не больше стали, чем на его постройку (3 листа), и не дороже самого шлюза.
   - type: PhysicalComposition
     materialComposition:
-      Steel: 2000 # 20 sheets
+      Steel: 100 # _Duty: было 2000 (20 sheets)
 
 - type: entity
   parent: BaseScrap
@@ -344,9 +350,10 @@
   - type: Item
     size: Large
     heldPrefix: "firelock-3"
+  # _Duty: три куска лома пожарного шлюза вместе — не больше стали, чем на его постройку (3 листа), и не дороже самого шлюза.
   - type: PhysicalComposition
     materialComposition:
-      Steel: 700 # 7 sheets
+      Steel: 100 # _Duty: было 700 (7 sheets)
 
 - type: entity
   parent: BaseScrap
@@ -366,10 +373,11 @@
         junk-intercom-3: ""
   - type: Item
     heldPrefix: "intercom"
+  # _Duty: интерком строится из 2 листов стали — лом не должен давать больше.
   - type: PhysicalComposition
     materialComposition:
-      Steel: 400 # 4 sheets
-      Plastic: 300 # 3 sheets
+      Steel: 200 # _Duty: было 400
+      Plastic: 100 # _Duty: было 300
 
 - type: entity
   parent: BaseScrap
