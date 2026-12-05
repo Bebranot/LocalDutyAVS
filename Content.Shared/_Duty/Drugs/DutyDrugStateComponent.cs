@@ -30,6 +30,9 @@ public enum DutyDrugClass : byte
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class DutyDrugStateComponent : Component
 {
+    // Нужен только клиенту владельца тела (оверлей, вспышки боли) — остальным незачем знать, кто под чем.
+    public override bool SendOnlyToOwner => true;
+
     /// <summary>Интенсивность стимулятора 0..1 (уже с учётом толерантности).</summary>
     [DataField, AutoNetworkedField]
     public float Stimulant;
