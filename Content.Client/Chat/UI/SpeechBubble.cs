@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client.ADT.Chat.UI;
 using Content.Client.Chat.Managers;
 using Content.Shared._Duty.HealthPhrases;
 using Content.Shared.ADT.CCVar;
@@ -76,6 +77,11 @@ namespace Content.Client.Chat.UI
 
         public static SpeechBubble CreateSpeechBubble(SpeechType type, ChatMessage message, EntityUid senderEntity)
         {
+            // ADT-Tweak-Start
+            if (IoCManager.Resolve<IConfigurationManager>().GetCVar(ADTCCVars.ChatRunechat))
+                return new RunechatSpeechBubble(message, senderEntity, type);
+            // ADT-Tweak-End
+
             // _Duty: крик боли — пузырь дрожит первые доли секунды (см. ChatMessage.DutyScreamShake).
             var shake = message.DutyScreamShake;
 

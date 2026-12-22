@@ -191,9 +191,7 @@ public sealed partial class SpeciesWindow : FancyWindow
         }
 
         var proto = _proto.Index(protoId);
-        // _Duty: без профессии с высоким приоритетом First() падал.
-        var highJob = Profile.JobPriorities.FirstOrDefault(x => x.Value == JobPriority.High).Key;
-        var job = string.IsNullOrEmpty(highJob) ? SharedGameTicker.FallbackOverflowJob : highJob;
+        var job = _uIController.GetPreferredJob(Profile);
         CurrentSpecies = protoId;
 
         var previewProfile = Profile;
@@ -204,11 +202,11 @@ public sealed partial class SpeciesWindow : FancyWindow
 
         DeletePreviewEntities();
 
-        var mob = _uIController.LoadProfileEntity(previewProfile, _proto.Index<JobPrototype>(job), false);  // Раздетый моб
+        var mob = _uIController.LoadProfileEntity(previewProfile, job, false);  // Раздетый моб
         _mobEntity = mob;
         Mob.SetEntity(mob);
 
-        var loadoutMob = _uIController.LoadProfileEntity(previewProfile, _proto.Index<JobPrototype>(job), true);    // Моб в одежде должности
+        var loadoutMob = _uIController.LoadProfileEntity(previewProfile, job, true);    // Моб в одежде должности
         _loadoutMobEntity = loadoutMob;
         JobLoadout.SetEntity(loadoutMob);
 

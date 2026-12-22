@@ -454,6 +454,9 @@ namespace Content.Server.GameTicking
             // ADT-Tweak-Start
             if (_gameMapManager.GetSelectedMap() is { } selectedMap)
                 _mapRotation.RoundStarted(selectedMap.ID);
+
+            if (CurrentPreset != null)
+                _presetRotation.RoundStarted(CurrentPreset.ID);
             // ADT-Tweak-End
             // ADT-Tweak-start: Register Played Preset
             foreach (var key in PlayedPresets.Keys.ToList())
@@ -1015,7 +1018,8 @@ namespace Content.Server.GameTicking
                     return;
 
                 var mapName = _gameMapManager.GetSelectedMap()?.MapName ?? Loc.GetString("discord-round-notifications-unknown-map");
-                var content = Loc.GetString("discord-round-notifications-started", ("id", RoundId), ("map", mapName));
+                var mode = CurrentPreset != null ? Loc.GetString(CurrentPreset.ModeTitle) : Loc.GetString("discord-round-notifications-unknown-mode"); // ADT-Tweak
+                var content = Loc.GetString("discord-round-notifications-started", ("id", RoundId), ("map", mapName), ("mode", mode)); // ADT-Tweak
 
                 var payload = new WebhookPayload { Content = content };
 

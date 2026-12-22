@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Threading;
 using System.Threading.Tasks;
 using Content.Shared.CCVar;
 using NetCord;
@@ -75,6 +76,11 @@ public sealed partial class DiscordLink : IPostInjectInit
     /// </summary>
     public event Action<Message>? OnMessageReceived;
 
+    // ADT-Tweak
+    public event Action? OnReady;
+    public event Action<GuildUser>? OnGuildUserChanged;
+    public event Action<ulong, ulong>? OnGuildUserRemoved;
+
     // TODO: consider implementing this in a way where we can unregister it in a similar way
     public void RegisterCommandCallback(Action<CommandReceivedEventArgs> callback, string command)
     {
@@ -119,6 +125,9 @@ public sealed partial class DiscordLink : IPostInjectInit
         });
         _client.MessageCreate += OnCommandReceivedInternal;
         _client.MessageCreate += OnMessageReceivedInternal;
+        _client.GuildUserAdd += OnGuildUserChangedInternal;
+        _client.GuildUserUpdate += OnGuildUserChangedInternal;
+        _client.GuildUserRemove += OnGuildUserRemovedInternal;
 
         _botToken = token;
         // Since you cannot change the token while the server is running / the DiscordLink is initialized,
@@ -127,6 +136,7 @@ public sealed partial class DiscordLink : IPostInjectInit
         _client.Ready += _ =>
         {
             _sawmill.Info("Discord client ready.");
+            OnReady?.Invoke();
             return default;
         };
 
@@ -153,6 +163,9 @@ public sealed partial class DiscordLink : IPostInjectInit
             // Unsubscribe from the events.
             _client.MessageCreate -= OnCommandReceivedInternal;
             _client.MessageCreate -= OnMessageReceivedInternal;
+            _client.GuildUserAdd -= OnGuildUserChangedInternal;
+            _client.GuildUserUpdate -= OnGuildUserChangedInternal;
+            _client.GuildUserRemove -= OnGuildUserRemovedInternal;
 
             try
             {
@@ -235,12 +248,33 @@ public sealed partial class DiscordLink : IPostInjectInit
         return ValueTask.CompletedTask;
     }
 
+    // ADT-Tweak
+    private ValueTask OnGuildUserChangedInternal(GuildUser user)
+    {
+        if (user.GuildId == _guildId)
+            OnGuildUserChanged?.Invoke(user);
+        return ValueTask.CompletedTask;
+    }
+
+    private ValueTask OnGuildUserRemovedInternal(GuildUserRemoveEventArgs args)
+    {
+        if (args.GuildId == _guildId)
+            OnGuildUserRemoved?.Invoke(args.GuildId, args.User.Id);
+        return ValueTask.CompletedTask;
+    }
+
     #region Proxy methods
 
     /// <summary>
     /// Sends a message to a Discord channel with the specified ID. Without any mentions.
     /// </summary>
-    public async Task SendMessageAsync(ulong channelId, string message)
+    public Task SendMessageAsync(ulong channelId, string message)
+    {
+        return SendMessageAsync(channelId, message, AllowedMentionsProperties.None);
+    }
+
+    // ADT-Tweak
+    public async Task SendMessageAsync(ulong channelId, string message, AllowedMentionsProperties allowedMentions)
     {
         if (_client == null)
         {
@@ -256,7 +290,7 @@ public sealed partial class DiscordLink : IPostInjectInit
 
         await channel.SendMessageAsync(new MessageProperties()
         {
-            AllowedMentions = AllowedMentionsProperties.None,
+            AllowedMentions = allowedMentions,
             Content = message,
         });
     }
@@ -317,6 +351,24 @@ public sealed partial class DiscordLink : IPostInjectInit
             _sawmill.Warning("Failed to edit Discord message {Message} in channel {Channel}: {Error}", messageId, channelId, e.Message);
             return false;
         }
+    }
+
+    public async IAsyncEnumerable<GuildUser> GetGuildUsersAsync(
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        if (_client == null)
+            yield break;
+
+        await foreach (var user in _client.Rest.GetGuildUsersAsync(_guildId).WithCancellation(cancellationToken))
+            yield return user;
+    }
+
+    public async Task<IReadOnlyList<Role>?> GetGuildRolesAsync(CancellationToken cancellationToken = default)
+    {
+        if (_client == null)
+            return null;
+
+        return await _client.Rest.GetGuildRolesAsync(_guildId, cancellationToken: cancellationToken);
     }
 
     #endregion

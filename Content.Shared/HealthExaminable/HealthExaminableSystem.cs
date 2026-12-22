@@ -111,7 +111,6 @@ public sealed partial class HealthExaminableSystem : EntitySystem
 public sealed class HealthBeingExaminedEvent
 {
     public FormattedMessage Message;
-
     // _Duty-start: кто осматривает — нужно, чтобы часть строк видел только сам носитель (Examiner == цель)
     public EntityUid? Examiner;
 

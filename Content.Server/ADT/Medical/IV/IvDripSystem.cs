@@ -1,4 +1,5 @@
 using Content.Server.Body.Systems;
+using Content.Shared.ADT.Chemistry.Components;
 using Content.Shared.ADT.Medical.IV;
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components;
@@ -117,7 +118,16 @@ public sealed class IvDripSystem : SharedIvDripSystem
                 {
                     // _Duty: убраны неиспользуемые локальные переменные beforePack/beforeBlood/
                     // afterPack/afterBlood — они нигде не читались (мёртвый отладочный код).
-                    _sharedSolutionContainer.TryTransferSolution(packSolEnt.Value, streamSol, ivComp.CurrentTransferAmount);
+                    if (TryComp<ADTReagentWhitelistComponent>(pack, out var whitelist))
+                    {
+                        var amount = FixedPoint2.Min(ivComp.CurrentTransferAmount, packSol.AvailableVolume);
+                        var drawn = streamSol.SplitSolutionWithOnly(amount, whitelist.Reagents.ToArray());
+                        _sharedSolutionContainer.TryAddSolution(packSolEnt.Value, drawn);
+                    }
+                    else
+                    {
+                        _sharedSolutionContainer.TryTransferSolution(packSolEnt.Value, streamSol, ivComp.CurrentTransferAmount);
+                    }
 
                     Dirty(streamSolEnt.Value);
                 }

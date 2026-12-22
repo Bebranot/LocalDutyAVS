@@ -1,4 +1,5 @@
 using Content.Shared._Duty.Clothing; // _Duty
+using Content.Shared.ADT.Prediction; // ADT-Tweak
 using Content.Shared.Alert;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Events;
@@ -36,6 +37,7 @@ public sealed partial class BloodstreamSystem : EntitySystem
     [Dependency] protected readonly IPrototypeManager PrototypeManager = default!;
     [Dependency] protected readonly SharedSolutionContainerSystem SolutionContainer = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly SharedPredictionScopeSystem _predictionScope = default!; // ADT-Tweak
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedPuddleSystem _puddle = default!;
@@ -53,7 +55,7 @@ public sealed partial class BloodstreamSystem : EntitySystem
         base.Update(frameTime);
 
         var curTime = _timing.CurTime;
-        var query = EntityQueryEnumerator<BloodstreamComponent>();
+        var query = _predictionScope.Query<BloodstreamComponent>(); // ADT-Tweak
         while (query.MoveNext(out var uid, out var bloodstream))
         {
             if (curTime < bloodstream.NextUpdate)

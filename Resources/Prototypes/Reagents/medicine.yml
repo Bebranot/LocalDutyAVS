@@ -1451,6 +1451,11 @@
         factor: 3
       - !type:HealthChange
         conditions:
+        # ADT-Tweak start
+        - !type:MetabolizerTypeCondition
+          type: [ Vampire ]
+          inverted: true
+        # ADT-Tweak end
         damage:
           types:
             Blunt: -0.2
@@ -1459,6 +1464,42 @@
             Shock: -0.2
             Cold: -0.2
             Holy: -2 # ADT Tweak
+      # ADT-Tweak-Start
+      - !type:HealthChange
+        conditions:
+        - !type:ChaplainCondition
+        damage:
+          types:
+            Heat: -1
+            Radiation: -1
+            Caustic: -1
+            Poison: -1
+            Asphyxiation: -1
+            Bloodloss: -1
+            Blunt: -1
+            Slash: -1
+            Piercing: -1
+            Cellular: -1
+            Cold: -1
+            Shock: -1
+      - !type:ModifyBleed
+        amount: -1.5
+        conditions:
+        - !type:ChaplainCondition
+      - !type:CleanBloodstream
+        cleanseRate: 1
+        conditions:
+        - !type:ChaplainCondition
+      - !type:ADTCureDiseases
+        conditions:
+        - !type:ChaplainCondition
+      - !type:ADTHolyDamage
+        amount: 2
+    Bloodstream:
+      effects:
+      - !type:ADTHolyDamage
+        amount: 2
+      # ADT-Tweak-End
   reactiveEffects:
     Extinguish:
       methods: [ Touch ]

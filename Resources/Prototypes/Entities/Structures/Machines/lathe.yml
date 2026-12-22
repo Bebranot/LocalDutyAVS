@@ -344,7 +344,6 @@
     - MechBoards
     - ShuttleBoards
     # ADT-tweak-start
-    - ADTBluespaceHarvesterPack
     - ADTArcade
     # - ADTIndustrialCharger # ADT-Tweak
     - ADTAdvancedThruster
@@ -353,7 +352,7 @@
     - ADTAdvancedMedical
     - ADTCryoPodMachineCircuitboard
     - ADTVirologyBoards
-    - BluespaceArtilleryBoards
+    - BluespaceArtilleryBoards # Adventure Space MIT
     - ReactorCircuitboards
     # ADT-tweak-end
   - type: EmagLatheRecipes
@@ -404,6 +403,7 @@
     - RoboticsStatic
     - BorgModulesStatic
     - BorgLimbsStatic
+    - ADTBorgModulesBasic # ADT-Tweak
     dynamicPacks:
     # - Robotics  # ADT Commented
     - BorgModules
@@ -421,6 +421,8 @@
     - ADTMechEquipmentPack
     - ADTBorgModules
     - ADTJanicartUpgradesPack
+    - ADTBorgModulesAdvanced # ADT: advanced borg modules port (OmuStation PR #2164)
+    - ADTNanopaste # ADT-Tweak
     # ADT-tweak-end
     # _Duty-start
     - DutyMechMeleePack
@@ -575,9 +577,7 @@
       unlitRunningState: unlit-building
       staticPacks:
       - SecurityAmmoStatic
-      # ADT-Tweak start - урановые патроны, вырезанные из веток исследований СБ
-      - AmmoTechFabUraniumStatic
-      # ADT-Tweak end
+      # - AmmoTechFabUraniumStatic # ADT-Tweak
     - type: EmagLatheRecipes
       emagStaticPacks:
       - SyndicateAmmoStatic
@@ -811,6 +811,9 @@
     - PlasticTilesStatic
     - CarpetTilesStatic
     - PreciousTilesStatic
+#ADT tweak start
+    - ADTTiles
+#ADT tweak end
     dynamicPacks:
     - FauxTiles
   - type: MaterialStorage
