@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Пол интерьера танка из RMC. isSpace (поле MapAtmosphere в C#) подключает тайл к атмосфере карты: интерьер герметичен
+# и дышится, что бы ни случилось с гридом. В RMC атмоса нет вовсе, поэтому там тайлы обычные.
+
+- type: tile
+  abstract: true
+  id: DutyTankFloorBase
+  name: tiles-duty-tank-interior
+  baseTurf: Plating
+  isSubfloor: false
+  isSpace: true
+  deconstructTools: [ ]
+  indestructible: true
+  weather: false
+  footstepSounds:
+    collection: FootstepHull
+  heatCapacity: 10000
+  friction: 1
+
+# Чернота за бортом
+- type: tile
+  parent: DutyTankFloorBase
+  id: DutyTankVoid
+  sprite: /Textures/_Duty/Tank/RMC/Tiles/void.png
+
+- type: tile
+  parent: DutyTankFloorBase
+  id: DutyTankFloor1x13
+  sprite: /Textures/_Duty/Tank/RMC/Tiles/floor_1_13.png
+
+- type: tile
+  parent: DutyTankFloorBase
+  id: DutyTankFloor1x14
+  sprite: /Textures/_Duty/Tank/RMC/Tiles/floor_1_14.png
+
+- type: tile
+  parent: DutyTankFloorBase
+  id: DutyTankFloor2
+  sprite: /Textures/_Duty/Tank/RMC/Tiles/floor_2.png
+
+- type: tile
+  parent: DutyTankFloorBase
+  id: DutyTankFloor3x10x1
+  sprite: /Textures/_Duty/Tank/RMC/Tiles/floor_3_10_1.png
+
+- type: tile
+  parent: DutyTankFloorBase
+  id: DutyTankFloor3x13
+  sprite: /Textures/_Duty/Tank/RMC/Tiles/floor_3_13.png
+
+- type: tile
+  parent: DutyTankFloorBase
+  id: DutyTankFloor3x9x1
+  sprite: /Textures/_Duty/Tank/RMC/Tiles/floor_3_9_1.png

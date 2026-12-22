@@ -5,6 +5,7 @@ using Content.Shared.ADT.Deafness;
 using Content.Shared.Chat;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
+using Robust.Shared.Timing; // _Duty
 
 namespace Content.Server.ADT.Deafness;
 
@@ -15,6 +16,12 @@ public sealed class ADTDeafnessSystem : EntitySystem
     [Dependency] private IChatManager _chatManager = default!;
 
     private const int MinFragmentLength = 4;
+
+    // _Duty-start: троттлинг Dirty при затухании
+    [Dependency] private IGameTiming _timing = default!;
+    private static readonly TimeSpan DirtyInterval = TimeSpan.FromSeconds(0.5);
+    private TimeSpan _nextDirty;
+    // _Duty-end
 
     public void Deafen(EntityUid uid, float severity)
     {
@@ -97,6 +104,12 @@ public sealed class ADTDeafnessSystem : EntitySystem
     {
         base.Update(frameTime);
 
+        // _Duty-start: Dirty не каждый тик, а ~2 Гц — клиент Severity не читает, а сетевой стейт на каждого оглушённого дорог
+        var dirtyNow = _timing.CurTime >= _nextDirty;
+        if (dirtyNow)
+            _nextDirty = _timing.CurTime + DirtyInterval;
+        // _Duty-end
+
         var query = EntityQueryEnumerator<ADTDeafenedComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {
@@ -104,7 +117,8 @@ public sealed class ADTDeafnessSystem : EntitySystem
 
             if (comp.Severity > 0)
             {
-                Dirty(uid, comp);
+                if (dirtyNow) // _Duty
+                    Dirty(uid, comp);
                 continue;
             }
 

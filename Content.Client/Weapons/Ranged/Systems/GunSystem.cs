@@ -6,11 +6,13 @@ using Content.Client.Animations;
 using Content.Client.Clickable;
 using Content.Client.Items;
 using Content.Client.Weapons.Ranged.Components;
+using Content.Shared.ADT.Hallucinations.Components;
 using Content.Shared.Camera;
 using Content.Shared.CCVar;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage;
 using Content.Shared.Mech.Components;
+using Content.Shared.Mech.Equipment.Components;
 using Content.Shared._RMC14.Weapons.Ranged.Flamer; // ADT-Tweak
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Physics;
@@ -43,7 +45,10 @@ namespace Content.Client.Weapons.Ranged.Systems;
 public sealed partial class GunSystem : SharedGunSystem
 {
     [Dependency] private readonly DutyGunRecoilSystem _dutyRecoil = default!; // _Duty: отдача камеры
+    private const float MechMuzzleOffset = 1f; // ADT-Tweak
+
     [Dependency] private IEyeManager _eyeManager = default!;
+    [Dependency] private Content.Client._RMC14.Vehicle.VehicleTurretMuzzleOffsetSystem _dutyTurretMuzzle = default!; // _Duty
     [Dependency] private IInputManager _inputManager = default!;
     [Dependency] private InputSystem _inputSystem = default!;
     [Dependency] private IOverlayManager _overlayManager = default!;
@@ -218,7 +223,10 @@ public sealed partial class GunSystem : SharedGunSystem
         // Define target coordinates relative to gun entity, so that network latency on moving grids doesn't fuck up the target location.
         var target = GetBestTarget(_eyeManager.CurrentEye, mousePos);
 
-        var coordinates = TransformSystem.ToCoordinates(entity, mousePos);
+        // _Duty-start: наводчик танка сидит на карте интерьера, а целится по карте танка — считаем от орудия
+        var coordinatesOrigin = Transform(entity).MapID == mousePos.MapId ? entity : gun.Owner;
+        var coordinates = TransformSystem.ToCoordinates(coordinatesOrigin, mousePos);
+        // _Duty-end
 
         Log.Debug($"Sending shoot request tick {Timing.CurTick} / {Timing.CurTime}");
 
@@ -306,7 +314,7 @@ public sealed partial class GunSystem : SharedGunSystem
                     break;
                 case HitscanAmmoComponent:
                     // _Duty: убран дубль звука и отдачи до ветки мех/не-мех — лазер стрелял звуком и толкал дважды
-                    if (TryComp<MechComponent>(user, out var hmech)) // ADT-tweak
+                    if (HasComp<MechComponent>(user)) // ADT-tweak
                     {
                             Audio.PlayPredicted(gun.Comp.SoundGunshotModified, gun, CompOrNull<VehicleComponent>(user)?.Operator);
                             Recoil(CompOrNull<VehicleComponent>(user)?.Operator, direction, gun.Comp.CameraRecoilScalarModified, gun, ent, shootable); // _Duty: калибр в отдаче
@@ -369,14 +377,37 @@ public sealed partial class GunSystem : SharedGunSystem
             return;
         }
 
+        // ADT-Tweak-start
+        var trackOffset = Vector2.UnitX / 2f;
+        var mechOwner = gunXform.ParentUid;
+        if (HasComp<MechEquipmentComponent>(gunUid) && HasComp<MechComponent>(mechOwner))
+        {
+            tracked = mechOwner;
+            trackOffset = Vector2.UnitX * MechMuzzleOffset;
+        }
+
+        if (HasComp<HallucinationsRemoveMobsComponent>(_player.LocalEntity) && tracked != _player.LocalEntity && !HasComp<HallucinationComponent>(tracked))
+            tracked = null;
+        // ADT-Tweak-end
+
         var ent = Spawn(message.Prototype, coordinates);
         TransformSystem.SetWorldRotationNoLerp(ent, message.Angle);
 
-        if (tracked != null)
+        // _Duty-start: вспышка орудия техники держится за дуло башни, а не за стрелка в интерьере
+        if (_dutyTurretMuzzle.TryGetGunPose(gunUid, null, out var turretOrigin, out var turretRotation))
+        {
+            TransformSystem.SetWorldPosition(ent, TransformSystem.ToMapCoordinates(turretOrigin).Position + message.Angle.RotateVec(trackOffset));
+
+            var turretTrack = EnsureComp<Content.Client._RMC14.Vehicle.VehicleTurretTrackedMuzzleFlashComponent>(ent);
+            turretTrack.Weapon = gunUid;
+            turretTrack.Offset = trackOffset;
+            turretTrack.RotationOffset = (message.Angle - turretRotation).Reduced();
+        }
+        else if (tracked != null) // _Duty-end
         {
             var track = EnsureComp<TrackUserComponent>(ent);
             track.User = tracked;
-            track.Offset = Vector2.UnitX / 2f;
+            track.Offset = trackOffset; // ADT-Tweak
         }
 
         var lifetime = 0.4f;

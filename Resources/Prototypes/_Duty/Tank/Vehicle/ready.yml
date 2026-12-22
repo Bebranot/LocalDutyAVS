@@ -1,0 +1,141 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Готовый танк для админ-спавна: все модули на месте, орудия заряжены, в укладке ещё по боекомплекту.
+# Слоты переписаны целиком: словарь ItemSlots при наследовании заменяется, а не сливается.
+
+- type: entity
+  parent: DutyVehicleT90M
+  id: DutyVehicleT90MReady
+  suffix: Ready
+  components:
+  - type: Solution
+    solution:
+      maxVol: 600
+      canReact: false
+      reagents:
+      - ReagentId: WeldingFuel
+        Quantity: 600
+  - type: ItemSlots
+    slots:
+      armor:
+        startingItem: DutyHardpointT90Relikt
+        disableEject: true
+        whitelist:
+          components:
+          - HardpointItem
+      primary:
+        startingItem: DutyHardpointT90TurretLoaded
+        disableEject: true
+        whitelist:
+          components:
+          - HardpointItem
+      secondary:
+        startingItem: DutyHardpointT90KordLoaded
+        disableEject: true
+        whitelist:
+          components:
+          - HardpointItem
+      wheel-1:
+        startingItem: DutyHardpointT90Tracks
+        disableEject: true
+        whitelist:
+          components:
+          - VehicleWheelItem
+
+- type: entity
+  parent: DutyHardpointT90Turret
+  id: DutyHardpointT90TurretLoaded
+  suffix: Loaded
+  components:
+  - type: ItemSlots
+    slots:
+      turret-cannon:
+        startingItem: DutyHardpointT90CannonAPFSDSLoaded
+        disableEject: true
+        whitelist:
+          components:
+          - HardpointItem
+      turret-cannon-he:
+        startingItem: DutyHardpointT90CannonHEFragLoaded
+        disableEject: true
+        whitelist:
+          components:
+          - HardpointItem
+      turret-cannon-heat:
+        startingItem: DutyHardpointT90CannonHEATLoaded
+        disableEject: true
+        whitelist:
+          components:
+          - HardpointItem
+      turret-launcher:
+        startingItem: DutyHardpointT90PKTLoaded
+        disableEject: true
+        whitelist:
+          components:
+          - HardpointItem
+
+- type: entity
+  parent: DutyHardpointT90CannonAPFSDS
+  id: DutyHardpointT90CannonAPFSDSLoaded
+  suffix: Loaded
+  components:
+  - type: VehicleHardpointAmmo
+    startEmpty: false
+    magazineSize: 8
+    maxStoredMagazines: 1
+    storedMagazines: 1
+    storedRounds: 8
+    storedRoundSlots: [ 8 ]
+
+- type: entity
+  parent: DutyHardpointT90CannonHEFrag
+  id: DutyHardpointT90CannonHEFragLoaded
+  suffix: Loaded
+  components:
+  - type: VehicleHardpointAmmo
+    startEmpty: false
+    magazineSize: 8
+    maxStoredMagazines: 1
+    storedMagazines: 1
+    storedRounds: 8
+    storedRoundSlots: [ 8 ]
+
+- type: entity
+  parent: DutyHardpointT90CannonHEAT
+  id: DutyHardpointT90CannonHEATLoaded
+  suffix: Loaded
+  components:
+  - type: VehicleHardpointAmmo
+    startEmpty: false
+    magazineSize: 6
+    maxStoredMagazines: 1
+    storedMagazines: 1
+    storedRounds: 6
+    storedRoundSlots: [ 6 ]
+
+- type: entity
+  parent: DutyHardpointT90PKT
+  id: DutyHardpointT90PKTLoaded
+  suffix: Loaded
+  components:
+  - type: VehicleHardpointAmmo
+    startEmpty: false
+    magazineSize: 250
+    maxStoredMagazines: 1
+    storedMagazines: 1
+    storedRounds: 250
+    storedRoundSlots: [ 250 ]
+
+- type: entity
+  parent: DutyHardpointT90Kord
+  id: DutyHardpointT90KordLoaded
+  suffix: Loaded
+  components:
+  - type: VehicleHardpointAmmo
+    startEmpty: false
+    magazineSize: 150
+    maxStoredMagazines: 1
+    storedMagazines: 1
+    storedRounds: 150
+    storedRoundSlots: [ 150 ]

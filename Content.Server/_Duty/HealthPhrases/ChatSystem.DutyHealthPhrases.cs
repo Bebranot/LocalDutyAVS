@@ -111,6 +111,8 @@ public sealed partial class ChatSystem
             ChatTransmitRange.Normal,
             message,
             obfuscatedMessage,
+            languageMessage,
+            obfuscatedLanguageMessage,
             wrappedMessage,
             wrappedobfuscatedMessage,
             wrappedUnknownMessage,

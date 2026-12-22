@@ -10,11 +10,14 @@ namespace Content.Shared._Duty.CodeAlpha;
 /// </summary>
 public static class DutyCodeAlphaVisuals
 {
-    /// <summary>Идентификатор уровня тревоги в <c>alert_levels.yml</c>.</summary>
-    public const string AlertLevel = "alpha";
+    /// <summary>
+    /// Идентификатор уровня тревоги в <c>alert_levels.yml</c>. После мержа апстрима ADT id стали PascalCase —
+    /// со строчным "alpha" ProtoId не находился и код молча не включался.
+    /// </summary>
+    public const string AlertLevel = "Alpha";
 
     /// <summary>Уровень, возврат на который снимает протокол.</summary>
-    public const string GreenLevel = "green";
+    public const string GreenLevel = "Green";
 
     /// <summary>Как часто система догоняет доступами новоприбывших и тех, кто нашёл карту.</summary>
     public static readonly TimeSpan GrantInterval = TimeSpan.FromSeconds(2);

@@ -53,7 +53,11 @@ public abstract class SharedAiRemoteControlSystem : EntitySystem
         }
 
         _xformSystem.SetCoordinates(stationAiCore.Comp.RemoteEntity.Value, Transform(entity).Coordinates);
+
+        OnRemoteControlEnded(entity);
     }
+
+    protected virtual void OnRemoteControlEnded(EntityUid device) { }
 }
 public sealed partial class ReturnMindIntoAiEvent : InstantActionEvent { public RemoteDevicesUiKey Key; }
 

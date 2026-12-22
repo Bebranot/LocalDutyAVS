@@ -10,6 +10,8 @@ using Content.Shared.Popups;
 using Content.Shared.Stacks;
 using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Maths; // _Duty
+using Robust.Shared.Timing; // _Duty
 
 namespace Content.Server.ADT.Fuel;
 
@@ -17,9 +19,16 @@ public sealed class FuelableSystem : EntitySystem
 {
     [Dependency] private FlammableSystem _flammable = default!;
     [Dependency] private PointLightSystem _pointLight = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private StackSystem _stacks = default!;
+    [Dependency] private IGameTiming _timing = default!; // _Duty
+
+    // _Duty: троттлинг Update
+    private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(0.25);
+    private TimeSpan _nextUpdate;
+    private TimeSpan _lastUpdate;
 
     public override void Initialize()
     {
@@ -42,6 +51,7 @@ public sealed class FuelableSystem : EntitySystem
 
         UpdateFireStacksFromFuel(ent);
         UpdateLight(ent);
+        UpdateVisuals(ent);
     }
 
     private void OnInteractUsing(Entity<FuelableComponent> ent, ref InteractUsingEvent args)
@@ -133,6 +143,7 @@ public sealed class FuelableSystem : EntitySystem
 
         UpdateFireStacksFromFuel(ent);
         UpdateLight(ent);
+        UpdateVisuals(ent);
 
         _popup.PopupEntity(Loc.GetString("adt-fuelable-inserted"), ent, args.User);
         args.Handled = true;
@@ -141,6 +152,19 @@ public sealed class FuelableSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+
+        // _Duty-start: раз в 0.25 с вместо каждого тика; расход топлива масштабируем на прошедшее время, скорость в секунду прежняя
+        var curTime = _timing.CurTime;
+        if (curTime < _nextUpdate)
+            return;
+
+        // на первом проходе _lastUpdate ещё не задан — берём один интервал, чтобы не списать топливо за всё время раунда
+        var elapsed = _lastUpdate == TimeSpan.Zero
+            ? (float) UpdateInterval.TotalSeconds
+            : (float) (curTime - _lastUpdate).TotalSeconds;
+        _lastUpdate = curTime;
+        _nextUpdate = curTime + UpdateInterval;
+        // _Duty-end
 
         var query = EntityQueryEnumerator<FuelableComponent, FlammableComponent>();
         while (query.MoveNext(out var uid, out var fuelable, out var flammable))
@@ -151,12 +175,13 @@ public sealed class FuelableSystem : EntitySystem
                     _flammable.SetFireStacks(uid, 0f, flammable);
 
                 UpdateLight((uid, fuelable));
+                UpdateVisuals((uid, fuelable));
                 continue;
             }
 
             if (flammable.OnFire)
             {
-                fuelable.FuelSeconds = MathF.Max(0f, fuelable.FuelSeconds - fuelable.BurnRate * frameTime);
+                fuelable.FuelSeconds = MathF.Max(0f, fuelable.FuelSeconds - fuelable.BurnRate * elapsed); // _Duty: elapsed вместо frameTime
                 Dirty(uid, fuelable);
             }
 
@@ -184,6 +209,11 @@ public sealed class FuelableSystem : EntitySystem
         _flammable.SetFireStacks(ent, FuelToFireStacks(ent.Comp), flammable);
     }
 
+    private void UpdateVisuals(Entity<FuelableComponent> ent)
+    {
+        _appearance.SetData(ent, FuelableVisuals.HasFuel, ent.Comp.FuelSeconds > 0f);
+    }
+
     private void UpdateLight(Entity<FuelableComponent> ent)
     {
         if (!TryComp(ent, out FlammableComponent? flammable))
@@ -194,18 +224,26 @@ public sealed class FuelableSystem : EntitySystem
 
         if (!flammable.OnFire || ent.Comp.FuelCapacitySeconds <= 0.001f)
         {
-            _pointLight.SetEnabled(ent, false);
+            if (pointLight.Enabled) // _Duty: не дёргаем свет, если он уже выключен
+                _pointLight.SetEnabled(ent, false);
             return;
         }
 
         var frac = Math.Clamp(ent.Comp.FuelSeconds / ent.Comp.FuelCapacitySeconds, 0f, 1f);
         var scaled = 0.2f + 0.8f * frac;
 
-        _pointLight.SetEnabled(ent, true);
+        if (!pointLight.Enabled) // _Duty
+            _pointLight.SetEnabled(ent, true);
         var baseEnergy = ent.Comp.BaseLightEnergy > 0f ? ent.Comp.BaseLightEnergy : pointLight.Energy;
         var baseRadius = ent.Comp.BaseLightRadius > 0f ? ent.Comp.BaseLightRadius : pointLight.Radius;
-        _pointLight.SetEnergy(ent, baseEnergy * scaled);
-        _pointLight.SetRadius(ent, baseRadius * (0.6f + 0.4f * frac));
+        // _Duty-start: пишем только изменившиеся значения
+        var newEnergy = baseEnergy * scaled;
+        var newRadius = baseRadius * (0.6f + 0.4f * frac);
+        if (!MathHelper.CloseToPercent(pointLight.Energy, newEnergy))
+            _pointLight.SetEnergy(ent, newEnergy);
+        if (!MathHelper.CloseToPercent(pointLight.Radius, newRadius))
+            _pointLight.SetRadius(ent, newRadius);
+        // _Duty-end
     }
 
     private bool TryComputeUnitFuelSeconds(FuelableComponent fuelable,

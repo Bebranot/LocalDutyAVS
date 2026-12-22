@@ -5,6 +5,7 @@
 using Content.Client._Duty.Performance;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
+using Content.Shared.ADT.CCVar;
 using Content.Shared.CCVar;
 using Robust.Shared;
 using Robust.Shared.Configuration;
@@ -30,7 +31,7 @@ public sealed class LowEndModeTests : GameTest
         _cfg.SetCVar(CVars.MaxShadowcastingLights, 100);
         _cfg.SetCVar(CVars.RenderTileEdges, true);
         _cfg.SetCVar(CCVars.ViewportScaleRender, true);
-        _cfg.SetCVar(CCVars.ParticleQuality, 3);
+        _cfg.SetCVar(ADTCCVars.ParticleQuality, 3);
         _cfg.SetCVar(CCVars.AmbientCooldown, 0.1f);
         _cfg.SetCVar(CVars.AudioTickRate, 30);
         // Уже ниже порога пресета — режим не должен его поднимать.
@@ -53,7 +54,7 @@ public sealed class LowEndModeTests : GameTest
                 Assert.That(_cfg.GetCVar(CVars.MaxShadowcastingLights), Is.EqualTo(48));
                 Assert.That(_cfg.GetCVar(CVars.RenderTileEdges), Is.False);
                 Assert.That(_cfg.GetCVar(CCVars.ViewportScaleRender), Is.False);
-                Assert.That(_cfg.GetCVar(CCVars.ParticleQuality), Is.EqualTo(1));
+                Assert.That(_cfg.GetCVar(ADTCCVars.ParticleQuality), Is.EqualTo(1));
                 Assert.That(_cfg.GetCVar(CCVars.AmbientCooldown), Is.EqualTo(0.3f));
                 Assert.That(_cfg.GetCVar(CVars.AudioTickRate), Is.EqualTo(15));
                 Assert.That(_cfg.GetCVar(CVars.DisplayMaxFPS), Is.EqualTo(30),
@@ -62,7 +63,7 @@ public sealed class LowEndModeTests : GameTest
             });
 
             // Игрок сам поменял частицы, пока режим включён, — это его выбор, выключение его не трогает.
-            _cfg.SetCVar(CCVars.ParticleQuality, 2);
+            _cfg.SetCVar(ADTCCVars.ParticleQuality, 2);
 
             _cfg.SetCVar(DutyCCVars.LowEndMode, false);
 
@@ -73,7 +74,7 @@ public sealed class LowEndModeTests : GameTest
                 Assert.That(_cfg.GetCVar(CVars.MaxShadowcastingLights), Is.EqualTo(100));
                 Assert.That(_cfg.GetCVar(CVars.RenderTileEdges), Is.True);
                 Assert.That(_cfg.GetCVar(CCVars.ViewportScaleRender), Is.True);
-                Assert.That(_cfg.GetCVar(CCVars.ParticleQuality), Is.EqualTo(2),
+                Assert.That(_cfg.GetCVar(ADTCCVars.ParticleQuality), Is.EqualTo(2),
                     "Ручная правка при включённом режиме затёрта снапшотом.");
                 Assert.That(_cfg.GetCVar(CCVars.AmbientCooldown), Is.EqualTo(0.1f));
                 Assert.That(_cfg.GetCVar(CVars.AudioTickRate), Is.EqualTo(30));
@@ -104,7 +105,7 @@ public sealed class LowEndModeTests : GameTest
             {
                 Assert.That(_cfg.GetCVar(CVars.LightResolutionScale), Is.EqualTo(1f));
                 Assert.That(_cfg.GetCVar(CVars.LightSoftShadows), Is.True);
-                Assert.That(_cfg.GetCVar(CCVars.ParticleQuality), Is.EqualTo(3));
+                Assert.That(_cfg.GetCVar(ADTCCVars.ParticleQuality), Is.EqualTo(3));
                 Assert.That(_cfg.GetCVar(CVars.DisplayMaxFPS), Is.EqualTo(30));
                 Assert.That(_cfg.GetCVar(DutyCCVars.LowEndModeSaved), Is.Empty);
             });

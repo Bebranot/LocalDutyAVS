@@ -126,6 +126,12 @@ public abstract partial class SharedObjectivesSystem : EntitySystem
     /// </summary>
     public float? GetProgress(EntityUid uid, Entity<MindComponent> mind)
     {
+        // _Duty-start: ручное «выполнено/провалено» из панели заданий (dutymissiond) перебивает системы условий
+        if (TryComp<Content.Shared._Duty.AntagObjectives.DutyObjectiveOverrideComponent>(uid, out var forced)
+            && forced.State != Content.Shared._Duty.AntagObjectives.DutyObjectiveForcedState.None)
+            return forced.State == Content.Shared._Duty.AntagObjectives.DutyObjectiveForcedState.Done ? 1f : 0f;
+        // _Duty-end
+
         var ev = new ObjectiveGetProgressEvent(mind, mind.Comp);
         RaiseLocalEvent(uid, ref ev);
         if (ev.Progress != null)

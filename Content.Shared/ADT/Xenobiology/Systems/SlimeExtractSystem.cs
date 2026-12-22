@@ -100,6 +100,21 @@ public sealed partial class SlimeExtractSystem : EntitySystem
             bool wasActivated = false;
             bool shouldDelete = false;
             List<ProtoId<ExtractReactionPrototype>>? completed = null;
+            // _Duty-start: ToArray только когда хоть одна реакция дозрела (словарь меняется внутри цикла)
+            var anyDue = false;
+            foreach (var deadlineValue in activeReactionComponent.ActiveReactions.Values)
+            {
+                if (deadlineValue <= _gameTiming.CurTime)
+                {
+                    anyDue = true;
+                    break;
+                }
+            }
+
+            if (!anyDue)
+                continue;
+            // _Duty-end
+
             foreach (var reactionKey in activeReactionComponent.ActiveReactions.Keys.ToArray())
             {
                 if (!activeReactionComponent.ActiveReactions.TryGetValue(reactionKey, out var deadline))

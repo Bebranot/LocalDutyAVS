@@ -462,6 +462,30 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.ToTable("admin_watchlists", (string)null);
                 });
 
+            modelBuilder.Entity("Content.Server.Database.AdtMapRotation", b =>
+                {
+                    b.Property<string>("Server")
+                        .HasColumnType("text")
+                        .HasColumnName("server");
+
+                    b.Property<string>("MapId")
+                        .HasColumnType("text")
+                        .HasColumnName("map_id");
+
+                    b.Property<double>("BonusPerPlayer")
+                        .HasColumnType("double precision")
+                        .HasColumnName("bonus_per_player");
+
+                    b.Property<DateTime?>("LastPlayed")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_played");
+
+                    b.HasKey("Server", "MapId")
+                        .HasName("PK_adt_map_rotation");
+
+                    b.ToTable("adt_map_rotation", (string)null);
+                });
+
             modelBuilder.Entity("Content.Server.Database.AdtPainting", b =>
                 {
                     b.Property<int>("PaintingId")
@@ -960,6 +984,26 @@ namespace Content.Server.Database.Migrations.Postgres
                         .IsUnique();
 
                     b.ToTable("adt_poll_response", (string)null);
+                });
+
+            modelBuilder.Entity("Content.Server.Database.AdtPresetRotation", b =>
+                {
+                    b.Property<string>("Server")
+                        .HasColumnType("text")
+                        .HasColumnName("server");
+
+                    b.Property<int>("IntenseStreak")
+                        .HasColumnType("integer")
+                        .HasColumnName("intense_streak");
+
+                    b.Property<string>("LastPreset")
+                        .HasColumnType("text")
+                        .HasColumnName("last_preset");
+
+                    b.HasKey("Server")
+                        .HasName("PK_adt_preset_rotation");
+
+                    b.ToTable("adt_preset_rotation", (string)null);
                 });
 
             modelBuilder.Entity("Content.Server.Database.AdtSponsorGrant", b =>
@@ -2021,6 +2065,10 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<string>("HealthPhrasesJson")
                         .HasColumnType("text")
                         .HasColumnName("health_phrases_json");
+
+                    b.Property<float>("Height")
+                        .HasColumnType("real")
+                        .HasColumnName("height");
 
                     b.Property<float>("HighBarkVar")
                         .HasColumnType("real")

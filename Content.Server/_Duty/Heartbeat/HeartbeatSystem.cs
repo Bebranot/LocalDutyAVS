@@ -60,6 +60,16 @@ public sealed partial class HeartbeatSystem : SharedHeartbeatSystem
         Recalculate(ent.Owner, ent.Comp);
     }
 
+    /// <summary>Задаёт минимальный уровень пульса от веществ и пересчитывает уровень.</summary>
+    public void SetDrugMinLevel(EntityUid uid, HeartbeatLevel level)
+    {
+        if (!TryComp<HeartbeatComponent>(uid, out var comp) || comp.DrugMinLevel == level)
+            return;
+
+        comp.DrugMinLevel = level;
+        Recalculate(uid, comp);
+    }
+
     /// <summary>Пересчитывает уровень; Dirty() только при реальном изменении.</summary>
     private void Recalculate(EntityUid uid, HeartbeatComponent comp)
     {

@@ -39,11 +39,11 @@ namespace Content.Shared.Entry
 
             Dependencies.Resolve<MarkingManager>().Initialize();
 
-#if DEBUG
-            _configurationManager.OverrideDefault(CVars.NetFakeLagMin, 0.075f);
-            _configurationManager.OverrideDefault(CVars.NetFakeLoss, 0.005f);
-            _configurationManager.OverrideDefault(CVars.NetFakeDuplicates, 0.005f);
-#endif
+            // _Duty-start: локалка хостится Debug-сборкой, и игроки получают через ACZ тот же Debug-контент.
+            // Ванильный дефолт fakelag 75 мс + 0.5% потерь + дубли пакетов включался у всех — и у сервера,
+            // и у каждого клиента, давая лишние ~150 мс RTT и «телепорты». Для теста плохой сети задавать
+            // net.fakelagmin/net.fakeloss руками.
+            // _Duty-end
         }
 
         private void IgnorePrototypes()

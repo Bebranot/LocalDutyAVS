@@ -5,6 +5,7 @@ using Content.Shared.Atmos;
 using Content.Shared.Radiation.Components;
 using Robust.Server.GameObjects;
 using Robust.Shared.Configuration;
+using Robust.Shared.Timing; // _Duty
 using System.Linq;
 
 namespace Content.Server.ADT.Supermatter.Console.Systems;
@@ -14,6 +15,11 @@ public sealed class SupermatterConsoleSystem : SharedSupermatterConsoleSystem
     [Dependency] private UserInterfaceSystem _userInterfaceSystem = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private IConfigurationManager _config = default!;
+    [Dependency] private IGameTiming _timing = default!; // _Duty
+
+    // _Duty: интервал обновления консолей
+    private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
+    private TimeSpan _nextUpdate;
 
     public override void Initialize()
     {
@@ -73,6 +79,13 @@ public sealed class SupermatterConsoleSystem : SharedSupermatterConsoleSystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+
+        // _Duty-start: раз в секунду, а не каждый тик — сборка состояния и BUI-пуш на каждом тике были лишними
+        if (_timing.CurTime < _nextUpdate)
+            return;
+
+        _nextUpdate = _timing.CurTime + UpdateInterval;
+        // _Duty-end
 
         // Keep a list of UI entries for each gridUid, in case multiple consoles stand on the same grid
         var supermatterEntriesForEachGrid = new Dictionary<EntityUid, SupermatterConsoleEntry[]>();

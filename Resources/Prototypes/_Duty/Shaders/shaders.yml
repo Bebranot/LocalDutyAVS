@@ -20,3 +20,15 @@
   id: FuryVision
   kind: source
   path: "/Textures/Shaders/_Duty/fury.swsl"
+
+# _Duty: экранный эффект веществ по классам (стимулятор, опиоид, каннабиноид, психоделик, диссоциатив).
+- type: shader
+  id: DutyDrugVision
+  kind: source
+  path: "/Textures/Shaders/_Duty/drug_vision.swsl"
+
+# _Duty: холодный обесцвеченный тинт для замедленных наблюдателей во время Sandevistan.
+- type: shader
+  id: DutySandevistanDilation
+  kind: source
+  path: "/Textures/_Duty/Shaders/sandevistan_dilation.swsl"

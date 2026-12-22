@@ -230,6 +230,7 @@ public sealed partial class HumanoidProfileEditor
         UpdateVoiceControls();
         UpdateSpeciesGuidebookIcon();
         UpdateBodyTypeControls(); // ADT-Tweak
+        UpdateHeightControls(); // ADT-Tweak
         // _Duty-start: список голосов и условия черт зависят от вида — раньше оставались от прежнего вида
         UpdateTTSVoicesControls();
         RefreshTraits();

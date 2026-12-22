@@ -159,6 +159,6 @@
         type: SuitStorageBoundUserInterface
   - type: SuitStorage
     options:
-    - ADTClothingModsuitBackMedical
+    - ADTClothingModsuitBackParamedic
     - ClothingOuterHardsuitVoidParamed
   #ADT-Tweak-End

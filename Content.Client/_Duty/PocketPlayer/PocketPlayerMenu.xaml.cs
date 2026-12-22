@@ -24,6 +24,9 @@ public sealed partial class PocketPlayerMenu : FancyWindow
     private float _lockTimer;
     private EntityUid? _audio;
     private float _lastVolume = -1f;
+    private string? _cachedFileName;
+    private TimeSpan _cachedLength;
+    private int _lastShownSecond = -1;
 
     private readonly Dictionary<string, (Button Header, BoxContainer Tracks, bool Expanded)> _categories = new();
 
@@ -183,8 +186,23 @@ public sealed partial class PocketPlayerMenu : FancyWindow
 
         if (_entManager.TryGetComponent(_audio, out AudioComponent? audio))
         {
-            DurationLabel.Text =
-                $@"{TimeSpan.FromSeconds(audio.PlaybackPosition):mm\:ss} / {_audioSystem.GetAudioLength(audio.FileName):mm\:ss}";
+            // Длину трека кэшируем по имени файла (GetAudioLength каждый кадр дорог),
+            // а строку пересобираем только при смене целой секунды позиции или трека.
+            if (audio.FileName != _cachedFileName)
+            {
+                _cachedFileName = audio.FileName;
+                _cachedLength = _audioSystem.GetAudioLength(audio.FileName);
+                _lastShownSecond = -1;
+            }
+
+            var second = (int) audio.PlaybackPosition;
+            if (second != _lastShownSecond)
+            {
+                _lastShownSecond = second;
+                var text = $@"{TimeSpan.FromSeconds(audio.PlaybackPosition):mm\:ss} / {_cachedLength:mm\:ss}";
+                if (DurationLabel.Text != text)
+                    DurationLabel.Text = text;
+            }
 
             if (!PlaybackSlider.Grabbed)
                 PlaybackSlider.SetValueWithoutEvent(audio.PlaybackPosition);
@@ -193,7 +211,10 @@ public sealed partial class PocketPlayerMenu : FancyWindow
         }
         else
         {
-            DurationLabel.Text = "00:00 / 00:00";
+            _cachedFileName = null;
+            _lastShownSecond = -1;
+            if (DurationLabel.Text != "00:00 / 00:00")
+                DurationLabel.Text = "00:00 / 00:00";
             if (!PlaybackSlider.Grabbed)
                 PlaybackSlider.SetValueWithoutEvent(0f);
 

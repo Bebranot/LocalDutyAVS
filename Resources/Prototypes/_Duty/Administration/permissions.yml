@@ -532,6 +532,7 @@
   - rmrole
   - addobjective
   - rmobjective
+  - dutymissiond
   - adduplink
   - changeantagbonus
   - checkantagbonus
@@ -627,6 +628,7 @@
   - nukearm
   - nukecodes
   - dutycodealpha
+  - contract
   - startsingularityengine
   - ftldisk
   toolshed:
@@ -648,6 +650,7 @@
   - clearbluespacelockerlinks
   - linkbodies
   - unlinkbodies
+  - dutycyberimplant
   toolshed:
   - solution
   - storage
@@ -846,7 +849,6 @@
   legacy: [Debug]
   commands:
   - addaction
-  - addinternalresource
   - addview
   - chunkinfo
   - cldbglyr

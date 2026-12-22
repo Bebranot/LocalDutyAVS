@@ -461,9 +461,6 @@ public sealed partial class ExplosionSystem
                 // _Duty: контузия (шкала + звон + затемнение) от близких взрывов, масштаб по урону.
                 _concussion.ApplyExplosionConcussion(entity, damage.GetTotal().Float());
 
-                // _Duty: контузия (шкала + звон + затемнение) от близких взрывов, масштаб по урону.
-                _concussion.ApplyExplosionConcussion(entity, damage.GetTotal().Float());
-
                 if (_actorQuery.HasComp(entity))
                 {
                     // Log damage to player entities only; this will create a massive amount of log spam otherwise.
@@ -490,6 +487,7 @@ public sealed partial class ExplosionSystem
             || xform.Anchored
             || throwForce <= 0
             || EntityManager.IsQueuedForDeletion(uid)
+            || HasComp<Content.Shared._RMC14.Vehicle.GridVehicleMoverComponent>(uid) // _Duty: танк не швыряет взрывом
             || !_physicsQuery.TryGetComponent(uid, out var physics)
             || physics.BodyType != BodyType.Dynamic)
             return;

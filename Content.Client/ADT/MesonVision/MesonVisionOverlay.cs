@@ -9,6 +9,7 @@ using Robust.Client.Graphics;
 using Robust.Client.Player;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
+using Robust.Shared.Prototypes; // _Duty: ProtoId тега
 
 namespace Content.Client.ADT.MesonVision;
 
@@ -22,6 +23,11 @@ public sealed class MesonVisionOverlay : Overlay
     private readonly EntityQuery<SpriteComponent> _spriteQuery;
     private readonly EntityQuery<TransformComponent> _xformQuery;
     private readonly EntityQuery<TagComponent> _tagQuery;
+    private readonly EntityQuery<SunShadowCastComponent> _sunShadowQuery; // _Duty
+    private readonly EntityQuery<IsRoofComponent> _roofQuery; // _Duty
+    private readonly EntityQuery<DoorComponent> _doorQuery; // _Duty
+    private readonly TagSystem _tag; // _Duty
+    private static readonly ProtoId<TagPrototype> MesonVisibleTag = "MesonVisible"; // _Duty
     private readonly EntityLookupSystem _lookup;
     private readonly HashSet<EntityUid> _visible = new();
 
@@ -39,6 +45,10 @@ public sealed class MesonVisionOverlay : Overlay
         _spriteQuery = _entity.GetEntityQuery<SpriteComponent>();
         _xformQuery = _entity.GetEntityQuery<TransformComponent>();
         _tagQuery = _entity.GetEntityQuery<TagComponent>();
+        _sunShadowQuery = _entity.GetEntityQuery<SunShadowCastComponent>(); // _Duty
+        _roofQuery = _entity.GetEntityQuery<IsRoofComponent>(); // _Duty
+        _doorQuery = _entity.GetEntityQuery<DoorComponent>(); // _Duty
+        _tag = _entity.System<TagSystem>(); // _Duty
         _lookup = _entity.System<EntityLookupSystem>();
     }
 
@@ -72,23 +82,12 @@ public sealed class MesonVisionOverlay : Overlay
             if (!worldBounds.Contains(worldPos))
                 continue;
 
-            bool isWall = _entity.HasComponent<SunShadowCastComponent>(entity) || _entity.HasComponent<IsRoofComponent>(entity);
-            bool isDoor = _entity.HasComponent<DoorComponent>(entity);
-
-            bool hasMesonTag = false;
-            if (_tagQuery.TryGetComponent(entity, out var tagComp))
-            {
-                foreach (var tag in tagComp.Tags)
-                {
-                    if (tag == "MesonVisible")
-                    {
-                        hasMesonTag = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!(isWall || isDoor || hasMesonTag))
+            // _Duty: кэшированные EntityQuery и проверка тега через ProtoId — без строкового сравнения и аллокаций;
+            // тег смотрим последним, только если стена/дверь не подошли.
+            if (!(_sunShadowQuery.HasComponent(entity) ||
+                  _roofQuery.HasComponent(entity) ||
+                  _doorQuery.HasComponent(entity) ||
+                  (_tagQuery.TryGetComponent(entity, out var tagComp) && _tag.HasTag(tagComp, MesonVisibleTag))))
                 continue;
 
             _entries.Add(new MesonVisionRenderEntry(

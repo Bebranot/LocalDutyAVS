@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Made for LocalDuty",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "engine"
+    },
+    {
+      "name": "parking_brake"
+    },
+    {
+      "name": "gear_up"
+    },
+    {
+      "name": "gear_down"
+    },
+    {
+      "name": "gearbox"
+    },
+    {
+      "name": "tda"
+    },
+    {
+      "name": "extinguisher"
+    },
+    {
+      "name": "panel"
+    }
+  ]
+}

@@ -102,7 +102,7 @@ public sealed partial class DutyCentcommShuttleConsoleSystem : EntitySystem
             return;
         }
 
-        if (TryComp<ShuttleConsoleComponent>(ent, out var console) && !console.IsHandheldConsole && !Transform(ent).Anchored)
+        if (HasComp<ShuttleConsoleComponent>(ent) && !Transform(ent).Anchored) // _Duty: IsHandheldConsole удалён в upstream
             return;
 
         if (!_access.IsAllowed(user, ent))

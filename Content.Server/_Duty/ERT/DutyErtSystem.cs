@@ -41,7 +41,7 @@ public sealed partial class DutyErtSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
 
     private const string GridDir = "/Maps/ADTMaps/Shuttles/ERT";
-    private const string AlertCode = "gamma";
+    private const string AlertCode = "Gamma"; // id уровней тревоги в PascalCase, как в апстриме ADT
 
     /// <summary>Задержка прибытия шаттла для <c>ertcall5min</c>.</summary>
     public static readonly TimeSpan FiveMinutes = TimeSpan.FromMinutes(5);
@@ -161,7 +161,7 @@ public sealed partial class DutyErtSystem : EntitySystem
         // 2. Код угрозы — с задержкой на длительность звука вызова + 2с, чтобы klaxon кода
         //    не накладывался на звук вызова ОБР. Дед-сквад поднимает epsilon, остальные — gamma.
         var stationUid = station.Value;
-        var alertCode = variant == "deathsquad" ? "epsilon" : AlertCode;
+        var alertCode = variant == "deathsquad" ? "Epsilon" : AlertCode;
         var alertDelay = _audio.GetAudioLength(data.Sound) + TimeSpan.FromSeconds(2);
         Schedule(alertDelay,
             () => _alertLevel.SetLevel(stationUid, alertCode, playSound: true, announce: true, force: true, locked: true));

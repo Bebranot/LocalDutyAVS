@@ -6,12 +6,15 @@ using Content.Shared.Standing;
 using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
 using Content.Shared.ADT.Movement;
+using Content.Shared._Duty.Movement; // _Duty
+using Robust.Shared.Network; // _Duty
 
 namespace Content.Shared.Movement.Systems
 {
     public sealed partial class MovementSpeedModifierSystem : EntitySystem
     {
         [Dependency] private IGameTiming _timing = default!;
+        [Dependency] private INetManager _net = default!; // _Duty
         [Dependency] private IConfigurationManager _configManager = default!;
         [Dependency] private SharedGravitySystem _gravity = default!;
 
@@ -139,6 +142,11 @@ namespace Content.Shared.Movement.Systems
                 return;
 
             if (_timing.ApplyingState)
+                return;
+
+            // _Duty: модификаторы, известные только серверу, — клиент не пересчитывает, а ждёт состояние,
+            // иначе предсказание затирает серверную скорость и игрока дёргает назад.
+            if (_net.IsClient && HasComp<DutyServerSpeedAuthorityComponent>(ent))
                 return;
 
             var ev = new RefreshMovementSpeedModifiersEvent();

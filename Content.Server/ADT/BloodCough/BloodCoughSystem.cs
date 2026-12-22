@@ -1,7 +1,7 @@
 using Content.Server.Chat.Systems;
 using Content.Server.Fluids.EntitySystems;
 using Content.Shared._Duty.Trauma.Events;
-using Content.Shared.ADT.Silicon.Components;
+using Content.Shared.ADT.IPC;
 using Content.Shared.Body.Components;
 using Content.Shared.Chat;
 using Content.Shared.Chemistry.Components;
@@ -122,7 +122,7 @@ public sealed class BloodCoughSystem : EntitySystem
     /// </summary>
     private float GetCoughIntervalMultiplier(EntityUid uid)
     {
-        var ev = new BloodCoughIntervalModifierEvent();
+        var ev = new BloodCoughIntervalModifierEvent(1f); // _Duty: у struct `new T()` даёт Multiplier = 0, а не 1
         RaiseLocalEvent(uid, ref ev);
         return Math.Clamp(ev.Multiplier, 0.1f, 1f);
     }

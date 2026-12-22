@@ -65,6 +65,11 @@ public sealed partial class SharedMoraleBuffSystem : EntitySystem
 
     private void OnRefreshSpeed(Entity<MoraleBuffComponent> ent, ref RefreshMovementSpeedModifiersEvent args)
     {
+        // Компонент уже снимается (пересчёт из ComponentShutdown/после RemCompDeferred) — бафф не применяем,
+        // иначе сервер запомнит скорость с баффом, а клиент при своём пересчёте — без, и игрока откатит.
+        if (ent.Comp.LifeStage >= ComponentLifeStage.Stopping)
+            return;
+
         args.ModifySpeed(ent.Comp.SpeedModifier, ent.Comp.SpeedModifier);
     }
 

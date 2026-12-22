@@ -15,6 +15,15 @@ public sealed partial class ModSuitSystem
 
     private void OnToggleAllAction(Entity<ModSuitComponent> ent, ref ToggleAllModPartsActionEvent args)
     {
+        if (!CanUseMod(ent, args.Performer, false))
+            return;
+
+        if (ent.Comp.UserName != null && (!_id.TryFindIdCard(args.Performer, out var id) || ent.Comp.UserName != id.Comp.FullName))
+        {
+            _popupSystem.PopupPredicted(Loc.GetString("modsuit-locked-popup"), args.Performer, args.Performer);
+            return;
+        }
+
         if (!TryComp<WiresPanelComponent>(ent, out var panel) || panel.Open)
         {
             _popupSystem.PopupEntity(Loc.GetString("modsuit-close-wires"), args.Performer, args.Performer);
@@ -26,7 +35,7 @@ public sealed partial class ModSuitSystem
         if (!_netMan.IsServer)
             return;
 
-        var deploying = GetPartsToggleStatus(ent.Owner, ent.Comp) != ModSuitAttachedStatus.AllToggled;
+        var deploying = !IsFullyCovered(ent.Owner, ent.Comp);
 
         var slots = new List<string>(DeployOrder);
         if (!deploying)
@@ -44,6 +53,9 @@ public sealed partial class ModSuitSystem
                 var part = GetEntity(netPart);
 
                 if (!Exists(part))
+                    continue;
+
+                if (deploying && IsPartCovered(ent.Comp, part, partSlot))
                     continue;
 
                 if (ent.Comp.PartsContainer.Contains(part) == deploying)
@@ -99,7 +111,7 @@ public sealed partial class ModSuitSystem
                 _audio.PlayEntity(stepSound, user, part);
             }
 
-            if (GetPartsToggleStatus(uid, comp) == ModSuitAttachedStatus.AllToggled)
+            if (IsFullyCovered(uid, comp))
                 _audio.PlayGlobal(comp.FullyEnabledSound, user);
         }
     }

@@ -1,0 +1,180 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Киберимпланты Синдиката и мародёров Горлекса в аплинке. Наборы допускают самооперацию (allowSelf).
+# Цены — от силы и редкости эффекта, с оглядкой на Сандевистан (12 ТК) и емаг. Горлекс — только ядерным оперативникам.
+
+# мелкая подлость: подменяет точку на мониторе экипажа; оперативникам бесполезно
+- type: listing
+  id: DutyUplinkCyberFakeTracker
+  description: duty-uplink-cyber-fake-tracker-desc
+  productEntity: DutyImplantKitFakeTracker
+  cost:
+    Telecrystal: 2
+  categories:
+  - UplinkImplants
+  conditions:
+  - !type:StoreWhitelistCondition
+    blacklist:
+      tags:
+      - NukeOpsUplink
+
+# три дозы своего же раствора — дешевле стимуляторов, но их надо сварить
+- type: listing
+  id: DutyUplinkCyberAutoInjector
+  description: duty-uplink-cyber-auto-injector-desc
+  productEntity: DutyImplantKitAutoInjector
+  cost:
+    Telecrystal: 3
+  categories:
+  - UplinkImplants
+
+# прячет от сенсоров и трекеров, но ЭМИ срывает маскировку
+- type: listing
+  id: DutyUplinkCyberNeuroGhost
+  description: duty-uplink-cyber-neuro-ghost-desc
+  productEntity: DutyImplantKitNeuroGhost
+  cost:
+    Telecrystal: 4
+  categories:
+  - UplinkImplants
+
+# замена емагу только для дверей: 8 с на шлюз, на виду у всех
+- type: listing
+  id: DutyUplinkCyberLockpickFingers
+  description: duty-uplink-cyber-lockpick-fingers-desc
+  productEntity: DutyImplantKitLockpickFingers
+  cost:
+    Telecrystal: 5
+  categories:
+  - UplinkImplants
+
+# чужие частоты на 5 минут, откат 10 — сильная разведка
+- type: listing
+  id: DutyUplinkCyberVoiceParasite
+  description: duty-uplink-cyber-voice-parasite-desc
+  productEntity: DutyImplantKitVoiceParasite
+  cost:
+    Telecrystal: 5
+  categories:
+  - UplinkImplants
+
+# ломает HUD одного офицера СБ в упор, откат 3 минуты
+- type: listing
+  id: DutyUplinkCyberIceWorm
+  description: duty-uplink-cyber-ice-worm-desc
+  productEntity: DutyImplantKitIceWorm
+  cost:
+    Telecrystal: 6
+  categories:
+  - UplinkImplants
+
+# маскировка тела, нагрузка 3
+- type: listing
+  id: DutyUplinkCyberChameleonSkin
+  description: duty-uplink-cyber-chameleon-skin-desc
+  productEntity: DutyImplantKitChameleonSkin
+  cost:
+    Telecrystal: 6
+  categories:
+  - UplinkImplants
+
+# дешевле Сандевистана (12): ускоряет только себя и на 8 с, без замедления карты
+- type: listing
+  id: DutyUplinkCyberKerenzikov
+  description: duty-uplink-cyber-kerenzikov-desc
+  productEntity: DutyImplantKitKerenzikov
+  cost:
+    Telecrystal: 9
+  categories:
+  - UplinkImplants
+
+# закрытая сеть отряда — дёшево, ценность в связке
+- type: listing
+  id: DutyUplinkCyberGorlexTacticalNet
+  description: duty-uplink-cyber-gorlex-tactical-net-desc
+  productEntity: DutyImplantKitGorlexTacticalNet
+  cost:
+    Telecrystal: 2
+  categories:
+  - UplinkImplants
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
+
+# защита от светошумовых, плата — глухота к шёпоту
+- type: listing
+  id: DutyUplinkCyberDrumDamper
+  description: duty-uplink-cyber-drum-damper-desc
+  productEntity: DutyImplantKitDrumDamper
+  cost:
+    Telecrystal: 2
+  categories:
+  - UplinkImplants
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
+
+# отряд узнаёт, где и как погиб оперативник
+- type: listing
+  id: DutyUplinkCyberBlackBox
+  description: duty-uplink-cyber-black-box-desc
+  productEntity: DutyImplantKitBlackBox
+  cost:
+    Telecrystal: 2
+  categories:
+  - UplinkImplants
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
+
+# тепловизор сквозь стены, жрёт калории
+- type: listing
+  id: DutyUplinkCyberGorlexThermal
+  description: duty-uplink-cyber-gorlex-thermal-desc
+  productEntity: DutyImplantKitGorlexThermal
+  cost:
+    Telecrystal: 4
+  categories:
+  - UplinkImplants
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
+
+# разброс ×0.55 с оружием Горлекса, под ЭМИ хуже
+- type: listing
+  id: DutyUplinkCyberSmartlink
+  description: duty-uplink-cyber-smartlink-desc
+  productEntity: DutyImplantKitSmartlink
+  cost:
+    Telecrystal: 5
+  categories:
+  - UplinkImplants
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink
+
+# один раз вытаскивает из крита, потом паралич 12 с
+- type: listing
+  id: DutyUplinkCyberBloodLoop
+  description: duty-uplink-cyber-blood-loop-desc
+  productEntity: DutyImplantKitBloodLoop
+  cost:
+    Telecrystal: 6
+  categories:
+  - UplinkImplants
+  conditions:
+  - !type:StoreWhitelistCondition
+    whitelist:
+      tags:
+      - NukeOpsUplink

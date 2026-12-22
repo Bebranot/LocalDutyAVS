@@ -5,7 +5,7 @@ using Content.Shared.Humanoid;
 using Content.Server.Humanoid;
 using Content.Shared.GrabProtection;
 using Content.Shared.Body;
-using Content.Shared._Duty.SecurityImplants; // _Duty
+using Content.Server._Duty.SecurityImplants; // _Duty
 using Robust.Shared;
 
 namespace Content.Server.ADT.Sandevistan;
@@ -14,6 +14,8 @@ public sealed class SandevistanImplantSystem : EntitySystem
 {
     // коммент до почина
     // [UISystemDependency] private readonly VisualBodySystem _visualBody = default!;
+
+    [Dependency] private DutySecSandevistanImplantSystem _secSande = default!; // _Duty
 
     public override void Initialize()
     {
@@ -29,6 +31,7 @@ public sealed class SandevistanImplantSystem : EntitySystem
 
         EnsureComp<SandevistanUserComponent>(owner);
         EnsureComp<GrabProtectionComponent>(owner);
+        _secSande.SyncUserParams(owner); // _Duty: параметры под реально стоящий имплант (полный сильнее СБ-клона)
 
         // коммент до почина
         // if (!string.IsNullOrEmpty(comp.MarkingId) && TryComp<HumanoidProfileComponent>(owner, out var visualOrganMarkingsComponent))
@@ -41,11 +44,14 @@ public sealed class SandevistanImplantSystem : EntitySystem
     {
         var owner = args.Implanted;
 
-        // _Duty: SandevistanUserComponent общий с урезанным СБ-клоном (см.
-        // DutySecSandevistanImplantSystem) — если он ещё стоит на теле, не гасим
-        // способность снятием ЭТОГО импланта.
-        if (HasSiblingSandevistanImplant(owner))
+        // _Duty: SandevistanUserComponent общий с СБ-клоном и вторым таким же имплантом (см.
+        // DutySecSandevistanImplantSystem) — если на теле остался любой Сандевистан, не гасим
+        // способность снятием ЭТОГО импланта, а подгоняем параметры под оставшийся.
+        if (_secSande.HasSandevistanImplant(owner))
+        {
+            _secSande.SyncUserParams(owner);
             return;
+        }
 
         if (TryComp<SandevistanUserComponent>(owner, out var user))
         {
@@ -60,21 +66,6 @@ public sealed class SandevistanImplantSystem : EntitySystem
         }
     }
 
-    // _Duty: true, если на теле остался Duty-клон сандевистана. OnRemoved вызывается
-    // уже после того как снимаемый имплант убран из ImplantContainer.
-    private bool HasSiblingSandevistanImplant(EntityUid owner)
-    {
-        if (!TryComp<ImplantedComponent>(owner, out var implanted))
-            return false;
-
-        foreach (var implant in implanted.ImplantContainer.ContainedEntities)
-        {
-            if (HasComp<DutySecSandevistanImplantComponent>(implant))
-                return true;
-        }
-
-        return false;
-    }
 }
 
 

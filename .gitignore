@@ -351,3 +351,6 @@ BuildChecker/RobustToolbox/
 
 # C# Dev Kit cache file
 *.lscache
+
+# Локальная документация и заметки (идеи, референсы, ИИ-доки) — не для репозитория
+/docs/

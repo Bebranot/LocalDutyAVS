@@ -158,6 +158,11 @@ public sealed partial class DutyCodeAlphaSystem : EntitySystem
     /// </summary>
     public bool Activate(EntityUid station)
     {
+        // Станцию прошлого кода могли удалить (смена карты, удаление грида) раньше, чем Update это заметил, —
+        // иначе до секунды новый код отказывается включаться с «уже активен».
+        if (_activeStation is { } previous && Deleted(previous))
+            Deactivate();
+
         if (_activeStation != null || !Exists(station))
             return false;
 

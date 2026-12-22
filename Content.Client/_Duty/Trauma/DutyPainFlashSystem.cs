@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Client._Duty.Drugs;
 using Content.Shared._Duty.Trauma.Events;
 using Robust.Client.Graphics;
 
@@ -15,6 +16,7 @@ namespace Content.Client._Duty.Trauma;
 public sealed partial class DutyPainFlashSystem : EntitySystem
 {
     [Dependency] private IOverlayManager _overlay = default!;
+    [Dependency] private DutyDrugOverlaySystem _drugs = default!;
 
     private DutyPainFlashOverlay _flash = default!;
 
@@ -41,7 +43,8 @@ public sealed partial class DutyPainFlashSystem : EntitySystem
 
     private void OnPainFlash(DutyPainFlashEvent ev)
     {
-        var intensity = Math.Clamp(ev.Intensity, 0f, 1f);
+        // Под опиоидом боль реально «отодвигается»: вспышка слабее, но не исчезает совсем.
+        var intensity = Math.Clamp(ev.Intensity, 0f, 1f) * (1f - 0.7f * _drugs.LocalOpioid);
         var duration = MathF.Max(ev.Duration, 0.1f);
 
         // Новая вспышка поверх недогасшей — не слабее текущего уровня, чтобы серия неудач не

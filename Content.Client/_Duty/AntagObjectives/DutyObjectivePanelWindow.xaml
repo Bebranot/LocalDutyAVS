@@ -1,0 +1,70 @@
+<controls:FancyWindow xmlns="https://spacestation14.io"
+                      xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+                      Title="{Loc 'duty-objpanel-title'}"
+                      MinSize="820 520"
+                      SetSize="980 660">
+    <BoxContainer Orientation="Horizontal" Margin="6" SeparationOverride="6">
+        <!-- Левая колонка: игроки -->
+        <PanelContainer StyleClasses="PanelDark" MinWidth="260" MaxWidth="260">
+            <BoxContainer Orientation="Vertical" Margin="6" SeparationOverride="4">
+                <Label Text="{Loc 'duty-objpanel-players'}" StyleClasses="LabelSubHeading" />
+                <LineEdit Name="SearchBox" PlaceHolder="{Loc 'duty-objpanel-search'}" />
+                <CheckBox Name="OnlyAntags" Text="{Loc 'duty-objpanel-only-antags'}" Pressed="True" />
+                <PanelContainer StyleClasses="LowDivider" />
+                <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
+                    <BoxContainer Name="PlayerList" Orientation="Vertical" SeparationOverride="2" />
+                </ScrollContainer>
+            </BoxContainer>
+        </PanelContainer>
+
+        <!-- Правая часть: цели выбранного -->
+        <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="6">
+            <BoxContainer Orientation="Horizontal" SeparationOverride="6">
+                <BoxContainer Orientation="Vertical" HorizontalExpand="True">
+                    <Label Name="HeaderLabel" StyleClasses="LabelHeading" ClipText="True" />
+                    <Label Name="SubHeaderLabel" StyleClasses="LabelSubText" ClipText="True" />
+                </BoxContainer>
+                <Button Name="RefreshButton" Text="{Loc 'duty-objpanel-refresh'}" VerticalAlignment="Center" />
+            </BoxContainer>
+            <PanelContainer StyleClasses="LowDivider" />
+
+            <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
+                <BoxContainer Name="ObjectiveList" Orientation="Vertical" SeparationOverride="6" Margin="0 0 6 0" />
+            </ScrollContainer>
+
+            <!-- Добавление/редактирование -->
+            <PanelContainer Name="AddPanel" StyleClasses="PanelDark">
+                <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="6">
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="6">
+                        <Label Name="AddTitleLabel" Text="{Loc 'duty-objpanel-add-title'}"
+                               StyleClasses="LabelSubHeading" HorizontalExpand="True" ClipText="True" />
+                        <Button Name="ModeProtoButton" Text="{Loc 'duty-objpanel-mode-proto'}"
+                                ToggleMode="True" StyleClasses="OpenRight" />
+                        <Button Name="ModeCustomButton" Text="{Loc 'duty-objpanel-mode-custom'}"
+                                ToggleMode="True" StyleClasses="OpenLeft" />
+                    </BoxContainer>
+
+                    <BoxContainer Name="ProtoBox" Orientation="Vertical" SeparationOverride="4">
+                        <LineEdit Name="ProtoFilter" PlaceHolder="{Loc 'duty-objpanel-proto-filter'}" />
+                        <ItemList Name="ProtoList" MinHeight="130" SelectMode="Single" />
+                    </BoxContainer>
+
+                    <BoxContainer Name="CustomBox" Orientation="Vertical" SeparationOverride="4" Visible="False">
+                        <LineEdit Name="CustomTitle" PlaceHolder="{Loc 'duty-objpanel-custom-title'}" />
+                        <PanelContainer StyleClasses="PanelInsetDark">
+                            <TextEdit Name="CustomDesc" MinHeight="78" />
+                        </PanelContainer>
+                    </BoxContainer>
+
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="6">
+                        <CheckBox Name="NotifyCheck" Text="{Loc 'duty-objpanel-notify'}" Pressed="True"
+                                  HorizontalExpand="True" />
+                        <Button Name="CancelEditButton" Text="{Loc 'duty-objpanel-cancel'}" Visible="False" />
+                        <Button Name="AddButton" Text="{Loc 'duty-objpanel-add'}"
+                                StyleClasses="ButtonColorGreen" MinWidth="130" />
+                    </BoxContainer>
+                </BoxContainer>
+            </PanelContainer>
+        </BoxContainer>
+    </BoxContainer>
+</controls:FancyWindow>

@@ -13,6 +13,10 @@ public sealed class RMCPassiveStealthSystem : EntitySystem
     [Dependency] private INetManager _net = default!;
     [Dependency] private IGameTiming _timing = default!;
 
+    // _Duty: троттлинг Dirty при фейде
+    private static readonly TimeSpan FadeDirtyInterval = TimeSpan.FromMilliseconds(100);
+    private TimeSpan _nextFadeDirty;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -84,6 +88,15 @@ public sealed class RMCPassiveStealthSystem : EntitySystem
         if (!_timing.IsFirstTimePredicted)
             return;
 
+        // _Duty-start: Dirty во время фейда не чаще ~10 Гц; значение считаем каждый тик, финальное синхронизируем всегда
+        if (_net.IsClient)
+            return;
+
+        var dirtyNow = _timing.CurTime >= _nextFadeDirty;
+        if (dirtyNow)
+            _nextFadeDirty = _timing.CurTime + FadeDirtyInterval;
+        // _Duty-end
+
         var stealth = EntityQueryEnumerator<RMCPassiveStealthComponent>();
         while (stealth.MoveNext(out var uid, out var stealthComp))
         {
@@ -97,17 +110,19 @@ public sealed class RMCPassiveStealthSystem : EntitySystem
             if (stealthComp.Enabled.Value)
             {
                 var invis = EnsureComp<EntityActiveInvisibleComponent>(uid);
-                if (time < stealthComp.Delay)
-                {
-                    invis.Opacity = (float)(stealthComp.MaxOpacity - (time / stealthComp.Delay) * (stealthComp.MaxOpacity - stealthComp.MinOpacity)); // Linear function from 1 to MinOpacity
-                }
-                else
-                {
-                    invis.Opacity = stealthComp.MinOpacity;
-                }
+                var fading = time < stealthComp.Delay; // _Duty
+                var newOpacity = fading
+                    ? (float)(stealthComp.MaxOpacity - (time / stealthComp.Delay) * (stealthComp.MaxOpacity - stealthComp.MinOpacity)) // Linear function from 1 to MinOpacity
+                    : stealthComp.MinOpacity;
 
-                Dirty(uid, invis);
-
+                // _Duty-start: в установившемся режиме значение не меняется — не Dirty-им вхолостую
+                if (newOpacity != invis.Opacity)
+                {
+                    invis.Opacity = newOpacity;
+                    if (!fading || dirtyNow)
+                        Dirty(uid, invis);
+                }
+                // _Duty-end
             }
             else
             {
@@ -117,7 +132,8 @@ public sealed class RMCPassiveStealthSystem : EntitySystem
                 if (time < stealthComp.Delay)
                 {
                     invis.Opacity = (float)(stealthComp.MinOpacity + (time / stealthComp.Delay) * (stealthComp.MaxOpacity - stealthComp.MinOpacity)); // Linear function from MinOpacity to 1
-                    Dirty(uid, invis);
+                    if (dirtyNow) // _Duty
+                        Dirty(uid, invis);
                     continue;
                 }
 

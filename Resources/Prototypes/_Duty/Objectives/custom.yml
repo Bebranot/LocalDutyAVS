@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2025 LocalDuty
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Своё задание, которое админ пишет текстом в панели dutymissiond.
+# Название/описание ставятся на сущность при выдаче; прогресс — только ручной отметкой.
+
+- type: objectiveIssuer
+  id: DutyAdmin
+  name: duty-objective-issuer-admin
+
+- type: entity
+  categories: [ HideSpawnMenu ]
+  parent: BaseObjective
+  id: DutyCustomObjective
+  components:
+  - type: Objective
+    difficulty: 0
+    issuer: DutyAdmin
+    unique: false
+    icon:
+      sprite: Objects/Misc/folders.rsi
+      state: folder-colormap
+  - type: DutyCustomObjective

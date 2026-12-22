@@ -399,4 +399,19 @@ public sealed class DutyCCVars
 
     public static readonly CVarDef<float> LatheUiHeight =
         CVarDef.Create("duty.lathe_window_height", 760f, CVar.ARCHIVE | CVar.CLIENTONLY);
+
+    /// <summary>
+    /// Показывать панель киберсистемы (модули, нейронагрузка) у носителя киберимплантов.
+    /// </summary>
+    public static readonly CVarDef<bool> CyberHudEnabled =
+        CVarDef.Create("duty.cyber_hud_enabled", true, CVar.ARCHIVE | CVar.CLIENTONLY);
+
+    /// <summary>
+    /// Не класть PDB (отладочные символы) Content.Client/Content.Shared в архив контента, который
+    /// игроки качают через ACZ. В Debug-сборке это ~27 МБ несжатых данных, которые меняются на каждой
+    /// пересборке и потому перекачиваются при каждом обновлении. Клиенту они нужны только для номеров
+    /// строк в стектрейсах его собственного лога. Смена значения применяется после рестарта сервера.
+    /// </summary>
+    public static readonly CVarDef<bool> AczStripPdb =
+        CVarDef.Create("duty.acz_strip_pdb", true, CVar.ARCHIVE | CVar.SERVERONLY);
 }

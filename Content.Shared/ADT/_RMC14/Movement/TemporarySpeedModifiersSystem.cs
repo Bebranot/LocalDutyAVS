@@ -10,6 +10,9 @@ public sealed class TemporarySpeedModifiersSystem : EntitySystem
     [Dependency] private INetManager _netManager = default!;
     [Dependency] private IGameTiming _timing = default!;
 
+    // _Duty: переиспользуемый список истёкших модификаторов (вместо new List на каждую сущность каждый тик)
+    private readonly List<(TimeSpan ExpiresAt, float Walk, float Sprint)> _toRemove = new();
+
     public override void Initialize()
     {
         SubscribeLocalEvent<TemporarySpeedModifiersComponent, RefreshMovementSpeedModifiersEvent>(OnRefreshMovement);
@@ -33,23 +36,35 @@ public sealed class TemporarySpeedModifiersSystem : EntitySystem
 
         while (speedModsQuery.MoveNext(out var uid, out var speedModsComponent))
         {
-            var toRemove = new List<(TimeSpan ExpiresAt, float Walk, float Sprint)>();
+            // _Duty-start: переиспользуем один список; без истёкших модификаторов выходим, не дёргая пересчёт скорости каждый тик
+            _toRemove.Clear();
 
             foreach (var modifier in speedModsComponent.Modifiers)
             {
                 if (modifier.ExpiresAt > time)
                     continue;
 
-                toRemove.Add(modifier);
+                _toRemove.Add(modifier);
             }
 
-            foreach (var modifier in toRemove)
+            if (_toRemove.Count == 0)
+            {
+                if (speedModsComponent.Modifiers.Count <= 0)
+                {
+                    RemCompDeferred<TemporarySpeedModifiersComponent>(uid);
+                    _movementSpeedSystem.RefreshMovementSpeedModifiers(uid);
+                }
+
+                continue;
+            }
+
+            foreach (var modifier in _toRemove)
             {
                 speedModsComponent.Modifiers.Remove(modifier);
             }
 
-            if (toRemove.Count > 0)
-                Dirty(uid, speedModsComponent);
+            Dirty(uid, speedModsComponent);
+            // _Duty-end
 
             if (speedModsComponent.Modifiers.Count <= 0)
                 RemCompDeferred<TemporarySpeedModifiersComponent>(uid);
@@ -69,5 +84,8 @@ public sealed class TemporarySpeedModifiersSystem : EntitySystem
         {
             comp.Modifiers.Add((_timing.CurTime + modifier.Duration, modifier.Walk, modifier.Sprint));
         }
+
+        // _Duty: раньше новый модификатор применялся пересчётом на следующем тике Update; теперь Update пересчитывает только при истечении
+        _movementSpeedSystem.RefreshMovementSpeedModifiers(entUid);
     }
 }

@@ -153,8 +153,13 @@ public sealed class FreezeContactsSystem : EntitySystem
                 continue;
             }
 
-            _physics.SetAngularVelocity(ent, 0f, false, fix, physics);
-            _physics.SetLinearVelocity(ent, Vector2.Zero, true, false, fix, physics);
+            // _Duty-start: пишем скорость только если она ненулевая — иначе лишний wake/dirty физики на каждом тике
+            if (physics.AngularVelocity != 0f)
+                _physics.SetAngularVelocity(ent, 0f, false, fix, physics);
+
+            if (physics.LinearVelocity != Vector2.Zero)
+                _physics.SetLinearVelocity(ent, Vector2.Zero, true, false, fix, physics);
+            // _Duty-end
 
             frozen.FreezeTime -= frameTime;
         }

@@ -1,0 +1,144 @@
+# T-90M driver panel
+
+duty-tank-ui-title = Driver panel
+
+duty-tank-gauge-rpm = RPM
+duty-tank-gauge-speed = Speed
+duty-tank-gauge-temp = Coolant
+duty-tank-gauge-oil = Oil
+duty-tank-gauge-fuel = Fuel
+duty-tank-unit-rpm = x100 rpm
+duty-tank-unit-kmh = km/h
+duty-tank-unit-celsius = °C
+duty-tank-unit-kgf = kgf/cm²
+duty-tank-unit-liters = L
+
+duty-tank-reading-voltage = Voltage: { $value } V
+duty-tank-reading-air = Air: { $value } kgf/cm²
+duty-tank-reading-fuel-pressure = Fuel press.: { $value }
+
+duty-tank-mode-auto = AUTO
+duty-tank-mode-manual = MAN
+
+duty-tank-status-off = ENGINE OFF
+duty-tank-status-running = ENGINE RUNNING
+duty-tank-status-cranking = CRANKING…
+duty-tank-status-autostart = AUTO START…
+
+duty-tank-lamp-parking = PARK BRAKE
+duty-tank-lamp-parking-tip = Parking brake is on: the tank will not move.
+duty-tank-lamp-overcharge = BOOST
+duty-tank-lamp-overcharge-tip = Engine is in boost mode: more power, but it overheats faster.
+duty-tank-lamp-smoke = SMOKE
+duty-tank-lamp-smoke-tip = The thermal smoke system is laying a smoke screen.
+duty-tank-lamp-overheat = OVERHEAT
+duty-tank-lamp-overheat-tip = Coolant is above 112 degrees. Ease off and let it idle: never stop a hot engine.
+duty-tank-lamp-oil = OIL
+duty-tank-lamp-oil-tip = Oil pressure is below 2 kgf/cm². An engine without lubrication fails fast.
+duty-tank-lamp-fire = FIRE
+duty-tank-lamp-fire-tip = Fire in the engine compartment. Use the extinguisher.
+duty-tank-lamp-power = THRUST
+duty-tank-lamp-power-tip = Engine thrust is reduced: the engine or transmission is damaged, or fuel is low.
+
+duty-tank-switch-battery = BATTERY
+duty-tank-switch-battery-tip = Connects the batteries to the onboard network. First step of the start-up.
+duty-tank-switch-fuel-valve = FUEL VALVE
+duty-tank-switch-fuel-valve-tip = Opens the fuel supply from the tanks. Switch on after the batteries.
+duty-tank-switch-fuel-pump = BOOST PUMP
+duty-tank-switch-fuel-pump-tip = The booster pump feeds fuel to the engine. Needed to start.
+duty-tank-switch-oil-pump = OIL PUMP
+duty-tank-switch-oil-pump-tip = Priming oil pump. Keep it on until oil pressure is 2 or higher, and only then press the starter.
+duty-tank-switch-heater = HEATER
+duty-tank-switch-heater-tip = Engine pre-heater. Helps start a cold engine.
+duty-tank-switch-apu = APU
+duty-tank-switch-apu-tip = Auxiliary generator supplies power while the engine is off.
+duty-tank-switch-tda = TDA
+duty-tank-switch-tda-tip = Thermal smoke system: injecting fuel into the exhaust makes a smoke screen. Works only on a warm engine.
+duty-tank-switch-parking = PARK BRAKE
+duty-tank-switch-parking-tip = Parking brake. Release it before moving.
+duty-tank-switch-gearbox = MANUAL GB
+duty-tank-switch-gearbox-tip = Manual gear shifting. When off, the gearbox shifts by itself.
+
+duty-tank-button-starter = STARTER
+duty-tank-button-starter-tip = Electric starter from the batteries. Order: batteries, fuel valve, boost pump, oil pump until oil pressure is 2 or higher, then the starter.
+duty-tank-button-air = AIR
+duty-tank-button-air-tip = Start with compressed air from the cylinders. Helps when the batteries are flat.
+duty-tank-button-combo = COMBINED
+duty-tank-button-combo-tip = Combined start: starter and compressed air together. More reliable in the cold.
+duty-tank-button-autostart = AUTOSTART
+duty-tank-button-autostart-tip = Switches on what is needed and starts the engine in order.
+duty-tank-button-stop = STOP
+duty-tank-button-stop-tip = Stop the engine.
+duty-tank-button-gear-down = −
+duty-tank-button-gear-down-tip = Shift down. Manual gearbox mode only.
+duty-tank-button-gear-up = +
+duty-tank-button-gear-up-tip = Shift up. Manual gearbox mode only.
+duty-tank-button-extinguisher = FIRE EXT
+duty-tank-button-extinguisher-tip = Fire suppression system: puts out a fire in the engine compartment. The number of cylinders is limited.
+duty-tank-button-extinguisher-count = FIRE EXT { $count }
+
+duty-tank-module-engine = Engine
+duty-tank-module-engine-short = ENG
+duty-tank-module-transmission = Transmission
+duty-tank-module-transmission-short = GBX
+duty-tank-module-fuel = Fuel system
+duty-tank-module-fuel-short = FUEL
+duty-tank-module-battery = Batteries
+duty-tank-module-battery-short = BAT
+duty-tank-module-turretdrive = Turret drive
+duty-tank-module-turretdrive-short = TUR
+duty-tank-module-autoloader = Autoloader
+duty-tank-module-autoloader-short = AL
+duty-tank-module-optics = Optics
+duty-tank-module-optics-short = OPT
+duty-tank-module-lefttrack = Left track
+duty-tank-module-lefttrack-short = LT
+duty-tank-module-righttrack = Right track
+duty-tank-module-righttrack-short = RT
+duty-tank-module-tip = { $name }: { $pct } %
+
+duty-tank-fault-no-power = No power: switch the batteries on.
+duty-tank-fault-battery-low = Batteries are flat: the starter cannot crank the engine.
+duty-tank-fault-air-low = Not enough air in the cylinders.
+duty-tank-fault-fuel-valve = Fuel valve is closed.
+duty-tank-fault-fuel-pump = Boost pump is off: no fuel supply.
+duty-tank-fault-no-fuel = Fuel tanks are empty.
+duty-tank-fault-oil = Low oil pressure: run the oil pump.
+duty-tank-fault-cold = Engine is cold: switch the heater on.
+duty-tank-fault-engine-dead = Engine is broken.
+duty-tank-fault-stalled = Engine stalled.
+duty-tank-fault-crash = The impact stalled the engine.
+duty-tank-fault-overheat = Engine overheated.
+duty-tank-fault-fire = Fire in the engine compartment!
+duty-tank-fault-transmission = Transmission is broken.
+duty-tank-fault-track = Track is damaged.
+
+duty-tank-popup-gear-blocked = Cannot shift gears right now.
+duty-tank-popup-gear-auto = Gearbox is automatic: switch to manual.
+duty-tank-popup-hot-stop = Engine is hot: let it cool down at idle.
+duty-tank-popup-parking-on = Parking brake on.
+duty-tank-popup-parking-off = Parking brake released.
+duty-tank-popup-gearbox-manual = Gearbox set to manual.
+duty-tank-popup-gearbox-auto = Gearbox set to automatic.
+duty-tank-popup-tda-on = TDA on.
+duty-tank-popup-tda-off = TDA off.
+duty-tank-popup-tda-cold = Engine is not warm: TDA will not work.
+duty-tank-popup-autostart = Engine auto start initiated.
+duty-tank-popup-not-running = Engine is not running.
+
+ent-DutyActionTankEngine = Start or stop engine
+    .desc = Starts the engine with auto start or stops it.
+ent-DutyActionTankParkingBrake = Parking brake
+    .desc = Apply or release the parking brake.
+ent-DutyActionTankGearUp = Shift up
+    .desc = Shift to a higher gear (manual gearbox).
+ent-DutyActionTankGearDown = Shift down
+    .desc = Shift to a lower gear (manual gearbox).
+ent-DutyActionTankGearbox = Gearbox mode
+    .desc = Switch the gearbox between automatic and manual.
+ent-DutyActionTankTda = Smoke screen (TDA)
+    .desc = Toggle the thermal smoke system.
+ent-DutyActionTankExtinguisher = Fire extinguisher
+    .desc = Fire the suppression system to put out an engine compartment fire.
+ent-DutyActionTankPanel = Driver panel
+    .desc = Open the driver's instrument panel.
