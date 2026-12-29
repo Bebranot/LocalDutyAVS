@@ -2,6 +2,13 @@
 CLAUDE.md
 .claude/
 
+# Local agent instructions, workspace configuration and tools
+/AGENTS.md
+/.agents/
+/.codex/
+/.tools/roslyn/
+/.tools/duty-venv/
+
 # MSbuild binlog files
 *.binlog
 
