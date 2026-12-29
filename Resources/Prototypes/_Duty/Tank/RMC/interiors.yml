@@ -140,18 +140,10 @@
     - DutyActionTankGearDown
     - DutyActionTankTda
     - DutyActionTankExtinguisher
-  - type: VehicleWeaponsSeat
-    isPrimaryOperatorSeat: false
-    allowUiSelection: false
-    allowHotbarSelection: true
-    allowedHardpointTypes:
-    - HardpointTypeSupport
   - type: UserInterface
     interfaces:
       enum.DutyTankDriverUiKey.Key:
         type: DutyTankDriverBoundUserInterface
-      enum.VehicleWeaponsUiKey.Key:
-        type: VehicleWeaponsBoundUserInterface
 
 - type: entity
   parent: RMCSeatArmoredBase

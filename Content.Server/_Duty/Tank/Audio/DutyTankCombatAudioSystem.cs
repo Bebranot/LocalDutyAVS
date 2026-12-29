@@ -11,6 +11,7 @@ using Content.Shared.GameTicking;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
+using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -34,10 +35,11 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(0.5);
     private static readonly TimeSpan HitCooldown = TimeSpan.FromSeconds(0.2);
+    private static readonly TimeSpan RicochetCooldown = TimeSpan.FromSeconds(0.10);
 
     // Затвор открывается после отката, поддон вылетает уже из открытого затвора.
     private static readonly TimeSpan BreechDelay = TimeSpan.FromSeconds(0.45);
-    private static readonly TimeSpan StubDelay = TimeSpan.FromSeconds(1.1);
+    public static readonly TimeSpan StubDelay = TimeSpan.FromSeconds(1.1);
     private static readonly TimeSpan SparksDelay = TimeSpan.FromSeconds(0.35);
 
     private const float CannonTailRange = 30f;
@@ -72,6 +74,7 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
     private sealed class TankState
     {
         public TimeSpan NextSteam;
+        public TimeSpan NextRicochetSound;
     }
 
     public override void Initialize()
@@ -302,6 +305,44 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
         {
             PlayCrew(tank, cfg.HitInside, big ? -2f : -8f, duckable: true, duckWeight: 0.6f);
         }
+    }
+
+    /// <summary>Рикошет стрелкового боеприпаса (&lt;35 урона) от брони Т-90М: отдельный короткий кулдаун, не блокирует звуки реальных попаданий.</summary>
+    public void PlayRicochet(EntityUid tank, EntityCoordinates coords, float damage)
+    {
+        if (TerminatingOrDeleted(tank) || !TryComp(tank, out DutyTankAudioComponent? cfg))
+            return;
+
+        _combatState.RecordHit(tank, penetrated: false, damage);
+
+        if (!_states.TryGetValue(tank, out var state))
+        {
+            state = new TankState();
+            _states[tank] = state;
+        }
+
+        var now = _timing.CurTime;
+        if (now < state.NextRicochetSound)
+            return;
+
+        state.NextRicochetSound = now + RicochetCooldown;
+
+        if (cfg.Ricochet.Count > 0)
+        {
+            var ricochetParams = AudioParams.Default
+                .WithVolume(-4f)
+                .WithMaxDistance(HitRange)
+                .WithReferenceDistance(3f)
+                .WithPitchScale(_random.NextFloat(0.92f, 1.12f));
+
+            var sound = _random.Pick(cfg.Ricochet);
+            if (coords.IsValid(EntityManager))
+                _audio.PlayPvs(sound, coords, ricochetParams);
+            else
+                _audio.PlayPvs(sound, tank, ricochetParams);
+        }
+
+        PlayCrew(tank, cfg.HitInside, -12f, duckable: true, duckWeight: 0.4f);
     }
 
     /// <summary>Детонация/срыв боекомплекта.</summary>

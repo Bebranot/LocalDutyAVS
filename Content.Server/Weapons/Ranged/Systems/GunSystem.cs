@@ -1,7 +1,9 @@
 using System.Numerics;
 using Content.Shared.Vehicle.Components; // ADT-Tweak
 using Content.Server.Cargo.Systems;
+using Content.Server._Duty.Tank.Turret;
 using Content.Server.Weapons.Ranged.Components;
+using Content.Shared._Duty.Tank.Turret;
 using Content.Shared.Cargo;
 using Content.Shared.Damage;
 using Content.Shared.Projectiles;
@@ -30,6 +32,7 @@ public sealed partial class GunSystem : SharedGunSystem
     [Dependency] private PricingSystem _pricing = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedRMCFlamerSystem _rmcFlamer = default!; // ADT-Tweak
+    [Dependency] private DutyTankCasingEjectionSystem _dutyTankEject = default!; // _Duty: выброс гильз/поддонов Т-90М
 
     private const float DamagePitchVariation = 0.05f;
 
@@ -105,6 +108,7 @@ public sealed partial class GunSystem : SharedGunSystem
             {
                 // Cartridge shoots something else
                 case CartridgeAmmoComponent cartridge:
+                    var wasSpent = cartridge.Spent;
                     if (!cartridge.Spent)
                     {
                         var uid = Spawn(cartridge.Prototype, fromEnt);
@@ -135,7 +139,22 @@ public sealed partial class GunSystem : SharedGunSystem
 
                     // Something like ballistic might want to leave it in the container still
                     if (!cartridge.DeleteOnSpawn && !Containers.IsEntityInContainer(ent!.Value))
-                        EjectCartridge(ent.Value, angle);
+                    {
+                        // _Duty-start: пулемёты Т-90М используют собственный выброс гильз без спавна в корпусе/кабине
+                        if (TryComp<DutyTankCasingEjectorComponent>(gun.Owner, out var tankEjector) &&
+                            tankEjector.SuppressDefaultEject)
+                        {
+                            if (!wasSpent && tankEjector.Mode == DutyTankCasingEjectMode.VisualOnly)
+                                _dutyTankEject.TryEjectVisual(gun.Owner);
+
+                            Del(ent.Value);
+                        }
+                        else
+                        {
+                            EjectCartridge(ent.Value, angle);
+                        }
+                        // _Duty-end
+                    }
 
                     Dirty(ent!.Value, cartridge);
                     break;

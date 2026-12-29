@@ -316,6 +316,9 @@ public sealed partial class DutyTankCrewNoticeSystem : EntitySystem
             DutyTankModule.Autoloader => "duty-tank-damage-module-autoloader",
             DutyTankModule.Optics => "duty-tank-damage-module-optics",
             DutyTankModule.LeftTrack => "duty-tank-damage-module-lefttrack",
+            DutyTankModule.RightTrack => "duty-tank-damage-module-righttrack",
+            DutyTankModule.GunBreech => "duty-tank-damage-module-gunbreech",
+            DutyTankModule.AmmoRack => "duty-tank-damage-module-ammorack",
             _ => "duty-tank-damage-module-righttrack",
         };
     }
@@ -332,6 +335,8 @@ public sealed partial class DutyTankCrewNoticeSystem : EntitySystem
             DutyTankModule.TurretDrive => "duty-tank-notice-broken-turretdrive",
             DutyTankModule.Autoloader => "duty-tank-notice-broken-autoloader",
             DutyTankModule.Optics => "duty-tank-notice-broken-optics",
+            DutyTankModule.GunBreech => "duty-tank-notice-broken-gunbreech",
+            DutyTankModule.AmmoRack => "duty-tank-notice-broken-ammorack",
             _ => "duty-tank-notice-broken-track",
         };
     }

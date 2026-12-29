@@ -56,6 +56,29 @@
   - type: ShootAtFixedPoint
   # Темп задаёт автомат заряжания (DutyTankAutoloader), а не пушка
   - type: DutyTankCannon
+  # Выброс металлического поддона сгораемого заряда через кормовой люк башни (синхронно со StubDelay)
+  - type: DutyTankCasingEjector
+    mode: PersistentEntity
+    spawnProto: DutyTankSpentStub125
+    visualRsi: Objects/Weapons/Guns/Ammunition/Casings/large_casing.rsi
+    visualState: base-spent
+    visualScale: "1.0,1.0"
+    visualColor: "#9A8F7D"
+    localOffset: "0,0.62"
+    localDirection: "0,1"
+    spreadDegrees: 22
+    minDistance: 1.8
+    maxDistance: 3.0
+    arcHeight: 0.58
+    flightDuration: 0.56
+    spinSpeed: 10
+    lingerDuration: 0
+    landSound:
+      path: /Audio/Weapons/Guns/Casings/casing_fall_2.ogg
+    landVolume: -2
+    landMinPitch: 0.58
+    landMaxPitch: 0.72
+    soundCooldown: 0.1
   - type: Gun
     fireRate: 1
     projectileSpeed: 60
@@ -170,6 +193,27 @@
     offsetRotatesWithTurret: true
     # спарен с пушкой и спрятан в маске: своего оверлея нет
     pixelOffset: "4,-24"
+  # Лёгкий визуальный выброс стреляных гильз 7,62 через окно на правой (на экране) щеке башни
+  - type: DutyTankCasingEjector
+    mode: VisualOnly
+    visualRsi: Objects/Weapons/Guns/Ammunition/Casings/ammo_casing.rsi
+    visualState: base-spent
+    visualScale: "0.78,0.78"
+    localOffset: "0.58,-0.38"
+    localDirection: "0.94,0.34"
+    spreadDegrees: 18
+    minDistance: 1.35
+    maxDistance: 2.6
+    arcHeight: 0.30
+    flightDuration: 0.32
+    spinSpeed: 18
+    lingerDuration: 10
+    landSound:
+      path: /Audio/Weapons/Guns/Casings/casing_fall_2.ogg
+    landVolume: -9
+    landMinPitch: 1.0
+    landMaxPitch: 1.22
+    soundCooldown: 0.22
   - type: Gun
     fireRate: 10
     projectileSpeed: 45
@@ -229,6 +273,27 @@
   - type: HardpointVisual
     vehicleState: t60p3m_0
     damagedVehicleState: t60p3m_1
+  # ДУМВ вращается независимо от башни; гильзы 12,7 уходят вправо (по стволу — в -X от приёмника)
+  - type: DutyTankCasingEjector
+    mode: VisualOnly
+    visualRsi: Objects/Weapons/Guns/Ammunition/Casings/large_casing.rsi
+    visualState: base-spent
+    visualScale: "0.92,0.92"
+    localOffset: "-0.58,-0.05"
+    localDirection: "-0.95,0.31"
+    spreadDegrees: 16
+    minDistance: 1.35
+    maxDistance: 2.85
+    arcHeight: 0.38
+    flightDuration: 0.38
+    spinSpeed: 14
+    lingerDuration: 12
+    landSound:
+      path: /Audio/Weapons/Guns/Casings/casing_fall_2.ogg
+    landVolume: -6
+    landMinPitch: 0.78
+    landMaxPitch: 0.94
+    soundCooldown: 0.18
   - type: Gun
     fireRate: 8
     projectileSpeed: 50

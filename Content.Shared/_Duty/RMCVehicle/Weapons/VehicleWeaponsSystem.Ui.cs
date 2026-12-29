@@ -49,6 +49,12 @@ public sealed partial class VehicleWeaponsSystem
         if (viewer == default || !Exists(viewer))
             return;
 
+        if (!CanAccessWeaponsUi(ent.Owner, ent.Comp))
+        {
+            _ui.CloseUi(ent.Owner, VehicleWeaponsUiKey.Key, viewer);
+            return;
+        }
+
         UpdateWeaponsUi(ent.Owner, vehicleUid, weapons, operatorUid: viewer);
     }
 
@@ -66,7 +72,10 @@ public sealed partial class VehicleWeaponsSystem
         if (args.Actor == default || !Exists(args.Actor))
             return;
 
-        if (!CanUseHardpointActions(args.Actor, forUi: true))
+        if (!TryComp(args.Actor, out BuckleComponent? buckle) || buckle.BuckledTo != ent.Owner)
+            return;
+
+        if (!CanAccessWeaponsUi(ent.Owner, ent.Comp) || !CanUseHardpointActions(args.Actor, forUi: true))
             return;
 
         var mountedWeapon = args.MountedEntity != null
@@ -92,6 +101,9 @@ public sealed partial class VehicleWeaponsSystem
             return;
 
         if (!TryComp(args.Actor, out BuckleComponent? buckle) || buckle.BuckledTo != ent.Owner)
+            return;
+
+        if (!CanAccessWeaponsUi(ent.Owner, ent.Comp))
             return;
 
         HardpointSlotsComponent? hardpoints = null;
@@ -147,6 +159,9 @@ public sealed partial class VehicleWeaponsSystem
         if (!TryComp(args.Actor, out BuckleComponent? buckle) || buckle.BuckledTo != ent.Owner)
             return;
 
+        if (!CanAccessWeaponsUi(ent.Owner, ent.Comp))
+            return;
+
         // _Duty: развёртываемой техники (автотурель) из RMC не портировали — переключателю нечего менять.
         UpdateWeaponsUiForAllOperators(vehicleUid, weapons);
     }
@@ -164,6 +179,26 @@ public sealed partial class VehicleWeaponsSystem
 
         if (!TryComp(seat, out VehicleWeaponsSeatComponent? seatComp))
             return;
+
+        if (!CanAccessWeaponsUi(seat, seatComp))
+        {
+            seatComp.Ui = new VehicleWeaponsUiState(
+                GetNetEntity(vehicle),
+                new List<VehicleWeaponsUiEntry>(),
+                false,
+                false,
+                false,
+                false,
+                canOperate: false,
+                isLookingOutside: false,
+                allowUiSelection: false);
+            Dirty(seat, seatComp);
+
+            if (operatorUid is { } blockedUid && Exists(blockedUid))
+                _ui.CloseUi(seat, VehicleWeaponsUiKey.Key, blockedUid);
+
+            return;
+        }
 
         if (!Resolve(vehicle, ref weapons, logMissing: false))
             return;
@@ -225,6 +260,9 @@ public sealed partial class VehicleWeaponsSystem
 
         foreach (var mountedSlot in mountedSlots)
         {
+            if (!IsWeaponHardpointCandidate(mountedSlot))
+                continue;
+
             entries.Add(CreateMountedSlotUiEntry(
                 mountedSlot,
                 weapons,
@@ -636,11 +674,17 @@ public sealed partial class VehicleWeaponsSystem
             if (operatorComp.Vehicle != vehicle)
                 continue;
 
-            if (!TryGetUserWeaponsSeat(operatorUid, out var seat, out _))
+            if (!TryGetUserWeaponsSeat(operatorUid, out var seat, out var seatComp))
                 continue;
 
             if (refreshActions)
                 RefreshHardpointActions(operatorUid, vehicle, weapons, operatorComp, hardpoints, itemSlots);
+
+            if (!CanAccessWeaponsUi(seat, seatComp))
+            {
+                _ui.CloseUi(seat, VehicleWeaponsUiKey.Key, operatorUid);
+                continue;
+            }
 
             UpdateWeaponsUi(seat, vehicle, weapons, hardpoints, itemSlots, operatorUid);
         }

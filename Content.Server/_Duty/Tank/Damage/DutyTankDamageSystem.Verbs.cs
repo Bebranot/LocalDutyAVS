@@ -49,6 +49,7 @@ public sealed partial class DutyTankDamageSystem
     {
         SubscribeLocalEvent<DutyTankDamageComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);
         SubscribeLocalEvent<DutyTankDamageComponent, DutyTankRepairDoAfterEvent>(OnRepairDoAfter);
+        SubscribeLocalEvent<DutyTankDamageComponent, DutyTankReliktRepairDoAfterEvent>(OnReliktRepairDoAfter);
         SubscribeLocalEvent<DutyTankDamageComponent, DutyTankFireFightDoAfterEvent>(OnFireFightDoAfter);
         SubscribeLocalEvent<DutyTankDamageComponent, ExaminedEvent>(OnExamined);
     }
@@ -66,6 +67,9 @@ public sealed partial class DutyTankDamageSystem
             DutyTankModule.Autoloader => "duty-tank-damage-module-autoloader",
             DutyTankModule.Optics => "duty-tank-damage-module-optics",
             DutyTankModule.LeftTrack => "duty-tank-damage-module-lefttrack",
+            DutyTankModule.RightTrack => "duty-tank-damage-module-righttrack",
+            DutyTankModule.GunBreech => "duty-tank-damage-module-gunbreech",
+            DutyTankModule.AmmoRack => "duty-tank-damage-module-ammorack",
             _ => "duty-tank-damage-module-righttrack",
         });
     }
@@ -106,11 +110,26 @@ public sealed partial class DutyTankDamageSystem
             {
                 Text = Loc.GetString("duty-tank-damage-verb-repair", ("module", ModuleName(module)), ("percent", (int) health)),
                 Category = RepairCategory,
-                Disabled = modules.OnFire,
-                Message = modules.OnFire ? Loc.GetString("duty-tank-damage-repair-burning") : null,
+                Disabled = modules.OnFire || modules.CookOffActive,
+                Message = modules.OnFire || modules.CookOffActive ? Loc.GetString("duty-tank-damage-repair-burning") : null,
                 Impact = LogImpact.Low,
                 Act = () => _tool.UseTool(held, user, ent, ent.Comp.RepairTime, quality,
                     new DutyTankRepairDoAfterEvent(target)),
+            });
+        }
+
+        // Восстановление израсходованных блоков ДЗ «Реликт» по секторам (ключом снаружи).
+        if (HasActiveRelikt(ent.Owner) && _tool.HasQuality(held, Anchoring.Id) && HasDepletedReliktSector(ent.Comp))
+        {
+            args.Verbs.Add(new AlternativeVerb
+            {
+                Text = Loc.GetString("duty-tank-damage-verb-restore-relikt"),
+                Category = RepairCategory,
+                Disabled = modules.OnFire || modules.CookOffActive,
+                Message = modules.OnFire || modules.CookOffActive ? Loc.GetString("duty-tank-damage-repair-burning") : null,
+                Impact = LogImpact.Low,
+                Act = () => _tool.UseTool(held, user, ent, ent.Comp.RepairTime, Anchoring,
+                    new DutyTankReliktRepairDoAfterEvent()),
             });
         }
 
@@ -176,7 +195,7 @@ public sealed partial class DutyTankDamageSystem
 
         args.Handled = true;
 
-        if (modules.OnFire)
+        if (modules.OnFire || modules.CookOffActive)
         {
             _popup.PopupEntity(Loc.GetString("duty-tank-damage-repair-burning"), ent, args.User, PopupType.MediumCaution);
             return;
@@ -192,6 +211,27 @@ public sealed partial class DutyTankDamageSystem
 
         var key = isTrack && dropped ? "duty-tank-damage-track-restored" : "duty-tank-damage-repaired";
         _popup.PopupEntity(Loc.GetString(key, ("module", ModuleName(module))), ent, args.User);
+    }
+
+    private void OnReliktRepairDoAfter(Entity<DutyTankDamageComponent> ent, ref DutyTankReliktRepairDoAfterEvent args)
+    {
+        if (args.Cancelled || args.Handled || !TryComp(ent, out DutyTankModulesComponent? modules))
+            return;
+
+        args.Handled = true;
+
+        if (modules.OnFire || modules.CookOffActive)
+        {
+            _popup.PopupEntity(Loc.GetString("duty-tank-damage-repair-burning"), ent, args.User, PopupType.MediumCaution);
+            return;
+        }
+
+        if (!HasActiveRelikt(ent.Owner))
+            return;
+
+        RestoreReliktSectors(ent.Comp, ent.Comp.ReliktRepairRestore);
+        _audio.PlayPvs(ent.Comp.RepairSound, ent);
+        _popup.PopupEntity(Loc.GetString("duty-tank-damage-relikt-restored"), ent, args.User);
     }
 
     private void OnFireFightDoAfter(Entity<DutyTankDamageComponent> ent, ref DutyTankFireFightDoAfterEvent args)
@@ -289,8 +329,26 @@ public sealed partial class DutyTankDamageSystem
 
         using (args.PushGroup(nameof(DutyTankDamageComponent)))
         {
+            if (modules.CookOffActive)
+            {
+                var left = Math.Max(0, (int) MathF.Ceiling((float) (modules.CookOffUntil - _timing.CurTime).TotalSeconds));
+                args.PushMarkup(Loc.GetString("duty-tank-damage-examine-cookoff", ("seconds", left)));
+            }
+
             if (modules.OnFire)
                 args.PushMarkup(Loc.GetString("duty-tank-damage-examine-fire"));
+
+            if (HasActiveRelikt(ent.Owner))
+            {
+                var front = (int) MathF.Round(GetReliktSectorCharge(ent.Comp, DutyTankArmorSector.Front));
+                var left = (int) MathF.Round(GetReliktSectorCharge(ent.Comp, DutyTankArmorSector.Left));
+                var right = (int) MathF.Round(GetReliktSectorCharge(ent.Comp, DutyTankArmorSector.Right));
+                if (front < 100 || left < 100 || right < 100)
+                {
+                    args.PushMarkup(Loc.GetString("duty-tank-damage-examine-relikt",
+                        ("front", front), ("left", left), ("right", right)));
+                }
+            }
 
             if (!_modules.IsWorking(ent, DutyTankModule.LeftTrack, modules))
                 args.PushMarkup(Loc.GetString("duty-tank-damage-examine-track-left"));

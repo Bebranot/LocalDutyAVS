@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Content.Shared._RMC14.Weapons.Ranged;
+using Content.Shared.Popups;
 using Content.Shared.Vehicle.Components;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
@@ -29,16 +30,19 @@ public sealed class VehicleTurretSystem : EntitySystem
     private const float PixelsPerMeter = 32f;
     private const float FireAlignmentToleranceDegrees = 2f;
 
-    // _Duty: максимальное отклонение выстрела (в обе стороны), если оптика Т-90М разбита / ниже 50 %
+    // _Duty: максимальное отклонение выстрела (в обе стороны), если оптика или казённик Т-90М повреждены
     private const float OpticsBrokenScatterDegrees = 3.5f;
     private const float OpticsDamagedScatterDegrees = 1.5f;
+    private const float BreechDamagedScatterDegrees = 1.2f;
 
     [Dependency] private readonly SharedContainerSystem _container = default!;
     [Dependency] private readonly INetManager _net = default!;
     [Dependency] private readonly ISharedPlayerManager _player = default!;
+    [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
-    // _Duty: питание привода башни танка
+    // _Duty: питание привода башни танка и проверка модулей
+    [Dependency] private readonly DutyTankModulesSystem _dutyModules = default!;
     [Dependency] private readonly DutyTankTurretPowerSystem _dutyPower = default!;
 
     private readonly List<(EntityUid Uid, VehicleTurretComponent Turret, EntityUid Vehicle, EntityUid AnchorUid, VehicleTurretComponent AnchorTurret)> _deferredTransforms = new();
@@ -866,6 +870,19 @@ public sealed class VehicleTurretSystem : EntitySystem
             return;
         }
 
+        // _Duty: заклиненный казённик (0% здоровья) блокирует стрельбу из основного орудия до ремонта (независимо от электропитания).
+        if (HasComp<DutyTankCannonComponent>(ent.Owner)
+            && TryGetVehicle(ent.Owner, out var breechVehicle)
+            && HasComp<DutyTankModulesComponent>(breechVehicle)
+            && !_dutyModules.IsWorking(breechVehicle, DutyTankModule.GunBreech))
+        {
+            args.Cancelled = true;
+            args.ResetCooldown = true;
+            if (_net.IsServer)
+                _popup.PopupEntity(Loc.GetString("duty-tank-damage-breech-jammed"), args.User, args.User, PopupType.MediumCaution);
+            return;
+        }
+
         if (!TryResolveRotationTarget(ent.Owner, ent.Comp, out var targetUid, out var targetTurret))
             return;
 
@@ -941,6 +958,8 @@ public sealed class VehicleTurretSystem : EntitySystem
 
         var fraction = _dutyPower.GetFraction(vehicle, DutyTankModule.Optics);
         var maxDegrees = fraction <= 0f ? OpticsBrokenScatterDegrees : fraction < 0.5f ? OpticsDamagedScatterDegrees : 0f;
+        if (HasComp<DutyTankCannonComponent>(gun) && _dutyModules.GetFraction(vehicle, DutyTankModule.GunBreech) < 0.5f)
+            maxDegrees += BreechDamagedScatterDegrees;
         if (maxDegrees <= 0f)
             return;
 

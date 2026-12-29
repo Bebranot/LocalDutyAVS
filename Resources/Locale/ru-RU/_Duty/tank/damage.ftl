@@ -7,6 +7,14 @@ duty-tank-damage-module-autoloader = автомат заряжания
 duty-tank-damage-module-optics = прицельные приборы
 duty-tank-damage-module-lefttrack = левая гусеница
 duty-tank-damage-module-righttrack = правая гусеница
+duty-tank-damage-module-gunbreech = казённик
+duty-tank-damage-module-ammorack = боеукладка
+
+duty-tank-damage-sector-front = лоб
+duty-tank-damage-sector-left = левый борт
+duty-tank-damage-sector-right = правый борт
+duty-tank-damage-sector-rear = корма
+duty-tank-damage-sector-unknown = корпус
 
 duty-tank-damage-module-failed = { CAPITALIZE($module) } выведен из строя!
 duty-tank-damage-track-dropped-left = Сброшена левая гусеница!
@@ -14,6 +22,11 @@ duty-tank-damage-track-dropped-right = Сброшена правая гусен�
 duty-tank-damage-fire-started = Пожар в МТО!
 duty-tank-damage-fire-out = Пожар потушен.
 duty-tank-damage-shrapnel = Осколки брони впились в вас!
+duty-tank-damage-relikt-depleted = ДЗ «Реликт» сорвана ({ $sector })!
+duty-tank-damage-breech-jammed = Казённик заклинен: выстрел невозможен, нужен ремонт снаружи гаечным ключом!
+duty-tank-damage-cookoff-started = ВОЗГОРАНИЕ БОЕУКЛАДКИ! Детонация через { $seconds } с — тушите ППО или покиньте машину!
+duty-tank-damage-cookoff-tick = УГРОЗА ДЕТОНАЦИИ БК: { $seconds } с!
+duty-tank-damage-cookoff-stopped = Угроза детонации снята, но боеукладка повреждена.
 duty-tank-damage-ammo-detonation = ДЕТОНАЦИЯ БОЕКОМПЛЕКТА! ВСЕМ ПОКИНУТЬ МАШИНУ!
 duty-tank-damage-emp = Электромагнитный импульс! Аккумуляторы, привод башни и автомат заряжания отключены на { $seconds } с.
 
@@ -25,6 +38,8 @@ duty-tank-damage-verb-repair-category = Ремонт
 duty-tank-damage-verb-repair = { CAPITALIZE($module) } ({ $percent }%)
 duty-tank-damage-repair-burning = Танк горит, ремонт невозможен.
 duty-tank-damage-repaired = { CAPITALIZE($module) }: отремонтировано.
+duty-tank-damage-verb-restore-relikt = Восстановить блоки ДЗ «Реликт»
+duty-tank-damage-relikt-restored = Сектора ДЗ «Реликт» частично восстановлены.
 duty-tank-damage-track-restored = Гусеница натянута обратно.
 duty-tank-damage-verb-extinguish = Потушить МТО
 duty-tank-damage-verb-insert-cylinder = Вставить баллон
@@ -33,7 +48,9 @@ duty-tank-damage-verb-charge = Зарядить АКБ
 duty-tank-damage-cell-empty = Ячейка пуста.
 duty-tank-damage-charged = Аккумуляторы заряжены до { $percent }%.
 
+duty-tank-damage-examine-cookoff = [color=red]Боеукладка дымит — угроза детонации через { $seconds } с![/color]
 duty-tank-damage-examine-fire = [color=red]Из моторного отделения идёт огонь и дым![/color]
+duty-tank-damage-examine-relikt = [color=yellow]ДЗ «Реликт»: лоб { $front }%, левый борт { $left }%, правый борт { $right }%.[/color]
 duty-tank-damage-examine-track-left = [color=orange]Левая гусеница сброшена.[/color]
 duty-tank-damage-examine-track-right = [color=orange]Правая гусеница сброшена.[/color]
 duty-tank-damage-examine-broken = [color=orange]Выведено из строя: { $module }.[/color]

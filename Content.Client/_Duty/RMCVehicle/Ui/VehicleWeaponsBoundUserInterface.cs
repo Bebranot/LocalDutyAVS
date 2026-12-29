@@ -1,12 +1,15 @@
 using System;
 using Content.Shared._RMC14.UserInterface;
 using Content.Shared._RMC14.Vehicle;
+using Content.Shared.Buckle.Components;
+using Robust.Client.Player;
 using Robust.Client.UserInterface;
 
 namespace Content.Client._RMC14.Vehicle.Ui;
 
 public sealed class VehicleWeaponsBoundUserInterface : BoundUserInterface, IRefreshableBui
 {
+    private readonly IPlayerManager _player = IoCManager.Resolve<IPlayerManager>();
     private VehicleWeaponsMenu? _menu;
 
     public VehicleWeaponsBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
@@ -16,6 +19,12 @@ public sealed class VehicleWeaponsBoundUserInterface : BoundUserInterface, IRefr
     protected override void Open()
     {
         base.Open();
+
+        if (!IsLocalSeatAuthorized(out _))
+        {
+            Close();
+            return;
+        }
 
         _menu = new VehicleWeaponsMenu();
         _menu.OnClose += Close;
@@ -51,13 +60,19 @@ public sealed class VehicleWeaponsBoundUserInterface : BoundUserInterface, IRefr
         if (_menu is not { IsOpen: true })
             return;
 
-        if (!EntMan.EntityExists(Owner) || !EntMan.TryGetComponent(Owner, out VehicleWeaponsSeatComponent? seat))
+        if (!IsLocalSeatAuthorized(out var seat))
         {
             Close();
             return;
         }
 
         var weaponsState = seat.Ui;
+        if (weaponsState.Vehicle.Valid && !weaponsState.AllowUiSelection)
+        {
+            Close();
+            return;
+        }
+
         if (weaponsState.Vehicle.Valid &&
             EntMan.TryGetEntity(weaponsState.Vehicle, out var vehicleUid) &&
             vehicleUid != null &&
@@ -68,6 +83,30 @@ public sealed class VehicleWeaponsBoundUserInterface : BoundUserInterface, IRefr
         }
 
         _menu.UpdateState(weaponsState);
+    }
+
+    private bool IsLocalSeatAuthorized(out VehicleWeaponsSeatComponent seat)
+    {
+        seat = default!;
+
+        if (!EntMan.EntityExists(Owner) ||
+            !EntMan.TryGetComponent(Owner, out VehicleWeaponsSeatComponent? seatComp))
+        {
+            return false;
+        }
+
+        if (!seatComp.AllowUiSelection || EntMan.HasComponent<VehicleDriverSeatComponent>(Owner))
+            return false;
+
+        if (_player.LocalEntity is not { } local ||
+            !EntMan.TryGetComponent(local, out BuckleComponent? buckle) ||
+            buckle.BuckledTo != Owner)
+        {
+            return false;
+        }
+
+        seat = seatComp;
+        return true;
     }
 
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)

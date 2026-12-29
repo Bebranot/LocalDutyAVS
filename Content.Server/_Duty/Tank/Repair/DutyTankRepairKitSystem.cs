@@ -39,6 +39,8 @@ public sealed class DutyTankRepairKitSystem : EntitySystem
         DutyTankModule.Transmission,
         DutyTankModule.Fuel,
         DutyTankModule.TurretDrive,
+        DutyTankModule.GunBreech,
+        DutyTankModule.AmmoRack,
         DutyTankModule.Autoloader,
         DutyTankModule.Battery,
         DutyTankModule.Optics,
@@ -109,7 +111,7 @@ public sealed class DutyTankRepairKitSystem : EntitySystem
             return false;
         }
 
-        if (comp.OnFire)
+        if (comp.OnFire || comp.CookOffActive)
         {
             _popup.PopupEntity(Loc.GetString("duty-tank-damage-repair-burning"), user, user, PopupType.MediumCaution);
             return false;
@@ -250,6 +252,17 @@ public sealed class DutyTankRepairKitSystem : EntitySystem
 
                 worked = true;
                 _audio.PlayPvs(comp.StageSound, tank);
+
+                // Латание корпуса попутно восстанавливает часть повреждённых секторов ДЗ «Реликт».
+                if (TryComp(tank, out DutyTankDamageComponent? damageComp))
+                {
+                    foreach (var sector in new[] { DutyTankArmorSector.Front, DutyTankArmorSector.Left, DutyTankArmorSector.Right })
+                    {
+                        if (damageComp.ReliktSectorCharge.TryGetValue(sector, out var charge) && charge < DutyTankDamageComponent.MaxReliktSectorCharge)
+                            damageComp.ReliktSectorCharge[sector] = MathF.Min(DutyTankDamageComponent.MaxReliktSectorCharge, charge + 25f);
+                    }
+                }
+
                 _hardpoints.DutyTryGetFrameFraction(tank, out var fraction);
                 _popup.PopupEntity(Loc.GetString("duty-tank-repair-kit-hull-done", ("percent", (int) (fraction * 100f))), tank, user);
                 break;
@@ -379,6 +392,9 @@ public sealed class DutyTankRepairKitSystem : EntitySystem
             DutyTankModule.Autoloader => "duty-tank-damage-module-autoloader",
             DutyTankModule.Optics => "duty-tank-damage-module-optics",
             DutyTankModule.LeftTrack => "duty-tank-damage-module-lefttrack",
+            DutyTankModule.RightTrack => "duty-tank-damage-module-righttrack",
+            DutyTankModule.GunBreech => "duty-tank-damage-module-gunbreech",
+            DutyTankModule.AmmoRack => "duty-tank-damage-module-ammorack",
             _ => "duty-tank-damage-module-righttrack",
         });
     }

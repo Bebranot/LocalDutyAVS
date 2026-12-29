@@ -54,6 +54,8 @@ duty-tank-notice-broken-battery = АКБ разбиты: без работающ
 duty-tank-notice-broken-turretdrive = Привод башни разбит: только маховиками, без стабилизации. Ремонт — мультитул.
 duty-tank-notice-broken-autoloader = Автомат заряжания разбит: заряжание вручную, 25 с. Ремонт — мультитул.
 duty-tank-notice-broken-optics = Прицельные приборы разбиты. Ремонт — гаечный ключ.
+duty-tank-notice-broken-gunbreech = Казённик заклинен: основная пушка не стреляет. Ремонт снаружи — гаечный ключ.
+duty-tank-notice-broken-ammorack = Боеукладка пробита! Срочно потушите пожар ППО или покиньте машину; ремонт — гаечный ключ.
 duty-tank-notice-broken-track = Слетела { $module }: танк тянет в сторону. Натяните её снаружи ломом.
 
 ## Бой

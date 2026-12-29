@@ -27,6 +27,9 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
 {
     private static readonly EntProtoId HardpointSelectActionId = "ActionVehicleSelectHardpoint";
     private static readonly EntProtoId HardpointTypeSupport = "HardpointTypeSupport";
+    private static readonly EntProtoId HardpointTypeWheel = "HardpointTypeWheel";
+    private static readonly EntProtoId HardpointTypeArmor = "HardpointTypeArmor";
+    private static readonly EntProtoId HardpointTypeTurret = "HardpointTypeTurret";
 
     [Dependency] private readonly SharedActionsSystem _actions = default!;
     [Dependency] private readonly SharedContentEyeSystem _contentEye = default!;
@@ -125,7 +128,11 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
 
         UpdateGunnerView(args.Buckle.Owner, vehicleUid, ent.Comp);
 
-        _ui.OpenUi(ent.Owner, VehicleWeaponsUiKey.Key, args.Buckle.Owner);
+        if (CanAccessWeaponsUi(ent.Owner, ent.Comp))
+            _ui.OpenUi(ent.Owner, VehicleWeaponsUiKey.Key, args.Buckle.Owner);
+        else
+            _ui.CloseUi(ent.Owner, VehicleWeaponsUiKey.Key, args.Buckle.Owner);
+
         UpdateWeaponsUiForAllOperators(vehicleUid, weapons);
     }
 
@@ -246,7 +253,7 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
             return false;
         }
 
-        if (fromUi && !seatComp.AllowUiSelection)
+        if (fromUi && !CanAccessWeaponsUi(seat, seatComp))
             return false;
 
         if (!fromUi && !seatComp.AllowHotbarSelection)
@@ -286,13 +293,13 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
 
         if (!Exists(mountedWeapon.Value) ||
             !_topology.TryGetMountedSlotByItem(vehicleUid, mountedWeapon.Value, out var mountedSlot, hardpoints, itemSlots) ||
-            !HasComp<GunComponent>(mountedWeapon.Value) ||
-            !HasComp<VehicleTurretComponent>(mountedWeapon.Value) ||
-            !TryGetMountedWeaponHardpointType(vehicleUid, mountedWeapon.Value, out var hardpointType, hardpoints, itemSlots) ||
-            !IsHardpointTypeAllowed(seatComp, hardpointType))
+            !IsWeaponHardpointCandidate(mountedSlot) ||
+            !IsHardpointTypeAllowed(seatComp, mountedSlot.HardpointType))
         {
             return false;
         }
+
+        var hardpointType = mountedSlot.HardpointType;
 
         var sharedSelection = IsSharedHardpointType(hardpointType);
         if (!sharedSelection &&
@@ -542,7 +549,8 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
         {
             if (!Exists(entry.Key) ||
                 !Exists(entry.Value) ||
-                !_topology.TryGetMountedSlotByItem(vehicle, entry.Key, out _, hardpoints, itemSlots))
+                !_topology.TryGetMountedSlotByItem(vehicle, entry.Key, out var mountedSlot, hardpoints, itemSlots) ||
+                !IsWeaponHardpointCandidate(mountedSlot))
             {
                 weapons.HardpointOperators.Remove(entry.Key);
             }
@@ -552,7 +560,8 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
         {
             if (!Exists(entry.Key) ||
                 !Exists(entry.Value) ||
-                !_topology.TryGetMountedSlotByItem(vehicle, entry.Value, out _, hardpoints, itemSlots))
+                !_topology.TryGetMountedSlotByItem(vehicle, entry.Value, out var mountedSlot, hardpoints, itemSlots) ||
+                !IsWeaponHardpointCandidate(mountedSlot))
             {
                 weapons.OperatorSelections.Remove(entry.Key);
             }
@@ -601,6 +610,41 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
 
         hardpointType = mountedSlot.HardpointType;
         return true;
+    }
+
+    private bool CanAccessWeaponsUi(EntityUid seat, VehicleWeaponsSeatComponent seatComp)
+    {
+        if (!seatComp.AllowUiSelection)
+            return false;
+
+        // Мехвод не должен видеть интерфейс вооружения и боеприпасов даже при наличии VehicleWeaponsSeat.
+        if (HasComp<VehicleDriverSeatComponent>(seat))
+            return false;
+
+        return true;
+    }
+
+    private bool IsWeaponHardpointCandidate(VehicleMountedSlot mountedSlot)
+    {
+        if (mountedSlot.Item is not { } item || !Exists(item))
+            return false;
+
+        // Исключаем ходовую, броню, служебные модули и саму башню по возможностям/типу, а не по локализованным именам.
+        if (HasComp<VehicleWheelItemComponent>(item) ||
+            HasComp<VehicleArmorHardpointComponent>(item) ||
+            HasComp<VehicleSpotlightModifierComponent>(item))
+        {
+            return false;
+        }
+
+        if (mountedSlot.HardpointType == HardpointTypeWheel ||
+            mountedSlot.HardpointType == HardpointTypeArmor ||
+            mountedSlot.HardpointType == HardpointTypeTurret)
+        {
+            return false;
+        }
+
+        return HasComp<VehicleTurretComponent>(item) && HasComp<GunComponent>(item);
     }
 
     private bool IsHardpointTypeAllowed(VehicleWeaponsSeatComponent seatComp, EntProtoId hardpointType)
@@ -663,8 +707,7 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
         if (TryComp(operatorUid, out VehicleWeaponsOperatorComponent? operatorComp) &&
             operatorComp.Vehicle == vehicle &&
             operatorComp.SelectedWeapon is { } operatorWeapon &&
-            Exists(operatorWeapon) &&
-            HasComp<GunComponent>(operatorWeapon))
+            IsSelectableMountedWeapon(vehicle, operatorWeapon))
         {
             weapon = operatorWeapon;
             return true;
@@ -679,8 +722,7 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
 
         if (weapons.Operator == operatorUid &&
             weapons.SelectedWeapon is { } primaryWeapon &&
-            Exists(primaryWeapon) &&
-            HasComp<GunComponent>(primaryWeapon))
+            IsSelectableMountedWeapon(vehicle, primaryWeapon))
         {
             weapon = primaryWeapon;
             return true;
@@ -755,8 +797,7 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
         ItemSlotsComponent? itemSlots = null)
     {
         return Exists(mountedWeapon) &&
-               HasComp<VehicleTurretComponent>(mountedWeapon) &&
-               HasComp<GunComponent>(mountedWeapon) &&
-               _topology.TryGetMountedSlotByItem(vehicle, mountedWeapon, out _, hardpoints, itemSlots);
+               _topology.TryGetMountedSlotByItem(vehicle, mountedWeapon, out var mountedSlot, hardpoints, itemSlots) &&
+               IsWeaponHardpointCandidate(mountedSlot);
     }
 }

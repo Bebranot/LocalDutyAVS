@@ -84,6 +84,8 @@ public sealed class DutyTankCombatStateSystem : EntitySystem
         DutyTankModule.Engine,
         DutyTankModule.Autoloader,
         DutyTankModule.TurretDrive,
+        DutyTankModule.GunBreech,
+        DutyTankModule.AmmoRack,
     };
 
     private static readonly DutyTankModule[] AllModules = Enum.GetValues<DutyTankModule>();

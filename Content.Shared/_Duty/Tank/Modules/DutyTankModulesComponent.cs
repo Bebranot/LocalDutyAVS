@@ -19,6 +19,8 @@ public enum DutyTankModule : byte
     Optics,
     LeftTrack,
     RightTrack,
+    GunBreech,
+    AmmoRack,
 }
 
 /// <summary>
@@ -37,6 +39,14 @@ public sealed partial class DutyTankModulesComponent : Component
     /// <summary>Пожар в МТО.</summary>
     [DataField, AutoNetworkedField]
     public bool OnFire;
+
+    /// <summary>Идёт активная угроза детонации боеукладки (cook-off): у экипажа есть время потушить пожар или покинуть машину.</summary>
+    [DataField, AutoNetworkedField]
+    public bool CookOffActive;
+
+    /// <summary>Момент детонации боеукладки при активном cook-off.</summary>
+    [DataField, AutoNetworkedField, AutoPausedField]
+    public TimeSpan CookOffUntil;
 
     /// <summary>Баллоны ППО.</summary>
     [DataField, AutoNetworkedField]

@@ -56,6 +56,8 @@ ent-DutyTankRound125APFSDS = выстрел 125 мм БОПС
 ent-DutyTankRound125HEFrag = выстрел 125 мм ОФС
 ent-DutyTankRound125HEAT = выстрел 125 мм КС
 ent-DutyTankRound127 = патрон (12,7×108)
+ent-DutyTankSpentStub125 = поддон 125 мм выстрела
+    .desc = Закопчённый металлический поддон от сгораемого метательного заряда 125 мм пушки 2А46М-5.
 
 # --- Общая техника RMC ---
 ent-ActionVehicleToggleView = Сменить вид

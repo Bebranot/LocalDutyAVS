@@ -78,7 +78,9 @@ public sealed partial class HardpointSystem : EntitySystem
         SubscribeLocalEvent<HardpointSlotsComponent, EntInsertedIntoContainerMessage>(OnInserted);
         SubscribeLocalEvent<HardpointSlotsComponent, EntRemovedFromContainerMessage>(OnRemoved);
         SubscribeLocalEvent<HardpointSlotsComponent, VehicleCanRunEvent>(OnVehicleCanRun);
-        SubscribeLocalEvent<HardpointSlotsComponent, DamageModifyEvent>(OnVehicleDamageModify);
+        SubscribeLocalEvent<HardpointSlotsComponent, DamageModifyEvent>(
+            OnVehicleDamageModify,
+            after: new[] { typeof(DamageProtectionBuffSystem) });
         // _Duty: у нас нет ExplosionReceivedEvent — урон от взрыва приходит обычным DamageModifyEvent.
         SubscribeLocalEvent<HardpointIntegrityComponent, ComponentInit>(OnHardpointIntegrityInit);
         SubscribeLocalEvent<HardpointIntegrityComponent, InteractUsingEvent>(
@@ -119,7 +121,8 @@ public sealed partial class HardpointSystem : EntitySystem
         if (TryComp(args.Entity, out GunComponent? gun))
             _guns.RefreshModifiers((args.Entity, gun));
 
-        ApplyArmorHardpointModifiers(ent.Owner, args.Entity, adding: true);
+        var isIntact = !TryComp(args.Entity, out HardpointIntegrityComponent? insertedIntegrity) || insertedIntegrity.Integrity > 0f;
+        ApplyArmorHardpointModifiers(ent.Owner, args.Entity, adding: isIntact);
         RefreshSupportModifiers(ent.Owner);
 
         RefreshCanRun(ent.Owner);
@@ -419,30 +422,56 @@ public sealed partial class HardpointSystem : EntitySystem
         if (!TryComp(ent.Owner, out ItemSlotsComponent? itemSlots))
             return;
 
-        _topLevelHardpoints.Clear();
-        CollectTopLevelHardpoints(ent.Owner, ent.Comp, itemSlots, _topLevelHardpoints);
+        // _Duty: позволяем системе повреждений танка маршрутизировать урон по сектору и избегать двойного учёта ДЗ.
+        var route = new VehicleHardpointDamageRouteEvent(args.OriginalDamage, args.Damage, args.Origin);
+        RaiseLocalEvent(ent.Owner, ref route);
 
         var anyTopLevelIntact = false;
         _visitedHardpoints.Clear();
-        foreach (var (item, integrity) in _topLevelHardpoints)
+        foreach (var slot in ent.Comp.Slots)
         {
+            if (string.IsNullOrWhiteSpace(slot.Id))
+                continue;
+
+            if (!_itemSlots.TryGetSlot((ent.Owner, itemSlots), slot.Id, out var itemSlot) ||
+                itemSlot.Item is not { } item ||
+                !TryComp(item, out HardpointIntegrityComponent? integrity))
+            {
+                continue;
+            }
+
             if (integrity.Integrity > 0f)
                 anyTopLevelIntact = true;
 
-            ApplyDamageToHardpointTree(ent.Owner, item, integrity, args.Damage, _visitedHardpoints);
+            var slotScale = 1f;
+            if (route.SlotMultipliers != null && route.SlotMultipliers.TryGetValue(slot.Id, out var overrideScale))
+                slotScale = MathF.Max(0f, overrideScale);
+
+            if (slotScale <= 0f)
+                continue;
+
+            // Бронехардпоинт оцениваем от исходного урона (до глобального DamageProtectionBuff),
+            // чтобы его собственные модификаторы не применялись дважды.
+            var baseDamage = HasComp<VehicleArmorHardpointComponent>(item)
+                ? ScaleDamage(args.OriginalDamage, slotScale)
+                : ScaleDamage(route.UseOriginalDamageForHardpoints ? args.OriginalDamage : args.Damage, slotScale);
+
+            ApplyDamageToHardpointTree(ent.Owner, item, integrity, baseDamage, route.ChildDamageScale, _visitedHardpoints);
         }
 
         var hullFraction = anyTopLevelIntact ? ent.Comp.FrameDamageFractionWhileIntact : 1f;
+        var frameBase = route.UseOriginalDamageForFrame ? args.OriginalDamage : args.Damage;
+        var frameDamage = ScaleDamage(frameBase, hullFraction * MathF.Max(0f, route.FrameDamageScale));
+
         if (TryComp(ent.Owner, out HardpointIntegrityComponent? frameIntegrity))
         {
-            var frameDamage = ScaleDamage(args.Damage, hullFraction);
             var frameAmount = GetVehicleFrameDamageAmount(ent.Owner, frameDamage);
 
             if (frameAmount > 0f)
                 DamageHardpoint(ent.Owner, ent.Owner, frameAmount, frameIntegrity);
         }
 
-        args.Damage = ScaleDamage(args.Damage, hullFraction);
+        args.Damage = frameDamage;
     }
 
     private void CollectTopLevelHardpoints(
@@ -472,6 +501,7 @@ public sealed partial class HardpointSystem : EntitySystem
         EntityUid hardpoint,
         HardpointIntegrityComponent integrity,
         DamageSpecifier damage,
+        float childScale,
         HashSet<EntityUid> visited)
     {
         if (!visited.Add(hardpoint))
@@ -479,12 +509,16 @@ public sealed partial class HardpointSystem : EntitySystem
 
         ApplyDamageToHardpoint(vehicle, hardpoint, integrity, damage);
 
+        if (childScale <= 0f)
+            return;
+
         if (!TryComp(hardpoint, out HardpointSlotsComponent? childSlots) ||
             !TryComp(hardpoint, out ItemSlotsComponent? childItemSlots))
         {
             return;
         }
 
+        var childDamage = ScaleDamage(damage, childScale);
         foreach (var slot in childSlots.Slots)
         {
             if (string.IsNullOrWhiteSpace(slot.Id))
@@ -502,7 +536,7 @@ public sealed partial class HardpointSystem : EntitySystem
                 continue;
             }
 
-            ApplyDamageToHardpointTree(vehicle, childHardpoint, childIntegrity, damage, visited);
+            ApplyDamageToHardpointTree(vehicle, childHardpoint, childIntegrity, childDamage, childScale, visited);
         }
     }
 
@@ -536,9 +570,8 @@ public sealed partial class HardpointSystem : EntitySystem
         var modifierSets = new List<DamageModifierSet>();
         CollectHardpointDamageModifierSets(hardpoint, modifierSets);
 
-        if (!HasComp<VehicleArmorHardpointComponent>(hardpoint))
-            CollectVehicleArmorModifierSets(vehicle, modifierSets);
-
+        // _Duty: глобальный DamageProtectionBuffComponent уже применён DamageProtectionBuffSystem к args.Damage;
+        // повторное наложение здесь давало двойное снижение урона.
         if (modifierSets.Count > 0)
         {
             var modifiedDamage = DamageSpecifier.ApplyModifierSets(damage, modifierSets);
@@ -579,20 +612,8 @@ public sealed partial class HardpointSystem : EntitySystem
 
     private float GetVehicleFrameDamageAmount(EntityUid vehicle, DamageSpecifier damage)
     {
-        var total = MathF.Max(damage.GetTotal().Float(), 0f);
-        if (!TryComp(vehicle, out DamageProtectionBuffComponent? protection) ||
-            protection.Modifiers.Count == 0)
-        {
-            return total;
-        }
-
-        var modifiedDamage = damage;
-        foreach (var modifier in protection.Modifiers.Values)
-        {
-            modifiedDamage = DamageSpecifier.ApplyModifierSet(modifiedDamage, modifier);
-        }
-
-        return MathF.Max(modifiedDamage.GetTotal().Float(), 0f);
+        // _Duty: модификаторы DamageProtectionBuffComponent уже применены в DamageProtectionBuffSystem (подписка идёт до нас).
+        return MathF.Max(damage.GetTotal().Float(), 0f);
     }
 
     private void OnHardpointIntegrityInit(Entity<HardpointIntegrityComponent> ent, ref ComponentInit args)
@@ -826,6 +847,10 @@ public sealed partial class HardpointSystem : EntitySystem
 
         if (previous > 0f && integrity.Integrity <= 0f)
         {
+            // Разбитая броня больше не защищает корпус.
+            if (HasComp<VehicleArmorHardpointComponent>(hardpoint))
+                ApplyArmorHardpointModifiers(vehicle, hardpoint, adding: false);
+
             RefreshCanRun(vehicle);
 
             if (hardpoint == vehicle)
@@ -973,6 +998,10 @@ public sealed partial class HardpointSystem : EntitySystem
 
         if (isFrame && previousIntegrity <= 0f && ent.Comp.Integrity > 0f)
             RaiseFrameIntegrityChanged(ent.Owner, true);
+
+        var vehicleForArmor = HasComp<VehicleComponent>(ent.Owner) ? ent.Owner : (GetVehicleFromPart(ent.Owner) ?? ent.Owner);
+        if (!isFrame && previousIntegrity <= 0f && ent.Comp.Integrity > 0f && HasComp<VehicleArmorHardpointComponent>(ent.Owner))
+            ApplyArmorHardpointModifiers(vehicleForArmor, ent.Owner, adding: true);
 
         if (ent.Comp.RepairSound != null)
             _audio.PlayPredicted(ent.Comp.RepairSound, ent.Owner, args.User);

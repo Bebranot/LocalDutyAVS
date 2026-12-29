@@ -165,12 +165,8 @@ public sealed partial class VehicleWeaponsSystem
             if (!IsHardpointTypeAllowed(seatComp, mountedSlot.HardpointType))
                 continue;
 
-            if (mountedSlot.Item is not { } installed ||
-                !HasComp<VehicleTurretComponent>(installed) ||
-                !HasComp<GunComponent>(installed))
-            {
+            if (!IsWeaponHardpointCandidate(mountedSlot) || mountedSlot.Item is not { } installed)
                 continue;
-            }
 
             var sharedSelection = IsSharedHardpointType(mountedSlot.HardpointType);
             if (sharedSelection ||

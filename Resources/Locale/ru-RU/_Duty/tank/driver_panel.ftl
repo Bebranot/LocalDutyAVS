@@ -99,6 +99,10 @@ duty-tank-module-lefttrack = Левая гусеница
 duty-tank-module-lefttrack-short = ЛГ
 duty-tank-module-righttrack = Правая гусеница
 duty-tank-module-righttrack-short = ПГ
+duty-tank-module-gunbreech = Казённик
+duty-tank-module-gunbreech-short = КАЗ
+duty-tank-module-ammorack = Боеукладка
+duty-tank-module-ammorack-short = БК
 duty-tank-module-tip = { $name }: { $pct } %
 
 # Неисправности (строка щитка)

@@ -41,7 +41,7 @@ public static class VehicleWeaponsSelectorInputGuard
                 continue;
             }
 
-            if (!root.VisibleInTree)
+            if (!root.VisibleInTree || root.MouseFilter == Control.MouseFilterMode.Ignore)
                 continue;
 
             var current = hovered;

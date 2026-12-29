@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
@@ -221,3 +222,20 @@ public readonly record struct HardpointIntegrityChangedEvent;
 
 [ByRefEvent]
 public readonly record struct VehicleFrameIntegrityChangedEvent(EntityUid Vehicle, bool Intact);
+
+/// <summary>
+/// _Duty: позволяет системе повреждений техники (Т-90М) маршрутизировать урон по сектору попадания,
+/// отключать глобальный бафф ДЗ на неприкрытой корме и не бить все хардпоинты одинаково.
+/// </summary>
+[ByRefEvent]
+public record struct VehicleHardpointDamageRouteEvent(
+    DamageSpecifier OriginalDamage,
+    DamageSpecifier ModifiedDamage,
+    EntityUid? Origin)
+{
+    public Dictionary<string, float>? SlotMultipliers;
+    public float ChildDamageScale = 1f;
+    public float FrameDamageScale = 1f;
+    public bool UseOriginalDamageForHardpoints;
+    public bool UseOriginalDamageForFrame;
+}

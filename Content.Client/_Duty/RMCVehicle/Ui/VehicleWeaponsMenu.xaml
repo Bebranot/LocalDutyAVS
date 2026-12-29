@@ -19,7 +19,7 @@ SPDX-License-Identifier: MIT
         <PanelContainer Name="DrawerPanel"
                         Access="Public"
                         Visible="False"
-                        MouseFilter="Stop"
+                        MouseFilter="Ignore"
                         HorizontalAlignment="Center">
             <BoxContainer Orientation="Vertical"
                           Margin="8 6 8 7"
