@@ -78,8 +78,9 @@ public sealed partial class ChatSystem
     public void SendInVoiceRange(ChatChannel channel, string message, string wrappedMessage, string wrappedLanguageMessage, EntityUid source, ChatTransmitRange range, NetUserId? author = null, ProtoId<LanguagePrototype>? language = null, bool ignoreLanguage = false, bool checkVisibility = true, bool ignoreWalls = false, string? unknownMessage = null, string? wrappedUnknownMessage = null, string? unknownLanguageMessage = null, string? wrappedUnknownLanguageMessage = null, string? languageMessage = null, bool dutyScreamShake = false) // ADT-Tweak
     {
         var lang = language != null ? ProtoMan.Index(language.Value) : _language.GetCurrentLanguage(source);  // ADT-Tweak
+        var isDutyShout = channel == ChatChannel.Local && IsDutyCrewShout(source, message); // _Duty
 
-        foreach (var (session, data) in GetRecipients(source, VoiceRange))
+        foreach (var (session, data) in GetRecipients(source, VoiceRange, channel, isDutyShout)) // _Duty
         {
             // ADT-Tweak-Start
             if (session.AttachedEntity is not { Valid: true } listener)
@@ -102,7 +103,8 @@ public sealed partial class ChatSystem
             var entHideChat = entRange == MessageRangeCheckResult.HideChat;
 
             // ADT-Tweak-Start
-            if (checkVisibility && !data.Observer && !HasLineOfSight(listener, source, ignoreWalls: ignoreWalls))
+            // _Duty: для подтверждённой ретрансляции танка (data.TankRelayed) межкартовую проверку видимости не повторяем.
+            if (checkVisibility && !data.Observer && !data.TankRelayed && !HasLineOfSight(listener, source, ignoreWalls: ignoreWalls))
             {
                 if (wrappedUnknownMessage != null)
                 {
@@ -305,7 +307,7 @@ public sealed partial class ChatSystem
     /// <summary>
     ///     Returns list of players and ranges for all players withing some range. Also returns observers with a range of -1.
     /// </summary>
-    public Dictionary<ICommonSession, ICChatRecipientData> GetRecipients(EntityUid source, float voiceGetRange) // ADT-Tweak
+    public Dictionary<ICommonSession, ICChatRecipientData> GetRecipients(EntityUid source, float voiceGetRange, ChatChannel channel = ChatChannel.Local, bool isShout = false) // ADT-Tweak _Duty
     {
         // TODO proper speech occlusion
 
@@ -349,11 +351,11 @@ public sealed partial class ChatSystem
                 recipients.Add(player, new ICChatRecipientData(-1, true));
         }
 
-        RaiseLocalEvent(new ExpandICChatRecipientsEvent(source, voiceGetRange, recipients));
+        RaiseLocalEvent(new ExpandICChatRecipientsEvent(source, voiceGetRange, recipients, channel, isShout)); // _Duty
         return recipients;
     }
 
-    public readonly record struct ICChatRecipientData(float Range, bool Observer, bool? HideChatOverride = null, bool Muffled = false) // ADT-Tweak
+    public readonly record struct ICChatRecipientData(float Range, bool Observer, bool? HideChatOverride = null, bool Muffled = false, bool TankRelayed = false) // ADT-Tweak _Duty
     {
     }
 

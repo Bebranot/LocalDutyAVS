@@ -1,0 +1,10 @@
+<!--
+SPDX-FileCopyrightText: 2026 LocalDuty <https://github.com/Bebranot/LocalDuty_Reserve>
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+<Popup xmlns="https://spacestation14.io"
+       SetSize="420 420"
+       MinSize="420 420"
+       MouseFilter="Stop"
+       CanKeyboardFocus="True"/>

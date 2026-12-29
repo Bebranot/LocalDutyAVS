@@ -58,6 +58,16 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
 
     private void ToggleEmotesMenu(bool centered)
     {
+        // _Duty: внутри Т-90М открываем радиальное меню фраз экипажа вместо меню эмоций.
+        if (UIManager.GetUIController<Content.Client._Duty.Tank.Crew.DutyTankPhraseUIController>().TryToggleMenu(centered))
+        {
+            if (_menu != null)
+                CloseMenu();
+            if (EmotesButton != null)
+                EmotesButton.SetClickPressed(false);
+            return;
+        }
+
         if (_menu == null)
         {
             // setup window

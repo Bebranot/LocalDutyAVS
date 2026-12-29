@@ -1,9 +1,11 @@
 using Content.Server.Examine;
+using Content.Shared._Duty.Tank.Crew; // _Duty
 
 namespace Content.Server.ADT.Chat;
 public sealed class ChatVisibilityCheckSystem : EntitySystem
 {
     [Dependency] private ExamineSystem _examineSystem = default!;
+    [Dependency] private SharedDutyTankCrewSystem _tankCrew = default!; // _Duty
 
     public override void Initialize()
     {
@@ -21,6 +23,13 @@ public sealed class ChatVisibilityCheckSystem : EntitySystem
 
         if (ev.Source == ev.Target.Value)
             return;
+
+        // _Duty: экипаж одного и того же Т-90М слышит друг друга без учёта стен и межкартовой проверки.
+        if (_tankCrew.AreSameTankCrew(ev.Source, ev.Target.Value))
+        {
+            ev.Visible = true;
+            return;
+        }
 
         if (ev.IgnoreWalls)
         {

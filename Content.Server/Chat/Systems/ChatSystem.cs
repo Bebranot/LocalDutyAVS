@@ -68,6 +68,18 @@ public sealed partial class ChatSystem : SharedChatSystem
 
     private bool _deadChatEnabled = true;
 
+    // _Duty: результат проверки крика ("!!" на конце) до модификаций MoraleBuff.
+    private EntityUid? _dutyShoutSource;
+    private bool? _dutyShoutOverride;
+
+    public bool IsDutyCrewShout(EntityUid source, string message)
+    {
+        if (_dutyShoutSource == source && _dutyShoutOverride is { } shoutOverride)
+            return shoutOverride;
+
+        return Content.Shared._Duty.Tank.Crew.SharedDutyTankCrewSystem.IsCrewShout(message);
+    }
+
     public override void Initialize()
     {
         base.Initialize();
@@ -261,6 +273,9 @@ public sealed partial class ChatSystem : SharedChatSystem
         if (string.IsNullOrEmpty(message))
             return;
 
+        // _Duty: проверяем крик ("!!" и больше на конце) ДО того, как MoraleBuff допишет свой "!".
+        var isDutyShout = desiredType == InGameICChatType.Speak && Content.Shared._Duty.Tank.Crew.SharedDutyTankCrewSystem.IsCrewShout(message);
+
         // _Duty: под баффом морали персонаж всегда добавляет "!" в конце IC-фраз (речь/шёпот).
         if ((desiredType == InGameICChatType.Speak || desiredType == InGameICChatType.Whisper)
             && HasComp<Content.Shared._Duty.Weapons.MoraleBuff.MoraleBuffComponent>(source))
@@ -284,7 +299,19 @@ public sealed partial class ChatSystem : SharedChatSystem
         switch (desiredType)
         {
             case InGameICChatType.Speak:
-                SendEntitySpeak(source, message, range, nameOverride, hideLog, ignoreActionBlocker, language); // ADT-Tweak
+                var prevDutyShoutSource = _dutyShoutSource; // _Duty
+                var prevDutyShoutOverride = _dutyShoutOverride; // _Duty
+                _dutyShoutSource = source; // _Duty
+                _dutyShoutOverride = isDutyShout; // _Duty
+                try
+                {
+                    SendEntitySpeak(source, message, range, nameOverride, hideLog, ignoreActionBlocker, language); // ADT-Tweak
+                }
+                finally
+                {
+                    _dutyShoutSource = prevDutyShoutSource; // _Duty
+                    _dutyShoutOverride = prevDutyShoutOverride; // _Duty
+                }
                 break;
             case InGameICChatType.Whisper:
                 SendEntityWhisper(source, message, range, null, nameOverride, hideLog, ignoreActionBlocker, language); // ADT-Tweak
@@ -354,6 +381,6 @@ public sealed partial class ChatSystem : SharedChatSystem
 ///     This event is raised before chat messages are sent out to clients. This enables some systems to send the chat
 ///     messages to otherwise out-of view entities (e.g. for multiple viewports from cameras).
 /// </summary>
-public record ExpandICChatRecipientsEvent(EntityUid Source, float VoiceRange, Dictionary<ICommonSession, ChatSystem.ICChatRecipientData> Recipients)
+public record ExpandICChatRecipientsEvent(EntityUid Source, float VoiceRange, Dictionary<ICommonSession, ChatSystem.ICChatRecipientData> Recipients, ChatChannel Channel = ChatChannel.Local, bool IsShout = false) // _Duty
 {
 }

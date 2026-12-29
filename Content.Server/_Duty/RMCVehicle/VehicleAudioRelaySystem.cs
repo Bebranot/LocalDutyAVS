@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Content.Server._Duty.Tank.Crew; // _Duty
+using Content.Shared._Duty.Tank.Crew; // _Duty
 using Content.Shared._Duty.Tank.Hatch; // _Duty
 using Content.Shared._RMC14.Vehicle;
 using Content.Shared.Audio.Jukebox; // _Duty
@@ -16,6 +18,8 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
 {
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private readonly SharedDutyTankCrewSystem _tankCrew = default!; // _Duty
+    [Dependency] private readonly DutyTankCrewMembershipSystem _tankMembership = default!; // _Duty
 
     private const float MuffleVolumeDb = -8f;
     private const float MaxFalloffDb = -20f;
@@ -30,6 +34,16 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
 
     /// <summary>Длинное (музыка, гул) наружу не тащим — у бумбокса своя копия, остальное одноразовое.</summary>
     private const double OutwardMaxLengthSeconds = 8;
+
+    /// <summary>Голосовые/эмоут-звуки экипажа не выводим наружу и не пускаем в закрытый люк.</summary>
+    private static readonly string[] VoiceAudioPrefixes =
+    {
+        "/Audio/_Duty/T90M/Crew/",
+        "/Audio/Voice/",
+        "/Audio/ADT/Voice/",
+        "/Audio/_ADT/Voice/",
+        "/Audio/_Duty/Voice/",
+    };
 
     private bool _relayingOut;
 
@@ -94,21 +108,61 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
             if (Deleted(vehicle) || !TryComp(vehicle, out VehicleInteriorComponent? interior))
                 continue;
 
-            if (interior.Passengers.Count == 0 && interior.Xenos.Count == 0)
+            var isTank = _tankCrew.IsTankScoped(vehicle);
+            var tankCrew = isTank ? _tankMembership.GetCrewMembers(vehicle) : null;
+            if (isTank)
+            {
+                if (tankCrew!.Count == 0)
+                    continue;
+            }
+            else if (interior.Passengers.Count == 0 && interior.Xenos.Count == 0)
+            {
                 continue;
+            }
 
             if (!TryComp(vehicle, out TransformComponent? vehicleXform) || vehicleXform.MapID != soundMap)
                 continue;
 
+            var hatchOpen = TryComp(vehicle, out DutyTankHatchComponent? hatch) && hatch.Open;
+            var isVoiceAudio = isTank && IsCabinOnlySound(comp.FileName);
+
+            // _Duty: через закрытый люк Т-90М наружные голосовые/эмоут-звуки в салон не пропускаем.
+            if (isVoiceAudio && !hatchOpen)
+                continue;
+
+            var effectiveMaxDistance = isVoiceAudio
+                ? Math.Min(maxDistance, SharedDutyTankCrewSystem.OpenHatchOutsideSpeechRange)
+                : maxDistance;
+
             if (!args.NewPosition.TryDistance(EntityManager, _transform, vehicleXform.Coordinates, out var distance) ||
-                distance > maxDistance)
+                distance > effectiveMaxDistance)
             {
                 continue;
             }
 
             // _Duty: открытый люк почти не глушит звук снаружи
-            var muffle = TryComp(vehicle, out DutyTankHatchComponent? hatch) && hatch.Open ? OpenHatchMuffleVolumeDb : MuffleVolumeDb;
-            RelayToOccupants(interior, comp, distance, maxDistance, muffle);
+            var muffle = hatchOpen ? OpenHatchMuffleVolumeDb : MuffleVolumeDb;
+            if (isTank)
+            {
+                RelayToCrew(tankCrew!, comp, distance, effectiveMaxDistance, muffle);
+            }
+            else
+            {
+                RelayToOccupants(interior, comp, distance, effectiveMaxDistance, muffle);
+            }
+        }
+    }
+
+    private void RelayToCrew(HashSet<EntityUid> crew, AudioComponent source, float distance, float maxDistance, float muffle)
+    {
+        var specifier = new ResolvedPathSpecifier(source.FileName);
+        var falloff = Math.Clamp(distance / maxDistance, 0f, 1f) * MaxFalloffDb;
+        var sourceParams = source.Params;
+        var audioParams = sourceParams.WithVolume(sourceParams.Volume + falloff + muffle);
+
+        foreach (var occupant in crew)
+        {
+            RelayToOccupant(occupant, specifier, audioParams);
         }
     }
 
@@ -153,6 +207,10 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
         if (!TryComp(vehicle, out DutyTankHatchComponent? hatch) || !hatch.Open || TerminatingOrDeleted(vehicle))
             return true;
 
+        // Голос, речь экипажа и эмоуты кабины всегда остаются внутри, даже при открытом люке.
+        if (_tankCrew.IsTankScoped(vehicle) && IsCabinOnlySound(ent.Comp.FileName))
+            return true;
+
         // Поток джукбокса: снаружи его играет клиентская копия бумбокса.
         if (HasComp<JukeboxComponent>(Transform(ent).ParentUid))
             return true;
@@ -178,6 +236,17 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
         }
 
         return true;
+    }
+
+    private static bool IsCabinOnlySound(string fileName)
+    {
+        foreach (var prefix in VoiceAudioPrefixes)
+        {
+            if (fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
     // _Duty-end
 

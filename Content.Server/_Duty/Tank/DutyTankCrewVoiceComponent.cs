@@ -2,19 +2,67 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Duty.Tank.Crew;
+
 namespace Content.Server._Duty.Tank;
 
 /// <summary>
-/// Состояние реплик экипажа: кулдауны и замеры движения. Добавляет система сама, в прототип не нужен.
+/// Состояние единственного голосового канала экипажа танка: активные потоки, очередь клипов,
+/// приоритет, кулдауны автодокладов и замеры движения.
+/// Добавляется системой автоматически, в прототип не требуется.
 /// </summary>
 [RegisterComponent]
 public sealed partial class DutyTankCrewVoiceComponent : Component
 {
-    /// <summary>Общий кулдаун: экипаж не тараторит.</summary>
+    /// <summary>Все активные аудиопотоки текущей реплики (внутренний глобальный + внешний с корпуса).</summary>
     [ViewVariables]
-    public TimeSpan NextAny;
+    public List<EntityUid> ActiveStreams = new();
 
-    /// <summary>Когда реплику можно повторить.</summary>
+    /// <summary>Ожидающие воспроизведения клипы многочастной реплики (например, вводная + «100»).</summary>
+    [ViewVariables]
+    public Queue<(string Path, TimeSpan PlayAt)> PendingClips = new();
+
+    /// <summary>Идентификатор текущей реплики; увеличивается при каждой новой или прерванной реплике.</summary>
+    [ViewVariables]
+    public ulong UtteranceId;
+
+    /// <summary>Приоритет текущей активной реплики.</summary>
+    [ViewVariables]
+    public DutyTankVoicePriority ActivePriority;
+
+    /// <summary>Время окончания текущей реплики (включая все отложенные клипы).</summary>
+    [ViewVariables]
+    public TimeSpan ActiveUntil;
+
+    /// <summary>Ключ текущей реплики (для отладки и дебаунса).</summary>
+    [ViewVariables]
+    public string? ActiveLineKey;
+
+    /// <summary>Нужно ли проецировать оставшиеся клипы текущей реплики наружу (если это крик).</summary>
+    [ViewVariables]
+    public bool ActiveIsShout;
+
+    /// <summary>Громкость оставшихся клипов внутри танка (дБ).</summary>
+    [ViewVariables]
+    public float ActiveInteriorVolumeDb;
+
+    /// <summary>Громкость оставшихся клипов снаружи с корпуса (дБ).</summary>
+    [ViewVariables]
+    public float ActiveExteriorVolumeDb;
+
+    /// <summary>Дальность слышимости оставшихся клипов снаружи.</summary>
+    [ViewVariables]
+    public float ActiveExteriorMaxDistance;
+
+    /// <summary>Последнее отправленное значение флага активности голоса для приглушения петель.</summary>
+    [ViewVariables]
+    public bool VoiceActiveFlag;
+
+    /// <summary>Общий кулдаун только для автоматических обычных реплик (не зависит от ручного 1.5с).</summary>
+    [ViewVariables]
+    public TimeSpan NextAutoAny;
+
+    /// <summary>Когда конкретную реплику или тип аварии можно повторить.</summary>
     [ViewVariables]
     public Dictionary<string, TimeSpan> NextLine = new();
 
@@ -32,9 +80,9 @@ public sealed partial class DutyTankCrewVoiceComponent : Component
     [ViewVariables]
     public bool WasMoving;
 
-    /// <summary>Чередуем «наводчик, готов» двух вариантов, чтобы не надоедало.</summary>
+    /// <summary>Счётчик чередования вариантов автодокладов.</summary>
     [ViewVariables]
-    public bool ReadyAlt;
+    public int VariantCounter;
 
     /// <summary>«Броня пробита» уже прозвучала; сбрасывается, когда корпус отремонтировали выше порога.</summary>
     [ViewVariables]
