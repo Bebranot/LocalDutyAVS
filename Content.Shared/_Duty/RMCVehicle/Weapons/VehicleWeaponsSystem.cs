@@ -61,6 +61,7 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
         SubscribeLocalEvent<VehicleWeaponsOperatorComponent, VehicleViewToggledEvent>(OnViewToggled);
 
         SubscribeLocalEvent<VehicleWeaponsComponent, HardpointSlotsChangedEvent>(OnHardpointSlotsChanged);
+        SubscribeLocalEvent<VehicleWeaponsComponent, EntityTerminatingEvent>(OnWeaponsVehicleTerminating);
 
         SubscribeLocalEvent<VehicleTurretComponent, GunShotEvent>(OnTurretGunShot);
 
@@ -226,7 +227,7 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
             ent.Owner);
     }
 
-    private bool TrySelectHardpoint(EntityUid seat, EntityUid actor, EntityUid? mountedWeapon, bool fromUi)
+    private bool TrySelectHardpoint(EntityUid seat, EntityUid actor, EntityUid? mountedWeapon, bool fromUi, bool keepSelected = false)
     {
         if (_net.IsClient)
             return false;
@@ -271,6 +272,18 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
             return true;
         }
 
+        if (TryComp(vehicleUid, out HardpointIntegrityComponent? frameIntegrity) &&
+            frameIntegrity.Integrity <= 0f)
+        {
+            ClearOperatorSelections(weapons, actor);
+            RecalculateSelectedWeapon(vehicleUid, weapons, itemSlots);
+            RefreshOperatorSelectedWeapons(vehicleUid, weapons, itemSlots);
+            Dirty(vehicleUid, weapons);
+            UpdateHardpointActionStates(actor, weapons, operatorComp);
+            UpdateWeaponsUiForAllOperators(vehicleUid, weapons, hardpoints, itemSlots);
+            return false;
+        }
+
         if (!Exists(mountedWeapon.Value) ||
             !_topology.TryGetMountedSlotByItem(vehicleUid, mountedWeapon.Value, out var mountedSlot, hardpoints, itemSlots) ||
             !HasComp<GunComponent>(mountedWeapon.Value) ||
@@ -297,6 +310,13 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
         if (weapons.OperatorSelections.TryGetValue(actor, out var existingWeapon) &&
             existingWeapon == mountedWeapon.Value)
         {
+            if (keepSelected)
+            {
+                // _Duty: повторный клик в боевом селекторе оставляет текущее оружие выбранным.
+                UpdateWeaponsUiForAllOperators(vehicleUid, weapons, hardpoints, itemSlots);
+                return true;
+            }
+
             weapons.OperatorSelections.Remove(actor);
             if (!sharedSelection &&
                 weapons.HardpointOperators.TryGetValue(mountedWeapon.Value, out var existingOperator) &&
@@ -450,6 +470,27 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
             return;
 
         UpdateWeaponsUiForAllOperators(vehicle, weapons);
+    }
+
+    private void OnWeaponsVehicleTerminating(Entity<VehicleWeaponsComponent> ent, ref EntityTerminatingEvent args)
+    {
+        if (_net.IsClient)
+            return;
+
+        var query = EntityQueryEnumerator<VehicleWeaponsOperatorComponent>();
+        while (query.MoveNext(out var operatorUid, out var operatorComp))
+        {
+            if (operatorComp.Vehicle != ent.Owner)
+                continue;
+
+            ClearHardpointActions(operatorUid, operatorComp);
+            operatorComp.SelectedWeapon = null;
+            operatorComp.Vehicle = null;
+            Dirty(operatorUid, operatorComp);
+
+            if (TryGetUserWeaponsSeat(operatorUid, out var seat, out _))
+                _ui.CloseUi(seat, VehicleWeaponsUiKey.Key, operatorUid);
+        }
     }
 
     private void OnWeaponsAfterState(Entity<VehicleWeaponsComponent> vehicleEnt, ref AfterAutoHandleStateEvent args)

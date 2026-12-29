@@ -1,5 +1,4 @@
 using System;
-using System.Numerics;
 using Content.Shared._RMC14.UserInterface;
 using Content.Shared._RMC14.Vehicle;
 using Robust.Client.UserInterface;
@@ -20,12 +19,16 @@ public sealed class VehicleWeaponsBoundUserInterface : BoundUserInterface, IRefr
 
         _menu = new VehicleWeaponsMenu();
         _menu.OnClose += Close;
-        _menu.Title = string.Empty;
 
-        _menu.OnSelect += mountedEntity => SendMessage(new VehicleWeaponsSelectMessage(mountedEntity));
-        _menu.OnToggleStabilization += enabled => SendMessage(new VehicleWeaponsStabilizationMessage(enabled));
-        _menu.OnToggleAutoTurret += enabled => SendMessage(new VehicleWeaponsAutoModeMessage(enabled));
-        _menu.OpenCenteredAt(new Vector2(0.7f, 0.05f));
+        // _Duty: KeepSelected = true защищает от случайного снятия оружия повторным кликом в бою.
+        _menu.OnSelect += (mountedEntity, keepSelected) =>
+            SendMessage(new VehicleWeaponsSelectMessage(mountedEntity, keepSelected));
+        _menu.OnToggleStabilization += enabled =>
+            SendMessage(new VehicleWeaponsStabilizationMessage(enabled));
+        _menu.OnToggleAutoTurret += enabled =>
+            SendMessage(new VehicleWeaponsAutoModeMessage(enabled));
+
+        _menu.Open();
         Refresh();
     }
 
@@ -48,18 +51,23 @@ public sealed class VehicleWeaponsBoundUserInterface : BoundUserInterface, IRefr
         if (_menu is not { IsOpen: true })
             return;
 
-        if (!EntMan.TryGetComponent(Owner, out VehicleWeaponsSeatComponent? seat))
+        if (!EntMan.EntityExists(Owner) || !EntMan.TryGetComponent(Owner, out VehicleWeaponsSeatComponent? seat))
+        {
+            Close();
             return;
+        }
 
         var weaponsState = seat.Ui;
+        if (weaponsState.Vehicle.Valid &&
+            EntMan.TryGetEntity(weaponsState.Vehicle, out var vehicleUid) &&
+            vehicleUid != null &&
+            !EntMan.EntityExists(vehicleUid.Value))
+        {
+            Close();
+            return;
+        }
 
-        _menu?.Update(
-            weaponsState.Vehicle,
-            weaponsState.Hardpoints,
-            weaponsState.CanToggleStabilization,
-            weaponsState.StabilizationEnabled,
-            weaponsState.CanToggleAuto,
-            weaponsState.AutoEnabled);
+        _menu.UpdateState(weaponsState);
     }
 
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)

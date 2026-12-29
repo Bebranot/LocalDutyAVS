@@ -20,7 +20,13 @@ public sealed partial class VehicleWeaponsSystem
             return;
 
         if (!CanUseHardpointActions(args.Performer))
+        {
+            // _Duty: если на панели 1-9 осталась устаревшая сущность действия, убираем её сразу.
+            RemoveAndDeleteHardpointAction(args.Performer, args.Action);
+            if (TryComp(args.Performer, out VehicleWeaponsOperatorComponent? opComp))
+                opComp.HardpointActions.Remove(args.Action);
             return;
+        }
 
         if (!TryComp(args.Performer, out BuckleComponent? buckle) ||
             buckle.BuckledTo is not { } seat ||
@@ -78,6 +84,13 @@ public sealed partial class VehicleWeaponsSystem
         var desired = CanUseHardpointActions(user)
             ? GetSelectableHardpointActionSlots(vehicle, user, weapons, hardpoints, itemSlots)
             : new List<HardpointActionSlot>();
+
+        if (desired.Count == 0)
+        {
+            // _Duty: зачищаем не только tracked-словарь, но и любые ранее созданные действия выбора оружия на 1-9.
+            ClearHardpointActions(user, operatorComp);
+            return;
+        }
 
         var desiredSlots = new HashSet<EntityUid>(desired.Select(slot => slot.MountedWeapon));
 
@@ -207,6 +220,13 @@ public sealed partial class VehicleWeaponsSystem
         }
 
         operatorComp.HardpointActions.Clear();
+
+        // _Duty: подчищаем возможные осиротевшие действия выбора хардпоинта вне словаря оператора.
+        foreach (var (actionUid, _) in _actions.GetActions(user).ToArray())
+        {
+            if (HasComp<VehicleHardpointActionComponent>(actionUid))
+                RemoveAndDeleteHardpointAction(user, actionUid);
+        }
     }
 
     private void RemoveAndDeleteHardpointAction(EntityUid user, EntityUid action)

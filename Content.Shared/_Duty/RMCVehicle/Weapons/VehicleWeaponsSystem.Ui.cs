@@ -1,19 +1,27 @@
 using System;
 using System.Collections.Generic;
 using Content.Shared._Duty.RMCVehicle.Gun;
+using Content.Shared._Duty.Tank.Modules;
+using Content.Shared._Duty.Tank.Turret;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.UserInterface;
 using Content.Shared.Vehicle.Components;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Network;
 
 namespace Content.Shared._RMC14.Vehicle;
 
 public sealed partial class VehicleWeaponsSystem
 {
+    [Dependency] private readonly SharedContainerSystem _container = default!;
+    [Dependency] private readonly ItemSlotsSystem _itemSlots = default!;
+    [Dependency] private readonly DutyTankTurretPowerSystem _turretPower = default!;
+
     internal void RefreshVehicleWeaponsUi(EntityUid vehicle)
     {
         if (_net.IsClient)
@@ -65,7 +73,7 @@ public sealed partial class VehicleWeaponsSystem
             ? GetEntity(args.MountedEntity.Value)
             : (EntityUid?) null;
 
-        TrySelectHardpoint(ent.Owner, args.Actor, mountedWeapon, fromUi: true);
+        TrySelectHardpoint(ent.Owner, args.Actor, mountedWeapon, fromUi: true, keepSelected: args.KeepSelected);
     }
 
     private void OnWeaponsStabilization(Entity<VehicleWeaponsSeatComponent> ent, ref VehicleWeaponsStabilizationMessage args)
@@ -192,7 +200,28 @@ public sealed partial class VehicleWeaponsSystem
 
         var mountedSlots = _topology.GetMountedSlots(vehicle, hardpoints, itemSlots);
         var entries = new List<VehicleWeaponsUiEntry>(mountedSlots.Count);
-        var canUseHardpointActions = operatorUid == null || CanUseHardpointActions(operatorUid.Value, forUi: true);
+        var hullDestroyed = TryComp(vehicle, out HardpointIntegrityComponent? frameIntegrity) &&
+                            frameIntegrity.Integrity <= 0f;
+        var isLookingOutside = operatorUid == null ||
+                               !TryComp(operatorUid.Value, out VehicleViewToggleComponent? viewToggle) ||
+                               viewToggle.IsOutside;
+        var allowUiSelection = seatComp.AllowUiSelection && (operatorSeatComp == null || operatorSeatComp.AllowUiSelection);
+        var canUseHardpointActions = !hullDestroyed &&
+                                     (operatorUid == null || CanUseHardpointActions(operatorUid.Value, forUi: true));
+
+        var hasAutoloader = TryFindAutoloader(vehicle, mountedSlots, itemSlots, out var autoloader);
+        var autoloaderPowered = !hasAutoloader || _turretPower.IsPowered(vehicle, DutyTankModule.Autoloader);
+        var autoloaderDamaged = hasAutoloader && autoloaderPowered &&
+                                _turretPower.GetFraction(vehicle, DutyTankModule.Autoloader) < 0.5f;
+        var loadMode = (byte) (!autoloaderPowered ? 0 : autoloaderDamaged ? 2 : 1);
+
+        EntityUid? chamberedEntity = hasAutoloader ? autoloader!.ChamberedSlot : null;
+        if (chamberedEntity is { } c && !Exists(c))
+            chamberedEntity = null;
+
+        EntityUid? loadingTargetEntity = hasAutoloader ? autoloader!.LoadingTarget : null;
+        if (loadingTargetEntity is { } lt && !Exists(lt))
+            loadingTargetEntity = null;
 
         foreach (var mountedSlot in mountedSlots)
         {
@@ -202,7 +231,15 @@ public sealed partial class VehicleWeaponsSystem
                 operatorUid,
                 operatorSelection,
                 canUseHardpointActions,
-                operatorSeatComp));
+                operatorSeatComp,
+                hullDestroyed,
+                hasAutoloader,
+                autoloaderPowered,
+                autoloaderDamaged,
+                loadMode,
+                chamberedEntity,
+                loadingTargetEntity,
+                autoloader));
         }
 
         var canToggleStabilization = false;
@@ -210,7 +247,7 @@ public sealed partial class VehicleWeaponsSystem
         var canToggleAuto = false;
         var autoEnabled = false;
 
-        var canControlToggles = operatorUid != null && weapons.Operator == operatorUid;
+        var canControlToggles = !hullDestroyed && operatorUid != null && weapons.Operator == operatorUid;
         if (canControlToggles &&
             operatorSelection != null &&
             Exists(operatorSelection.Value) &&
@@ -229,8 +266,51 @@ public sealed partial class VehicleWeaponsSystem
             canToggleStabilization,
             stabilizationEnabled,
             canToggleAuto,
-            autoEnabled);
+            autoEnabled,
+            canOperate: canUseHardpointActions,
+            isLookingOutside: isLookingOutside,
+            allowUiSelection: allowUiSelection,
+            hullDestroyed: hullDestroyed,
+            hasAutoloader: hasAutoloader,
+            autoloaderPowered: autoloaderPowered,
+            autoloaderDamaged: autoloaderDamaged,
+            chamberedWeapon: chamberedEntity != null ? GetNetEntity(chamberedEntity.Value) : null,
+            loadingTargetWeapon: loadingTargetEntity != null ? GetNetEntity(loadingTargetEntity.Value) : null,
+            loadStart: hasAutoloader ? autoloader!.LoadStart : TimeSpan.Zero,
+            loadEnd: hasAutoloader ? autoloader!.LoadEnd : TimeSpan.Zero,
+            loadMode: loadMode);
         Dirty(seat, seatComp);
+    }
+
+    private bool TryFindAutoloader(
+        EntityUid vehicle,
+        IReadOnlyList<VehicleMountedSlot> mountedSlots,
+        ItemSlotsComponent itemSlots,
+        out DutyTankAutoloaderComponent? autoloader)
+    {
+        foreach (var mountedSlot in mountedSlots)
+        {
+            if (mountedSlot.Item is not { } item || !HasComp<DutyTankCannonComponent>(item))
+                continue;
+
+            if (_container.TryGetContainingContainer((item, null), out var container) &&
+                TryComp(container.Owner, out DutyTankAutoloaderComponent? found))
+            {
+                autoloader = found;
+                return true;
+            }
+        }
+
+        if (_itemSlots.TryGetSlot((vehicle, itemSlots), "primary", out var primarySlot) &&
+            primarySlot.Item is { } turret &&
+            TryComp(turret, out DutyTankAutoloaderComponent? primaryAuto))
+        {
+            autoloader = primaryAuto;
+            return true;
+        }
+
+        autoloader = null;
+        return false;
     }
 
     /// <summary>
@@ -261,7 +341,15 @@ public sealed partial class VehicleWeaponsSystem
         EntityUid? operatorUid,
         EntityUid? operatorSelection,
         bool canUseHardpointActions,
-        VehicleWeaponsSeatComponent? operatorSeatComp)
+        VehicleWeaponsSeatComponent? operatorSeatComp,
+        bool hullDestroyed,
+        bool hasAutoloader,
+        bool autoloaderPowered,
+        bool autoloaderDamaged,
+        byte loadMode,
+        EntityUid? chamberedEntity,
+        EntityUid? loadingTargetEntity,
+        DutyTankAutoloaderComponent? autoloader)
     {
         var slotAllowed = operatorSeatComp == null || IsHardpointTypeAllowed(operatorSeatComp, mountedSlot.HardpointType);
         var sharedSelection = IsSharedHardpointType(mountedSlot.HardpointType);
@@ -343,6 +431,44 @@ public sealed partial class VehicleWeaponsSystem
             hasIntegrity = true;
         }
 
+        var usesAutoloader = item != null && hasAutoloader && HasComp<DutyTankCannonComponent>(item.Value);
+        var isChambered = usesAutoloader && item != null && chamberedEntity == item.Value;
+        var isLoadingTarget = usesAutoloader && item != null && loadingTargetEntity == item.Value;
+
+        if (usesAutoloader && isLoadingTarget && autoloader != null)
+        {
+            cooldownRemaining = (float) Math.Max(0.0, (autoloader.LoadEnd - _timing.CurTime).TotalSeconds);
+            cooldownTotal = (float) Math.Max(0.0, (autoloader.LoadEnd - autoloader.LoadStart).TotalSeconds);
+            isOnCooldown = cooldownRemaining > 0.001f;
+        }
+
+        var (shortName, iconPath, iconState, role) = ResolveWeaponPresentation(item, installedName, usesAutoloader, mountedSlot.HardpointType.Id);
+        var loadState = ComputeLoadState(
+            hasItem,
+            hullDestroyed,
+            hasIntegrity,
+            integrity,
+            maxIntegrity,
+            hasOperator,
+            operatorIsSelf,
+            sharedSelection,
+            slotAllowed,
+            canUseHardpointActions,
+            selected,
+            usesAutoloader,
+            isChambered,
+            isLoadingTarget,
+            loadingTargetEntity != null,
+            chamberedEntity != null,
+            autoloaderPowered,
+            autoloaderDamaged,
+            loadMode,
+            hasAmmo,
+            ammoCount,
+            storedMagazines,
+            isOnCooldown,
+            cooldownRemaining);
+
         return new VehicleWeaponsUiEntry(
             mountedSlot.CompositeId,
             mountedSlot.HardpointType.Id,
@@ -366,7 +492,135 @@ public sealed partial class VehicleWeaponsSystem
             hasIntegrity,
             cooldownRemaining,
             cooldownTotal,
-            isOnCooldown);
+            isOnCooldown,
+            shortName,
+            iconPath,
+            iconState,
+            role,
+            usesAutoloader,
+            isChambered,
+            isLoadingTarget,
+            loadState,
+            usesAutoloader ? loadMode : (byte) 1);
+    }
+
+    private (string? ShortName, string? IconPath, string? IconState, VehicleWeaponRole Role) ResolveWeaponPresentation(
+        EntityUid? item,
+        string? installedName,
+        bool usesAutoloader,
+        string hardpointTypeId)
+    {
+        var role = VehicleWeaponRole.Other;
+        if (usesAutoloader)
+            role = VehicleWeaponRole.MainGun;
+        else if (hardpointTypeId == "HardpointTypeLauncher")
+            role = VehicleWeaponRole.Coaxial;
+        else if (hardpointTypeId == "HardpointTypeSecondary")
+            role = VehicleWeaponRole.Remote;
+
+        if (item == null || !TryComp(item.Value, out MetaDataComponent? meta) || meta.EntityPrototype is not { } proto)
+            return (installedName, null, null, role);
+
+        var id = proto.ID;
+        if (id.StartsWith("DutyHardpointT90CannonAPFSDS", StringComparison.Ordinal))
+            return (Loc.GetString("duty-tank-weapons-short-apfsds"), "_Duty/Tank/parts.rsi", "shell_apfsds", VehicleWeaponRole.MainGun);
+
+        if (id.StartsWith("DutyHardpointT90CannonHEFrag", StringComparison.Ordinal))
+            return (Loc.GetString("duty-tank-weapons-short-hefrag"), "_Duty/Tank/parts.rsi", "shell_hefrag", VehicleWeaponRole.MainGun);
+
+        if (id.StartsWith("DutyHardpointT90CannonHEAT", StringComparison.Ordinal))
+            return (Loc.GetString("duty-tank-weapons-short-heat"), "_Duty/Tank/parts.rsi", "shell_heat", VehicleWeaponRole.MainGun);
+
+        if (id.StartsWith("DutyHardpointT90PKT", StringComparison.Ordinal))
+            return (Loc.GetString("duty-tank-weapons-short-pkt"), "_Duty/Tank/parts.rsi", "pktm", VehicleWeaponRole.Coaxial);
+
+        if (id.StartsWith("DutyHardpointT90Kord", StringComparison.Ordinal))
+            return (Loc.GetString("duty-tank-weapons-short-kord"), "_Duty/Tank/parts.rsi", "kord", VehicleWeaponRole.Remote);
+
+        return (installedName, null, null, role);
+    }
+
+    private static VehicleWeaponLoadState ComputeLoadState(
+        bool hasItem,
+        bool hullDestroyed,
+        bool hasIntegrity,
+        float integrity,
+        float maxIntegrity,
+        bool hasOperator,
+        bool operatorIsSelf,
+        bool sharedSelection,
+        bool slotAllowed,
+        bool canUseHardpointActions,
+        bool selected,
+        bool usesAutoloader,
+        bool isChambered,
+        bool isLoadingTarget,
+        bool anyLoading,
+        bool anyChambered,
+        bool autoloaderPowered,
+        bool autoloaderDamaged,
+        byte loadMode,
+        bool hasAmmo,
+        int ammoCount,
+        int storedMagazines,
+        bool isOnCooldown,
+        float cooldownRemaining)
+    {
+        if (!hasItem)
+            return VehicleWeaponLoadState.Unavailable;
+
+        if (hullDestroyed || (hasIntegrity && integrity <= 0f))
+            return VehicleWeaponLoadState.Destroyed;
+
+        if (hasOperator && !operatorIsSelf && !sharedSelection)
+            return VehicleWeaponLoadState.Occupied;
+
+        if (!slotAllowed || !canUseHardpointActions)
+            return VehicleWeaponLoadState.Unavailable;
+
+        var totalRounds = Math.Max(0, ammoCount) + Math.Max(0, storedMagazines);
+        var isDamaged = hasIntegrity && maxIntegrity > 0f && integrity / maxIntegrity < 0.5f;
+
+        if (usesAutoloader)
+        {
+            if (isLoadingTarget)
+            {
+                return loadMode switch
+                {
+                    0 => VehicleWeaponLoadState.ManualLoading,
+                    2 => VehicleWeaponLoadState.DamagedLoading,
+                    _ => VehicleWeaponLoadState.Loading,
+                };
+            }
+
+            if (isChambered)
+                return selected ? VehicleWeaponLoadState.Ready : VehicleWeaponLoadState.ChamberedNotSelected;
+
+            if (hasAmmo && totalRounds <= 0)
+                return VehicleWeaponLoadState.Empty;
+
+            if (!autoloaderPowered)
+                return VehicleWeaponLoadState.NoPower;
+
+            if (isDamaged)
+                return VehicleWeaponLoadState.Damaged;
+
+            if (anyChambered || anyLoading)
+                return VehicleWeaponLoadState.OtherChambered;
+
+            return VehicleWeaponLoadState.None;
+        }
+
+        if (hasAmmo && totalRounds <= 0)
+            return VehicleWeaponLoadState.Empty;
+
+        if (isDamaged)
+            return VehicleWeaponLoadState.Damaged;
+
+        if (isOnCooldown && cooldownRemaining > 0.25f)
+            return VehicleWeaponLoadState.Loading;
+
+        return VehicleWeaponLoadState.Ready;
     }
 
     private void UpdateWeaponsUiForAllOperators(

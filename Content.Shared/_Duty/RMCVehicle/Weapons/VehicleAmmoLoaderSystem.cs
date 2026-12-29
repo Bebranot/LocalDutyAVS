@@ -35,6 +35,7 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
     [Dependency] private readonly VehicleTopologySystem _topology = default!;
     [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
     [Dependency] private readonly VehicleSystem _vehicle = default!;
+    [Dependency] private readonly VehicleWeaponsSystem _weapons = default!;
 
     private readonly Dictionary<EntityUid, Dictionary<EntityUid, EntityUid>> _activeAmmoBoxes = new();
     private readonly Dictionary<EntityUid, HashSet<EntityUid>> _openLoadersByUser = new();
@@ -243,6 +244,8 @@ public sealed class VehicleAmmoLoaderSystem : EntitySystem
             return;
 
         UpdateOpenLoaderUisForVehicle(vehicle);
+        // _Duty: обновляем компактный селектор вооружения сразу при изменении боезапаса (подписка на событие единственная).
+        _weapons.RefreshVehicleWeaponsUi(vehicle);
     }
 
     private void OnHardpointSlotsChanged(Entity<HardpointSlotsComponent> ent, ref HardpointSlotsChangedEvent args)

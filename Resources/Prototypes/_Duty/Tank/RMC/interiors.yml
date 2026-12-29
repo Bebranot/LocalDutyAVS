@@ -163,7 +163,7 @@
   - type: VehicleWeaponsSeat
     isPrimaryOperatorSeat: true
     allowUiSelection: true
-    allowHotbarSelection: true
+    allowHotbarSelection: false
   - type: DutyTankSmokeSeat
   - type: UserInterface
     interfaces:
@@ -180,7 +180,7 @@
   - type: VehicleWeaponsSeat
     isPrimaryOperatorSeat: false
     allowUiSelection: true
-    allowHotbarSelection: true
+    allowHotbarSelection: false
     baseViewPvsScale: 0.35
     baseViewCursorMaxOffset: 5
     baseViewCursorPvsIncrease: 0.5

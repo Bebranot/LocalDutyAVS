@@ -14,6 +14,21 @@ namespace Content.Shared._Duty.Tank.Turret;
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 public sealed partial class DutyTankAutoloaderComponent : Component
 {
+    /// <summary>Фиксированное сокращение времени текущего цикла при успешном попадании в окно QTE.</summary>
+    public static readonly TimeSpan QteBonusDuration = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>Максимальная односторонняя компенсация задержки сети (половина RTT), с.</summary>
+    public static readonly TimeSpan MaxLatencyCompensation = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>Небольшой симметричный допуск на джиттер/квантование тиков у границ окна QTE.</summary>
+    public static readonly TimeSpan JitterTolerance = TimeSpan.FromMilliseconds(35);
+
+    /// <summary>Сколько времени после правого края окна шкала QTE мягко остаётся видимой до исчезновения.</summary>
+    public static readonly TimeSpan QteLateGrace = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>Минимальная длительность цикла, при которой предлагается QTE с гарантированным полным бонусом -0.5 с.</summary>
+    public const float MinQteLoadSeconds = 1.8f;
+
     /// <summary>Пушечный хардпоинт, снаряд которого заряжен.</summary>
     [DataField, AutoNetworkedField]
     public EntityUid? ChamberedSlot;
@@ -26,11 +41,46 @@ public sealed partial class DutyTankAutoloaderComponent : Component
     [DataField, AutoNetworkedField]
     public EntityUid? LastType;
 
+    /// <summary>Монотонный идентификатор цикла заряжания внутри башни (0 — циклов ещё не было).</summary>
+    [DataField, AutoNetworkedField]
+    public uint CycleId;
+
+    /// <summary>Режим расчёта длительности текущего заряжания.</summary>
+    [DataField, AutoNetworkedField]
+    public DutyTankAutoloaderMode LoadMode = DutyTankAutoloaderMode.Normal;
+
     [DataField, AutoNetworkedField, AutoPausedField]
     public TimeSpan LoadStart;
 
+    /// <summary>Авторитетный момент завершения текущего цикла (уже с учётом бонуса QTE -0.5 с, если он применён).</summary>
     [DataField, AutoNetworkedField, AutoPausedField]
     public TimeSpan LoadEnd;
+
+    // --- Состояние проверки тайминга (QTE) ---
+
+    [DataField, AutoNetworkedField, AutoPausedField]
+    public TimeSpan QteWindowStart;
+
+    [DataField, AutoNetworkedField, AutoPausedField]
+    public TimeSpan QteWindowEnd;
+
+    [DataField, AutoNetworkedField]
+    public bool QteActive;
+
+    [DataField, AutoNetworkedField]
+    public bool QteAttempted;
+
+    [DataField, AutoNetworkedField]
+    public bool QteSucceeded;
+
+    [DataField, AutoNetworkedField]
+    public bool QteBonusApplied;
+
+    [DataField, AutoNetworkedField]
+    public DutyTankQteResult QteResult = DutyTankQteResult.None;
+
+    [DataField, AutoNetworkedField, AutoPausedField]
+    public TimeSpan QteResultAt;
 
     /// <summary>Заряжание тем же типом, с.</summary>
     [DataField]
@@ -70,13 +120,17 @@ public sealed partial class DutyTankAutoloaderComponent : Component
     [ViewVariables]
     public TimeSpan NextHint;
 
+    /// <summary>Базовая длительность текущего режима без бонуса QTE — нужна для идемпотентного пересчёта при смене режима.</summary>
     [ViewVariables]
-    public TimeSpan NextPoll;
+    public float BaseLoadDuration;
 
-    /// <summary>
-    /// В каком режиме посчитана длительность текущего заряжания (<see cref="DutyTankAutoloaderSystem"/>):
-    /// от него зависит, надо ли пересчитать срок, если питание или узел изменились на полпути.
-    /// </summary>
+    /// <summary>Диагностика последней отмены цикла (только сервер).</summary>
     [ViewVariables]
-    public int LoadMode;
+    public uint LastCancelledCycleId;
+
+    [ViewVariables]
+    public EntityUid? LastCancelledCannon;
+
+    [ViewVariables]
+    public DutyTankLoadCancelReason? LastCancelReason;
 }
