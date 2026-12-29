@@ -5,23 +5,25 @@
 using System.Numerics;
 using Content.Server._Duty.Tank.Crew;
 using Content.Server._Duty.Tank.Notice;
+using Content.Server.Pointing.Components;
+using Content.Shared.ADT.Hallucinations.Components;
 using Content.Shared._Duty.Tank.Crew;
 using Content.Shared._Duty.Tank.Hatch;
 using Content.Shared._Duty.Tank.Marks;
-using Content.Shared._Duty.Tank.Modules;
 using Content.Shared._RMC14.Vehicle;
-using Content.Shared.Damage.Components;
 using Content.Shared.Examine;
 using Content.Shared.GameTicking;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
+using Content.Shared.Popups;
 using Content.Shared.Stealth;
 using Content.Shared.Stealth.Components;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Containers;
 using Robust.Shared.Map;
-using Robust.Shared.Maths;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
@@ -29,21 +31,24 @@ using Robust.Shared.Timing;
 namespace Content.Server._Duty.Tank.Marks;
 
 /// <summary>
-/// Метки командира танка: принимает запросы, хранит до трёх меток и рассылает их только экипажу.
-/// На каждую новую метку выбирает достоверный тон (обычный / боевой / паника) без утечки скрытых целей
-/// и запускает голосовой доклад дальности (100 м) через <see cref="DutyTankCrewVoiceSystem"/>.
+/// Метки командира танка (СКМ) и временная указка (Shift+СКМ): принимает запросы,
+/// хранит до трёх постоянных меток и одну временную указку и рассылает их только экипажу.
+/// На каждую новую метку выбирает достоверный тон через <see cref="DutyTankCombatStateSystem"/>
+/// без утечки скрытых целей и запускает голосовой доклад дальности (100 м).
 /// </summary>
 public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
 {
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private DutyTankCombatStateSystem _combatState = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private DutyTankCrewMembershipSystem _crewMembership = default!;
     [Dependency] private DutyTankCrewVoiceSystem _crewVoice = default!;
     [Dependency] private ExamineSystemShared _examine = default!;
     [Dependency] private NpcFactionSystem _factions = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private MobStateSystem _mobState = default!;
-    [Dependency] private DutyTankModulesSystem _modules = default!;
     [Dependency] private DutyTankCrewNoticeSystem _notice = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStealthSystem _stealth = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -51,33 +56,22 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(0.5);
     private static readonly TimeSpan RequestCooldown = TimeSpan.FromSeconds(0.4);
     private static readonly TimeSpan NoticeCooldown = TimeSpan.FromSeconds(1);
-    private static readonly TimeSpan RecentHitDecay = TimeSpan.FromSeconds(20);
 
-    private const float PanicHullFraction = 0.35f;
-    private const float CombatHullFraction = 0.90f;
-    private const float CombatModuleFraction = 0.90f;
     private const float CombatThreatRadius = 6f;
     private const float MinVisibleStealth = 0.5f;
 
     private static readonly SoundSpecifier RemoveSound =
         new SoundPathSpecifier("/Audio/_Duty/T90M/Turret/mark_remove.ogg", AudioParams.Default.WithVolume(-6f));
 
-    private static readonly DutyTankModule[] CriticalModules =
-    {
-        DutyTankModule.Engine,
-        DutyTankModule.Autoloader,
-        DutyTankModule.TurretDrive,
-    };
-
-    private static readonly DutyTankModule[] AllModules = Enum.GetValues<DutyTankModule>();
-
     private EntityQuery<ActorComponent> _actorQuery;
-    private EntityQuery<DamageableComponent> _damageQuery;
+    private EntityQuery<EyeComponent> _eyeQuery;
     private EntityQuery<NpcFactionMemberComponent> _factionQuery;
     private EntityQuery<StealthComponent> _stealthQuery;
+    private EntityQuery<VisibilityComponent> _visibilityQuery;
 
     private readonly HashSet<EntityUid> _crewMembers = new();
     private readonly List<ICommonSession> _crew = new();
+    private readonly List<ICommonSession> _departed = new();
     private readonly HashSet<NetUserId> _hinted = new();
     private TimeSpan _nextUpdate;
 
@@ -86,12 +80,16 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
         base.Initialize();
 
         _actorQuery = GetEntityQuery<ActorComponent>();
-        _damageQuery = GetEntityQuery<DamageableComponent>();
+        _eyeQuery = GetEntityQuery<EyeComponent>();
         _factionQuery = GetEntityQuery<NpcFactionMemberComponent>();
         _stealthQuery = GetEntityQuery<StealthComponent>();
+        _visibilityQuery = GetEntityQuery<VisibilityComponent>();
 
         SubscribeNetworkEvent<RequestDutyTankMarkEvent>(OnRequest);
-        SubscribeLocalEvent<DutyTankModuleChangedEvent>(OnModuleChanged);
+        SubscribeLocalEvent<DutyTankPointerComponent, ComponentShutdown>(OnPointerShutdown);
+        SubscribeLocalEvent<DutyTankPointerComponent, EntParentChangedMessage>(OnPointerTankParentChanged);
+        SubscribeLocalEvent<DutyTankPointerComponent, EntityTerminatingEvent>(OnPointerTankTerminating);
+        SubscribeLocalEvent<DutyTankMarksComponent, EntityTerminatingEvent>(OnMarksTankTerminating);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
@@ -100,13 +98,148 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
         _hinted.Clear();
     }
 
-    private void OnModuleChanged(ref DutyTankModuleChangedEvent ev)
+    private void OnPointerShutdown(Entity<DutyTankPointerComponent> ent, ref ComponentShutdown args)
     {
-        if (ev.New >= ev.Old)
+        BroadcastPointerClear(ent.Owner, ent.Comp.Recipients);
+    }
+
+    private void OnPointerTankParentChanged(Entity<DutyTankPointerComponent> ent, ref EntParentChangedMessage args)
+    {
+        var currentMap = Transform(ent.Owner).MapUid ?? EntityUid.Invalid;
+        if (currentMap == ent.Comp.TankMap)
             return;
 
-        var tracker = EnsureComp<DutyTankMarksTrackerComponent>(ev.Tank);
-        tracker.LastHitTime = _timing.CurTime;
+        ClearPointer(ent.Owner, ent.Comp);
+    }
+
+    private void OnPointerTankTerminating(Entity<DutyTankPointerComponent> ent, ref EntityTerminatingEvent args)
+    {
+        ClearPointer(ent.Owner, ent.Comp);
+    }
+
+    private void OnMarksTankTerminating(Entity<DutyTankMarksComponent> ent, ref EntityTerminatingEvent args)
+    {
+        if (ent.Comp.Recipients.Count > 0)
+        {
+            RaiseNetworkEvent(
+                new DutyTankMarksUpdateEvent(GetNetEntity(ent.Owner), new List<DutyTankMarkData>()),
+                Filter.Empty().AddPlayers(ent.Comp.Recipients));
+        }
+
+        ent.Comp.Marks.Clear();
+        ent.Comp.Recipients.Clear();
+    }
+
+    /// <summary>
+    /// Перехватывает Shift+СКМ (и глагол «Указать») командира, если цель находится на внешней карте танка.
+    /// Возвращает <c>true</c>, если попытка обработана логикой танка (принята или отклонена с попапом),
+    /// чтобы обычное «Указать» не спавнило дубль стрелки и не отказывало из-за карты интерьера.
+    /// </summary>
+    public bool TryCommanderPoint(
+        ICommonSession session,
+        EntityCoordinates coordsPointed,
+        EntityUid pointed,
+        out bool succeeded)
+    {
+        succeeded = false;
+
+        if (session.AttachedEntity is not { } user || !TryGetCommanderTank(user, out var tank))
+            return false;
+
+        if (!coordsPointed.IsValid(EntityManager))
+            return false;
+
+        var target = _transform.ToMapCoordinates(coordsPointed);
+        var origin = _transform.GetMapCoordinates(tank);
+        var userMapId = _transform.GetMapId(user);
+
+        // Клик по интерьеру (или по чужой карте) оставляем стандартной системе указания.
+        if (target.MapId == MapId.Nullspace || target.MapId != origin.MapId || target.MapId == userMapId)
+            return false;
+
+        if (Transform(tank).MapUid is not { } map)
+            return false;
+
+        EntityUid? targetEntity = null;
+        string? targetName = null;
+        var hasPointedEntity = pointed.Valid;
+
+        if (hasPointedEntity)
+        {
+            if (TerminatingOrDeleted(pointed) ||
+                HasComp<PointingArrowComponent>(pointed) ||
+                HasComp<HallucinationComponent>(pointed) ||
+                _container.IsEntityInContainer(pointed))
+            {
+                return true;
+            }
+
+            var entityCoords = _transform.GetMapCoordinates(pointed);
+            if (entityCoords.MapId != origin.MapId)
+                return true;
+
+            if (!IsVisuallyExposed(pointed))
+            {
+                _popup.PopupEntity(Loc.GetString("pointing-system-try-point-cannot-reach"), user, user);
+                return true;
+            }
+
+            if (_visibilityQuery.TryComp(pointed, out var targetVis) &&
+                _eyeQuery.TryComp(user, out var userEye) &&
+                (userEye.VisibilityMask & targetVis.Layer) == 0)
+            {
+                _popup.PopupEntity(Loc.GetString("pointing-system-try-point-cannot-reach"), user, user);
+                return true;
+            }
+
+            target = entityCoords;
+            targetEntity = pointed;
+            targetName = Identity.Name(pointed, EntityManager);
+        }
+
+        var offset = target.Position - origin.Position;
+        if (!float.IsFinite(offset.X) || !float.IsFinite(offset.Y) || offset.LengthSquared() > PointerMaxRange * PointerMaxRange)
+        {
+            _popup.PopupEntity(Loc.GetString("pointing-system-try-point-cannot-reach"), user, user);
+            return true;
+        }
+
+        _crewMembers.Clear();
+        _crewMembership.GetCrewMembers(tank, _crewMembers);
+
+        var ignorePointed = hasPointedEntity ? pointed : EntityUid.Invalid;
+        if (!_examine.InRangeUnOccluded(
+                origin,
+                target,
+                PointerMaxRange,
+                uid => uid == tank || uid == ignorePointed || _crewMembers.Contains(uid)))
+        {
+            _popup.PopupEntity(Loc.GetString("pointing-system-try-point-cannot-reach"), user, user);
+            return true;
+        }
+
+        var now = _timing.CurTime;
+        var hull = _transform.GetWorldRotation(tank);
+        var relativeAngle = (float) (-(offset.ToWorldAngle() - hull)).Theta;
+        var hour = ClockHour(offset, hull);
+        var distanceMeters = (int) Math.Round(offset.Length());
+
+        var comp = EnsureComp<DutyTankPointerComponent>(tank);
+        comp.TankMap = map;
+        comp.Pointer = new DutyTankPointer(
+            map,
+            target.Position,
+            targetEntity,
+            hour,
+            distanceMeters,
+            relativeAngle,
+            now,
+            now + PointerLifetime,
+            targetName);
+
+        SendPointerToCrew(tank, comp);
+        succeeded = true;
+        return true;
     }
 
     private void OnRequest(RequestDutyTankMarkEvent ev, EntitySessionEventArgs args)
@@ -180,7 +313,8 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
 
     /// <summary>
     /// Определяет эмоциональный тон доклада дальности (Panic > Combat > Regular)
-    /// только по информации, доступной командиру (без скрытых/невидимых сущностей).
+    /// через общий серверный оценщик <see cref="DutyTankCombatStateSystem"/>
+    /// и проверку видимых угроз (без утечки скрытых/невидимых сущностей).
     /// </summary>
     private DutyTankMarkTone EvaluateMarkTone(
         EntityUid commander,
@@ -189,77 +323,11 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
         MapCoordinates target,
         TimeSpan now)
     {
-        var tracker = EnsureComp<DutyTankMarksTrackerComponent>(tank);
-        UpdateHullHitTracker(tank, tracker, now);
-
-        // --- Уровень Panic ---
-        if (TryComp<DutyTankModulesComponent>(tank, out var modules))
-        {
-            if (modules.OnFire)
-                return DutyTankMarkTone.Panic;
-
-            foreach (var critical in CriticalModules)
-            {
-                if (!_modules.IsWorking(tank, critical, modules))
-                    return DutyTankMarkTone.Panic;
-            }
-        }
-
-        float? hullFraction = null;
-        if (TryComp<HardpointIntegrityComponent>(tank, out var hull) && hull.MaxIntegrity > 0f)
-        {
-            hullFraction = hull.Integrity / hull.MaxIntegrity;
-            if (hullFraction.Value < PanicHullFraction)
-                return DutyTankMarkTone.Panic;
-        }
-
         _crewMembers.Clear();
         _crewMembership.GetCrewMembers(tank, _crewMembers);
 
-        var anyMinorCrewInjury = false;
-        foreach (var member in _crewMembers)
-        {
-            if (_mobState.IsIncapacitated(member))
-                return DutyTankMarkTone.Panic;
-
-            if (_damageQuery.TryComp(member, out var dmg) && dmg.TotalDamage > 0)
-                anyMinorCrewInjury = true;
-        }
-
-        // --- Уровень Combat ---
-        if (hullFraction is { } frac && frac < CombatHullFraction)
-            return DutyTankMarkTone.Combat;
-
-        if (modules != null)
-        {
-            foreach (var module in AllModules)
-            {
-                if (_modules.GetFraction(tank, module, modules) < CombatModuleFraction)
-                    return DutyTankMarkTone.Combat;
-            }
-        }
-
-        if (anyMinorCrewInjury)
-            return DutyTankMarkTone.Combat;
-
-        if (tracker.LastHitTime is { } lastHit && now - lastHit <= RecentHitDecay)
-            return DutyTankMarkTone.Combat;
-
-        if (HasVisibleHostileNear(commander, tank, origin, target))
-            return DutyTankMarkTone.Combat;
-
-        return DutyTankMarkTone.Regular;
-    }
-
-    private void UpdateHullHitTracker(EntityUid tank, DutyTankMarksTrackerComponent tracker, TimeSpan now)
-    {
-        if (!TryComp<HardpointIntegrityComponent>(tank, out var hull) || hull.MaxIntegrity <= 0f)
-            return;
-
-        if (tracker.LastHullIntegrity is { } previous && hull.Integrity < previous - 0.01f)
-            tracker.LastHitTime = now;
-
-        tracker.LastHullIntegrity = hull.Integrity;
+        var hasVisibleHostile = HasVisibleHostileNear(commander, tank, origin, target);
+        return _combatState.EvaluateState(tank, hasVisibleHostile, now);
     }
 
     /// <summary>
@@ -374,17 +442,6 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
         return _stealth.GetVisibility(candidate, stealth) >= MinVisibleStealth;
     }
 
-    /// <summary>Направление «на N часов» от носа корпуса: 12 — прямо по курсу, 3 — справа.</summary>
-    private static int ClockHour(Vector2 offset, Angle hull)
-    {
-        // Курс корпуса — hull.ToWorldVec() (так же считает дымовая завеса); углы растут против часовой,
-        // а циферблат идёт по часовой, отсюда минус.
-        var relative = (offset.ToWorldAngle() - hull).Degrees;
-        var hour = (int) Math.Round(-relative / 30.0);
-        hour = ((hour % 12) + 12) % 12;
-        return hour == 0 ? 12 : hour;
-    }
-
     private static int FreeNumber(DutyTankMarksComponent marks)
     {
         for (var number = 1; number <= MaxMarks; number++)
@@ -478,6 +535,78 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
         return false;
     }
 
+    private void SendPointerToCrew(EntityUid tank, DutyTankPointerComponent comp)
+    {
+        if (comp.Pointer is not { } pointer)
+        {
+            ClearPointer(tank, comp);
+            return;
+        }
+
+        CollectCrew(tank);
+
+        _departed.Clear();
+        foreach (var oldSession in comp.Recipients)
+        {
+            if (!_crew.Contains(oldSession))
+                _departed.Add(oldSession);
+        }
+
+        if (_departed.Count > 0)
+            BroadcastPointerClear(tank, _departed);
+
+        comp.Recipients.Clear();
+        foreach (var session in _crew)
+            comp.Recipients.Add(session);
+
+        if (_crew.Count == 0)
+            return;
+
+        var data = new DutyTankPointerData(
+            GetNetCoordinates(new EntityCoordinates(pointer.Map, pointer.Position)),
+            pointer.TargetEntity is { } target ? GetNetEntity(target) : null,
+            pointer.Hour,
+            pointer.DistanceMeters,
+            pointer.RelativeAngleRad,
+            pointer.StartedAt,
+            pointer.ExpiresAt,
+            pointer.TargetName);
+
+        RaiseNetworkEvent(new DutyTankPointerUpdateEvent(GetNetEntity(tank), data), Filter.Empty().AddPlayers(_crew));
+    }
+
+    private void ClearPointer(EntityUid tank, DutyTankPointerComponent comp)
+    {
+        comp.Pointer = null;
+        if (comp.Recipients.Count > 0)
+            BroadcastPointerClear(tank, comp.Recipients);
+
+        comp.Recipients.Clear();
+    }
+
+    private void BroadcastPointerClear(EntityUid tank, IEnumerable<ICommonSession> recipients)
+    {
+        var filter = Filter.Empty().AddPlayers(recipients);
+        if (filter.Count == 0)
+            return;
+
+        RaiseNetworkEvent(new DutyTankPointerUpdateEvent(GetNetEntity(tank), null), filter);
+    }
+
+    private bool PointerCrewChanged(DutyTankPointerComponent comp)
+    {
+        if (comp.Recipients.Count != _crew.Count)
+            return true;
+
+        foreach (var session in _crew)
+        {
+            if (!comp.Recipients.Contains(session))
+                return true;
+        }
+
+        return false;
+    }
+
     public override void Update(float frameTime)
     {
         var now = _timing.CurTime;
@@ -485,10 +614,6 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
             return;
 
         _nextUpdate = now + UpdateInterval;
-
-        var hullQuery = EntityQueryEnumerator<DutyTankMarksTrackerComponent, HardpointIntegrityComponent>();
-        while (hullQuery.MoveNext(out var uid, out var tracker, out _))
-            UpdateHullHitTracker(uid, tracker, now);
 
         var query = EntityQueryEnumerator<DutyTankMarksComponent>();
         while (query.MoveNext(out var uid, out var marks))
@@ -505,6 +630,26 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
             CollectCrew(uid);
             if (CrewChanged(marks))
                 SendToCrew(uid, marks);
+        }
+
+        var pointerQuery = EntityQueryEnumerator<DutyTankPointerComponent>();
+        while (pointerQuery.MoveNext(out var uid, out var pointerComp))
+        {
+            var currentMap = Transform(uid).MapUid ?? EntityUid.Invalid;
+            if (pointerComp.Pointer is not { } pointer ||
+                now >= pointer.ExpiresAt ||
+                currentMap != pointerComp.TankMap ||
+                TerminatingOrDeleted(uid))
+            {
+                ClearPointer(uid, pointerComp);
+                RemCompDeferred<DutyTankPointerComponent>(uid);
+                continue;
+            }
+
+            // Ушедшему из экипажа шлём явную очистку, вошедшему — текущую указку.
+            CollectCrew(uid);
+            if (PointerCrewChanged(pointerComp))
+                SendPointerToCrew(uid, pointerComp);
         }
 
         UpdateHints();

@@ -58,6 +58,11 @@ rmc-vehicle-enter-xeno-full = Внутри больше нет места для
 # Вход и выход
 rmc-vehicle-exit-blocked = Выход заблокирован.
 rmc-vehicle-exit-busy = Этим выходом уже кто-то пользуется.
+duty-vehicle-exit-drag-started = Вы начинаете вытаскивать { $target } наружу...
+duty-vehicle-exit-drag-cancelled = Не удалось вытащить { $target }: действие прервано.
+duty-vehicle-exit-drag-blocked = Не удалось вытащить { $target }: выход заблокирован.
+duty-vehicle-exit-drag-unbuckle-failed = Не удалось отстегнуть { $target } от кресла.
+duty-vehicle-exit-drag-done = Вы вытащили { $target } наружу.
 
 # Прочее
 rmc-vehicle-hull-destroyed = Корпус машины разрушен.

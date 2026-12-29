@@ -125,6 +125,19 @@ public sealed partial class VehicleExitDoAfterEvent : SimpleDoAfterEvent
     }
 }
 
+/// <summary>
+/// _Duty: do-after вытаскивания другого человека наружу через точку выхода интерьера.
+/// Пользователь (args.User) остаётся внутри, наружу выходит перетаскиваемый (args.Used).
+/// </summary>
+[Serializable, NetSerializable]
+public sealed partial class VehicleDragExitDoAfterEvent : SimpleDoAfterEvent
+{
+    public override DoAfterEvent Clone()
+    {
+        return new VehicleDragExitDoAfterEvent();
+    }
+}
+
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 [Access(typeof(VehicleSystem))]
 public sealed partial class VehicleDriverSeatComponent : Component

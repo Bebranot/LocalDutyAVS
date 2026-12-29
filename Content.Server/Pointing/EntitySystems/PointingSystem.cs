@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server.Administration.Logs;
+using Content.Server._Duty.Tank.Marks; // _Duty: временная указка командира танка экипажу
 using Content.Server.ADT.Pointing;
 using Content.Server.Pointing.Components;
 using Content.Shared.ADT.Hallucinations.Components;
@@ -47,6 +48,7 @@ namespace Content.Server.Pointing.EntitySystems
         [Dependency] private SharedMapSystem _map = default!;
         [Dependency] private IAdminLogManager _adminLogger = default!;
         [Dependency] private ExamineSystemShared _examine = default!;
+        [Dependency] private DutyTankMarksSystem _dutyTankMarks = default!; // _Duty: временная указка командира танка
         [Dependency] private EntityQuery<InventoryComponent> _inventoryQuery = default!;
 
         private TimeSpan _pointDelay = TimeSpan.FromSeconds(0.5f);
@@ -152,6 +154,15 @@ namespace Content.Server.Pointing.EntitySystems
             if (!CanPoint(player))
             {
                 return false;
+            }
+
+            // _Duty: командир танка при внешнем обзоре показывает временную указку только своему экипажу (без отказа по карте интерьера и утечки в PVS)
+            if (_dutyTankMarks.TryCommanderPoint(session, coordsPointed, pointed, out var tankPointSucceeded))
+            {
+                if (tankPointSucceeded)
+                    _pointers[session] = _gameTiming.CurTime;
+
+                return tankPointSucceeded;
             }
 
             if (!InRange(player, coordsPointed))

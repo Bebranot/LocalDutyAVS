@@ -517,12 +517,13 @@ public sealed partial class DutyTankTests
                 "Наводчику не должна выдаваться командирская оптика.");
         });
 
+        await RunSeconds(0.4f);
         await Server.WaitAssertion(() =>
         {
-            _buckle.TryUnbuckle(_crew, _crew);
+            Assert.That(_buckle.TryUnbuckle(_crew, _crew), Is.True, "Не удалось встать с места наводчика.");
             SitMob(_crew, _tank, "RMCSeatTankCommander");
         });
-        await RunTicksSync(5);
+        await RunSeconds(0.4f);
 
         await Server.WaitAssertion(() =>
         {
@@ -548,7 +549,7 @@ public sealed partial class DutyTankTests
             Assert.That(eye.TargetZoom, Is.EqualTo(baseZoom), "При виде внутрь зум должен восстановиться.");
 
             // Выход из кресла снимает компонент и сбрасывает состояние.
-            _buckle.TryUnbuckle(_crew, _crew);
+            Assert.That(_buckle.TryUnbuckle(_crew, _crew), Is.True, "Не удалось встать с места командира.");
         });
         await RunTicksSync(5);
 

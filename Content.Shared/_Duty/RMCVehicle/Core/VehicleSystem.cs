@@ -8,6 +8,7 @@ using Content.Shared.Buckle;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Damage;
 using Content.Shared.DoAfter;
+using Content.Shared.DragDrop;
 using Content.Shared.Ghost;
 using Content.Shared.Ghost.Components;
 using Content.Shared.Interaction;
@@ -53,8 +54,10 @@ public sealed partial class VehicleSystem : EntitySystem
     private static readonly SoundSpecifier XenoFrameBreachSound = new SoundCollectionSpecifier("XenoPry");
 
     [Dependency] private readonly SharedAudioSystem _audio = default!;
+    [Dependency] private readonly SharedBuckleSystem _buckle = default!; // _Duty: отстёгивание при вытаскивании из техники
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly SharedEyeSystem _eye = default!;
+    [Dependency] private readonly SharedInteractionSystem _interaction = default!; // _Duty: проверка досягаемости при вытаскивании
     [Dependency] private readonly SharedJobSystem _job = default!;
     [Dependency] private readonly EntityLookupSystem _lookup = default!;
     [Dependency] private readonly SharedMapSystem _map = default!;
@@ -87,8 +90,12 @@ public sealed partial class VehicleSystem : EntitySystem
         SubscribeLocalEvent<VehicleEnterComponent, ActivateInWorldEvent>(OnVehicleEnterActivate);
         SubscribeLocalEvent<VehicleEnterComponent, ComponentShutdown>(OnVehicleEnterShutdown);
         SubscribeLocalEvent<VehicleExitComponent, ActivateInWorldEvent>(OnVehicleExitActivate);
+        SubscribeLocalEvent<VehicleExitComponent, CanDropTargetEvent>(OnVehicleExitCanDropTarget); // _Duty: перетаскивание человека на выход
+        SubscribeLocalEvent<VehicleExitComponent, DragDropTargetEvent>(OnVehicleExitDragDropTarget); // _Duty: вытаскивание человека наружу
+        SubscribeLocalEvent<VehicleExitComponent, ComponentShutdown>(OnVehicleExitShutdown); // _Duty: сброс PendingExit
         SubscribeLocalEvent<VehicleEnterComponent, VehicleEnterDoAfterEvent>(OnVehicleEnterDoAfter);
         SubscribeLocalEvent<VehicleExitComponent, VehicleExitDoAfterEvent>(OnVehicleExitDoAfter);
+        SubscribeLocalEvent<VehicleExitComponent, VehicleDragExitDoAfterEvent>(OnVehicleExitDragDoAfter); // _Duty: завершение вытаскивания
 
         SubscribeLocalEvent<VehicleDriverSeatComponent, StrapAttemptEvent>(OnDriverSeatStrapAttempt);
         SubscribeLocalEvent<VehicleDriverSeatComponent, StrappedEvent>(OnDriverSeatStrapped);
@@ -493,6 +500,11 @@ public sealed partial class VehicleSystem : EntitySystem
         }
     }
 
+    private void OnVehicleExitShutdown(Entity<VehicleExitComponent> ent, ref ComponentShutdown args)
+    {
+        ent.Comp.PendingExit = false;
+    }
+
     private void OnVehicleExitActivate(Entity<VehicleExitComponent> ent, ref ActivateInWorldEvent args)
     {
         if (_net.IsClient)
@@ -501,39 +513,40 @@ public sealed partial class VehicleSystem : EntitySystem
         if (args.Handled)
             return;
 
+        args.Handled = TryStartSelfExit(ent, args.User);
+    }
+
+    private bool TryStartSelfExit(Entity<VehicleExitComponent> ent, EntityUid user)
+    {
         if (ent.Comp.PendingExit)
         {
-            _popup.PopupEntity(Loc.GetString("rmc-vehicle-exit-busy"), args.User, args.User);
-            return;
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-exit-busy"), user, user);
+            return false;
         }
 
         if (!TryComp(ent, out TransformComponent? exitXform) || exitXform.MapID == MapId.Nullspace)
-            return;
+            return false;
 
         if (!TryGetVehicleFromInterior(ent.Owner, out var vehicle) || vehicle is not { } vehicleUid)
-            return;
+            return false;
 
         if (!TryComp(vehicleUid, out VehicleEnterComponent? enter))
-            return;
+            return false;
 
-        if (HasComp<GhostComponent>(args.User))
-        {
-            args.Handled = TryExit(ent, args.User);
-            return;
-        }
+        if (HasComp<GhostComponent>(user))
+            return TryExit(ent, user);
 
         // _Duty-start: заваренный люк изнутри не открыть
         if (_dutyHatch.IsExitBlocked(vehicleUid))
         {
-            _popup.PopupEntity(Loc.GetString("duty-tank-hatch-welded-shut"), args.User, args.User, PopupType.SmallCaution);
-            args.Handled = true;
-            return;
+            _popup.PopupEntity(Loc.GetString("duty-tank-hatch-welded-shut"), user, user, PopupType.SmallCaution);
+            return true;
         }
         // _Duty-end
 
         ent.Comp.PendingExit = true;
 
-        var doAfter = new DoAfterArgs(EntityManager, args.User, enter.ExitDoAfter, new VehicleExitDoAfterEvent(), ent.Owner)
+        var doAfter = new DoAfterArgs(EntityManager, user, enter.ExitDoAfter, new VehicleExitDoAfterEvent(), ent.Owner)
         {
             BreakOnMove = true,
         };
@@ -541,11 +554,244 @@ public sealed partial class VehicleSystem : EntitySystem
         if (!_doAfter.TryStartDoAfter(doAfter))
         {
             ent.Comp.PendingExit = false;
+            return false;
+        }
+
+        return true;
+    }
+
+    // _Duty-start: перетаскивание человека (стоящего, пристёгнутого или без сознания) на точку выхода из салона
+    private void OnVehicleExitCanDropTarget(Entity<VehicleExitComponent> ent, ref CanDropTargetEvent args)
+    {
+        if (args.Handled)
+            return;
+
+        if (args.Dragged == args.User)
+        {
+            args.CanDrop = TryGetVehicleFromInterior(ent.Owner, out var selfVehicle) &&
+                           selfVehicle is { } sv &&
+                           !TerminatingOrDeleted(sv) &&
+                           HasComp<VehicleEnterComponent>(sv) &&
+                           Transform(ent.Owner).MapID != MapId.Nullspace;
+            args.Handled = true;
             return;
         }
 
+        args.CanDrop = CanDragExitTarget(ent, args.User, args.Dragged, popup: false, out _, out _, out _);
         args.Handled = true;
     }
+
+    private void OnVehicleExitDragDropTarget(Entity<VehicleExitComponent> ent, ref DragDropTargetEvent args)
+    {
+        if (args.Handled || _net.IsClient)
+            return;
+
+        if (args.Dragged == args.User)
+        {
+            args.Handled = TryStartSelfExit(ent, args.User);
+            return;
+        }
+
+        args.Handled = TryStartDragExit(ent, args.User, args.Dragged);
+    }
+
+    private bool TryStartDragExit(Entity<VehicleExitComponent> ent, EntityUid user, EntityUid dragged)
+    {
+        if (ent.Comp.PendingExit)
+        {
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-exit-busy"), user, user);
+            return true;
+        }
+
+        if (!CanDragExitTarget(ent, user, dragged, popup: true, out var vehicleUid, out var enter, out _))
+            return false;
+
+        if (_dutyHatch.IsExitBlocked(vehicleUid))
+        {
+            _popup.PopupEntity(Loc.GetString("duty-tank-hatch-welded-shut"), user, user, PopupType.SmallCaution);
+            return true;
+        }
+
+        // Проверяем, что выход наружу вообще возможен до запуска длительного действия (люк могли упереть в стену).
+        if (!TryResolveExitMapCoordinates(ent, enter, vehicleUid, dragged, out _))
+        {
+            _popup.PopupEntity(Loc.GetString("duty-vehicle-exit-drag-blocked", ("target", dragged)), user, user, PopupType.SmallCaution);
+            return true;
+        }
+
+        var delay = enter.DragEnterDoAfter > 0f ? enter.DragEnterDoAfter : enter.ExitDoAfter;
+        ent.Comp.PendingExit = true;
+
+        var doAfter = new DoAfterArgs(EntityManager, user, delay, new VehicleDragExitDoAfterEvent(), ent.Owner, target: ent.Owner, used: dragged)
+        {
+            BreakOnMove = true,
+            BreakOnDamage = false,
+            NeedHand = false,
+            DistanceThreshold = SharedInteractionSystem.InteractionRange,
+        };
+
+        if (!_doAfter.TryStartDoAfter(doAfter))
+        {
+            ent.Comp.PendingExit = false;
+            return false;
+        }
+
+        _popup.PopupEntity(Loc.GetString("duty-vehicle-exit-drag-started", ("target", dragged)), user, user);
+        return true;
+    }
+
+    private bool CanDragExitTarget(
+        Entity<VehicleExitComponent> ent,
+        EntityUid user,
+        EntityUid dragged,
+        bool popup,
+        out EntityUid vehicleUid,
+        [NotNullWhen(true)] out VehicleEnterComponent? enter,
+        [NotNullWhen(true)] out VehicleInteriorComponent? interior)
+    {
+        vehicleUid = EntityUid.Invalid;
+        enter = null;
+        interior = null;
+
+        if (!user.Valid || !dragged.Valid || TerminatingOrDeleted(user) || TerminatingOrDeleted(dragged))
+            return false;
+
+        if (user == dragged)
+            return false;
+
+        if (HasComp<GhostComponent>(user) || HasComp<GhostComponent>(dragged))
+            return false;
+
+        if (!HasComp<MobStateComponent>(dragged))
+            return false;
+
+        if (!_dutyBlocker.CanInteract(user, ent.Owner) || !_dutyBlocker.CanComplexInteract(user))
+            return false;
+
+        if (!TryComp(ent, out TransformComponent? exitXform) || exitXform.MapID == MapId.Nullspace)
+            return false;
+
+        if (!TryGetVehicleFromInterior(ent.Owner, out var vehicle) ||
+            vehicle is not { } resolvedVehicle ||
+            TerminatingOrDeleted(resolvedVehicle))
+        {
+            return false;
+        }
+
+        if (!TryComp(resolvedVehicle, out enter) || !TryComp(resolvedVehicle, out interior))
+            return false;
+
+        if (interior.MapId == MapId.Nullspace || exitXform.MapID != interior.MapId)
+            return false;
+
+        // Оба должны физически находиться в интерьере ЭТОЙ машины (не в другой технике и не снаружи).
+        if (Transform(user).MapID != interior.MapId || Transform(dragged).MapID != interior.MapId)
+            return false;
+
+        if (TryComp(user, out VehicleInteriorOccupantComponent? userOcc) && userOcc.Vehicle != resolvedVehicle)
+            return false;
+
+        if (TryComp(dragged, out VehicleInteriorOccupantComponent? dragOcc) && dragOcc.Vehicle != resolvedVehicle)
+            return false;
+
+        if (!_interaction.InRangeUnobstructed(user, ent.Owner, popup: popup) ||
+            !_interaction.InRangeUnobstructed(user, dragged, popup: popup))
+        {
+            return false;
+        }
+
+        // Если вытаскиваемый пристёгнут к креслу — соблюдаем все правила отстёгивания.
+        if (TryComp(dragged, out BuckleComponent? buckle) && buckle.Buckled)
+        {
+            if (!_buckle.CanUnbuckle((dragged, buckle), user, popup))
+                return false;
+        }
+
+        vehicleUid = resolvedVehicle;
+        return true;
+    }
+
+    private void OnVehicleExitDragDoAfter(Entity<VehicleExitComponent> ent, ref VehicleDragExitDoAfterEvent args)
+    {
+        ent.Comp.PendingExit = false;
+
+        if (args.Handled)
+            return;
+
+        if (args.Cancelled)
+        {
+            if (_net.IsServer && args.Used is { } cancelledTarget && Exists(cancelledTarget))
+                _popup.PopupEntity(Loc.GetString("duty-vehicle-exit-drag-cancelled", ("target", cancelledTarget)), args.User, args.User, PopupType.SmallCaution);
+
+            return;
+        }
+
+        if (args.Used is not { } dragged || _net.IsClient)
+            return;
+
+        args.Handled = TryExitDragged(ent, args.User, dragged);
+    }
+
+    private bool TryExitDragged(Entity<VehicleExitComponent> ent, EntityUid user, EntityUid dragged)
+    {
+        if (!CanDragExitTarget(ent, user, dragged, popup: true, out var vehicleUid, out var enter, out _))
+        {
+            if (Exists(user) && Exists(dragged))
+                _popup.PopupEntity(Loc.GetString("duty-vehicle-exit-drag-cancelled", ("target", dragged)), user, user, PopupType.SmallCaution);
+
+            return false;
+        }
+
+        if (_dutyHatch.IsExitBlocked(vehicleUid))
+        {
+            _popup.PopupEntity(Loc.GetString("duty-tank-hatch-welded-shut"), user, user, PopupType.SmallCaution);
+            return false;
+        }
+
+        // Сначала проверяем свободный выход по актуальному положению машины, чтобы не отстёгивать зря.
+        if (!TryResolveExitMapCoordinates(ent, enter, vehicleUid, dragged, out var exitMapCoords))
+        {
+            _popup.PopupEntity(Loc.GetString("duty-vehicle-exit-drag-blocked", ("target", dragged)), user, user, PopupType.SmallCaution);
+            return false;
+        }
+
+        if (TryComp(dragged, out BuckleComponent? buckle) && buckle.Buckled)
+        {
+            if (!_buckle.TryUnbuckle((dragged, buckle), user, popup: true))
+            {
+                _popup.PopupEntity(Loc.GetString("duty-vehicle-exit-drag-unbuckle-failed", ("target", dragged)), user, user, PopupType.SmallCaution);
+                return false;
+            }
+        }
+
+        // Рвём тягу с обеих сторон: вытаскивающий остаётся внутри, межкартовые соединения тяги не выживают.
+        StopAllPullsForExit(dragged);
+
+        _transform.SetMapCoordinates(dragged, exitMapCoords);
+
+        if (TryComp(dragged, out EyeComponent? eye) && eye.Target == vehicleUid)
+            _eye.SetTarget(dragged, null, eye);
+
+        _viewToggle.DisableViewToggle(dragged, vehicleUid);
+        UntrackOccupant(dragged, vehicleUid);
+
+        _popup.PopupEntity(Loc.GetString("duty-vehicle-exit-drag-done", ("target", dragged)), user, user);
+        return true;
+    }
+
+    private void StopAllPullsForExit(EntityUid exiting)
+    {
+        if (TryComp(exiting, out PullableComponent? pullable) && pullable.Puller is { } puller)
+            _pulling.TryStopPull(exiting, pullable, puller);
+
+        if (TryComp(exiting, out PullerComponent? exitingPuller) &&
+            exitingPuller.Pulling is { } pulled &&
+            TryComp(pulled, out PullableComponent? pulledPullable))
+        {
+            _pulling.TryStopPull(pulled, pulledPullable, exiting);
+        }
+    }
+    // _Duty-end
 
     private bool TryFindEntry(Entity<VehicleEnterComponent> ent, EntityUid user, out int entryIndex)
     {
@@ -626,26 +872,46 @@ public sealed partial class VehicleSystem : EntitySystem
         if (!TryComp(vehicleUid, out VehicleEnterComponent? enter))
             return false;
 
-        if (!TryGetExitCoordinates(ent, enter, vehicleUid, out var exitCoords, out var exitMapCoords))
+        if (!TryResolveExitMapCoordinates(ent, enter, vehicleUid, user, out var exitMapCoords))
+        {
+            _popup.PopupEntity(Loc.GetString("rmc-vehicle-exit-blocked"), user, user, PopupType.SmallCaution);
+            return false;
+        }
+
+        HandlePulling(user, exitMapCoords);
+        UntrackOccupant(user, vehicleUid);
+        return true;
+    }
+
+    /// <summary>
+    /// _Duty: общий расчёт допустимой внешней точки выхода с учётом заблокированной кормы.
+    /// </summary>
+    private bool TryResolveExitMapCoordinates(
+        Entity<VehicleExitComponent> ent,
+        VehicleEnterComponent enter,
+        EntityUid vehicleUid,
+        EntityUid exiting,
+        out MapCoordinates exitMapCoords)
+    {
+        exitMapCoords = default;
+
+        if (!TryGetExitCoordinates(ent, enter, vehicleUid, out var exitCoords, out var primaryMapCoords))
             return false;
 
-        if (HasComp<GhostComponent>(user) || !IsExitDestinationBlocked(exitCoords, vehicleUid, user))
+        if (HasComp<GhostComponent>(exiting) || !IsExitDestinationBlocked(exitCoords, vehicleUid, exiting))
         {
-            HandlePulling(user, exitMapCoords);
-            UntrackOccupant(user, vehicleUid);
+            exitMapCoords = primaryMapCoords;
             return true;
         }
 
         // _Duty: если корма упёрлась в стену, вылезаем на любой свободный тайл рядом, а не сидим взаперти
         if ((enter.EnterFromAnySide || IsFrameDestroyed(vehicleUid)) &&
-            TryGetDestroyedExitCoordinates(vehicleUid, user, out var fallbackMapCoords))
+            TryGetDestroyedExitCoordinates(vehicleUid, exiting, out var fallbackMapCoords))
         {
-            HandlePulling(user, fallbackMapCoords);
-            UntrackOccupant(user, vehicleUid);
+            exitMapCoords = fallbackMapCoords;
             return true;
         }
 
-        _popup.PopupEntity(Loc.GetString("rmc-vehicle-exit-blocked"), user, user, PopupType.SmallCaution);
         return false;
     }
 

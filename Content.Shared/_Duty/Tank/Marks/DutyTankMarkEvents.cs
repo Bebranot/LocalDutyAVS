@@ -42,3 +42,36 @@ public sealed class DutyTankMarksUpdateEvent : EntityEventArgs
 /// <summary>Одна метка: номер для подписи, точка на внешней карте (относительно самой карты) и время исчезновения.</summary>
 [Serializable, NetSerializable]
 public readonly record struct DutyTankMarkData(int Number, NetCoordinates Coordinates, TimeSpan ExpiresAt);
+
+/// <summary>
+/// Временная указка командира (Shift+СКМ) для текущего экипажа танка.
+/// Передаётся только сессиям экипажа без спавна сетевой сущности в общем PVS.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class DutyTankPointerUpdateEvent : EntityEventArgs
+{
+    public NetEntity Tank;
+    public DutyTankPointerData? Pointer;
+
+    public DutyTankPointerUpdateEvent(NetEntity tank, DutyTankPointerData? pointer)
+    {
+        Tank = tank;
+        Pointer = pointer;
+    }
+}
+
+/// <summary>
+/// Данные временной указки командира.
+/// Для внутреннего вида передаются предвычисленные относительный угол, час и дистанция,
+/// чтобы клиент никогда не проецировал внешние мировые координаты на карту интерьера.
+/// </summary>
+[Serializable, NetSerializable]
+public readonly record struct DutyTankPointerData(
+    NetCoordinates Coordinates,
+    NetEntity? TargetEntity,
+    int Hour,
+    int DistanceMeters,
+    float RelativeAngleRad,
+    TimeSpan StartedAt,
+    TimeSpan ExpiresAt,
+    string? TargetName);

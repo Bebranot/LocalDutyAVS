@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Numerics;
 using Content.Shared._RMC14.Vehicle;
 using Content.Shared.Buckle.Components;
 
@@ -16,7 +17,18 @@ public abstract class SharedDutyTankMarksSystem : EntitySystem
     public const int MaxMarks = 3;
     public const float MaxRange = 30f;
     public const float RemoveRadius = 0.75f;
+    public const float PointerMaxRange = MaxRange;
     public static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan PointerLifetime = TimeSpan.FromSeconds(4);
+
+    /// <summary>Направление «на N часов» от носа корпуса: 12 — прямо по курсу, 3 — справа.</summary>
+    public static int ClockHour(Vector2 offset, Angle hull)
+    {
+        var relative = (offset.ToWorldAngle() - hull).Degrees;
+        var hour = (int) Math.Round(-relative / 30.0);
+        hour = ((hour % 12) + 12) % 12;
+        return hour == 0 ? 12 : hour;
+    }
 
     /// <summary>
     /// Командир — тот, кто пристёгнут к оружейному месту, которое не основное (это наводчик) и не место мехвода

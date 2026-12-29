@@ -82,6 +82,7 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
     protected override void OnShutdown(Entity<DutyTankCommanderOpticsUserComponent> ent, ref ComponentShutdown args)
     {
         DeactivateAndCleanup(ent.Owner, ent.Comp);
+        base.OnShutdown(ent, ref args);
     }
 
     private void OnMobStateChanged(Entity<DutyTankCommanderOpticsUserComponent> ent, ref MobStateChangedEvent args)
