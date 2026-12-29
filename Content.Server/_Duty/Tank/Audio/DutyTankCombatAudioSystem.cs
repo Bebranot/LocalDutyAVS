@@ -10,6 +10,7 @@ using Content.Shared._RMC14.Vehicle;
 using Content.Shared.GameTicking;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Containers;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -18,16 +19,14 @@ namespace Content.Server._Duty.Tank.Audio;
 
 /// <summary>
 /// Боевые и бытовые разовые звуки танка поверх того, что даёт движок:
-/// дальний раскат пушки, затвор и поддон для экипажа, попадания по броне, люки, пар радиатора.
-/// Экипажу — PlayGlobal по сессиям: тело сидит на карте интерьера, а позиционный звук там не слышно
-/// (глаз смотрит наружу), и глобальные звуки VehicleAudioRelaySystem не ретранслирует — дублей нет.
-/// Дальним слушателям — тоже PlayGlobal с громкостью по дистанции: позиционный звук ретранслятор
-/// раздал бы ещё и экипажу самого танка, по разу на каждого слушателя.
+/// дальний раскат пушки, затвор и поддон для экипажа, попадания по броне, люки, пар радиатора
+/// и единый канал озвучки автомата заряжания (снаружи — PlayPvs, внутри — приглушаемый поток клиента).
 /// </summary>
 public sealed partial class DutyTankCombatAudioSystem : EntitySystem
 {
     [Dependency] private ISharedPlayerManager _player = default!;
     [Dependency] private DutyTankCrewMembershipSystem _crew = default!;
+    [Dependency] private DutyTankCombatStateSystem _combatState = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedTransformSystem _xform = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -44,10 +43,13 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
     private const float CannonTailRange = 30f;
     private const float HitRange = 25f;
     private const float SteamRange = 12f;
+    private const float AutoloaderExtRange = 12f;
     private const float SmokeFarMinRange = 10f;
     private const float SmokeFarMaxRange = 40f;
 
     private EntityQuery<ActorComponent> _actorQuery;
+    private EntityQuery<ContainerManagerComponent> _containerQuery;
+    private EntityQuery<DutyTankAutoloaderComponent> _autoloaderQuery;
 
     private readonly HashSet<EntityUid> _crewBuffer = new();
     private readonly List<Pending> _pending = new();
@@ -56,7 +58,16 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
     private readonly List<EntityUid> _stale = new();
     private TimeSpan _nextPoll;
 
-    private readonly record struct Pending(TimeSpan At, EntityUid Tank, SoundSpecifier Sound, float Volume);
+    private readonly record struct Pending(
+        TimeSpan At,
+        EntityUid Tank,
+        SoundSpecifier Sound,
+        float Volume,
+        bool Duckable = true,
+        float DuckWeight = 1f,
+        uint CycleId = 0,
+        SoundSpecifier? ExteriorSound = null,
+        float ExteriorVolume = -5f);
 
     private sealed class TankState
     {
@@ -66,12 +77,15 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
     public override void Initialize()
     {
         _actorQuery = GetEntityQuery<ActorComponent>();
+        _containerQuery = GetEntityQuery<ContainerManagerComponent>();
+        _autoloaderQuery = GetEntityQuery<DutyTankAutoloaderComponent>();
 
         // Broadcast: на это же событие подписан и DutyTankCrewNoticeSystem, для broadcast это допустимо.
         SubscribeLocalEvent<DutyTankCannonFiredEvent>(OnCannonFired);
         SubscribeLocalEvent<DutyTankCannonLoadingEvent>(OnCannonLoading);
         SubscribeLocalEvent<DutyTankCannonRammingEvent>(OnCannonRamming);
         SubscribeLocalEvent<DutyTankCannonLoadedEvent>(OnCannonLoaded);
+        SubscribeLocalEvent<DutyTankCannonLoadCancelledEvent>(OnCannonLoadCancelled);
         SubscribeLocalEvent<DutyTankAudioComponent, ComponentShutdown>(OnAudioShutdown);
         SubscribeLocalEvent<DutyTankAudioComponent, EntityTerminatingEvent>(OnAudioTerminating);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
@@ -82,8 +96,26 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
         if (TerminatingOrDeleted(args.Tank) || !TryComp(args.Tank, out DutyTankAudioComponent? cfg))
             return;
 
-        PlayCrew(args.Tank, cfg.AutoloaderStartInt, -4f);
-        _pending.Add(new Pending(_timing.CurTime + TimeSpan.FromSeconds(0.5), args.Tank, cfg.AutoloaderCarouselInt, -5f));
+        // Внутри кабины: один приглушаемый поток клиента (без дублирования через VehicleAudioRelaySystem).
+        PlayCrew(args.Tank, cfg.AutoloaderStartInt, -4f, duckable: true, duckWeight: 1f);
+
+        var loader = FindAutoloader(args.Tank);
+        if (loader != null)
+            PlayAutoloaderExterior(args.Tank, loader.EjectorSound, -6f);
+
+        if (args.IsTypeChange)
+        {
+            _pending.Add(new Pending(
+                _timing.CurTime + TimeSpan.FromSeconds(0.5),
+                args.Tank,
+                cfg.AutoloaderCarouselInt,
+                -5f,
+                Duckable: true,
+                DuckWeight: 1f,
+                CycleId: args.CycleId,
+                ExteriorSound: loader?.CarouselSound,
+                ExteriorVolume: -6f));
+        }
     }
 
     private void OnCannonRamming(ref DutyTankCannonRammingEvent args)
@@ -91,7 +123,10 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
         if (TerminatingOrDeleted(args.Tank) || !TryComp(args.Tank, out DutyTankAudioComponent? cfg))
             return;
 
-        PlayCrew(args.Tank, cfg.AutoloaderRamInt, -4f);
+        PlayCrew(args.Tank, cfg.AutoloaderRamInt, -4f, duckable: true, duckWeight: 1f);
+
+        if (FindAutoloader(args.Tank) is { } loader)
+            PlayAutoloaderExterior(args.Tank, loader.RamSound, -6f);
     }
 
     private void OnCannonLoaded(ref DutyTankCannonLoadedEvent args)
@@ -99,7 +134,55 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
         if (TerminatingOrDeleted(args.Tank) || !TryComp(args.Tank, out DutyTankAudioComponent? cfg))
             return;
 
-        PlayCrew(args.Tank, cfg.AutoloaderEndInt, -4f);
+        CancelPendingCycle(args.Tank, args.CycleId);
+        PlayCrew(args.Tank, cfg.AutoloaderEndInt, -4f, duckable: true, duckWeight: 1f);
+
+        if (FindAutoloader(args.Tank) is { } loader)
+            PlayAutoloaderExterior(args.Tank, loader.EndSound, -6f);
+    }
+
+    private void OnCannonLoadCancelled(ref DutyTankCannonLoadCancelledEvent args)
+    {
+        CancelPendingCycle(args.Tank, args.CycleId);
+    }
+
+    private void CancelPendingCycle(EntityUid tank, uint cycleId)
+    {
+        if (cycleId == 0)
+            return;
+
+        for (var i = _pending.Count - 1; i >= 0; i--)
+        {
+            if (_pending[i].Tank == tank && _pending[i].CycleId == cycleId)
+                _pending.RemoveAt(i);
+        }
+    }
+
+    private void PlayAutoloaderExterior(EntityUid tank, SoundSpecifier sound, float volume)
+    {
+        // VehicleAudioRelaySystem подавляет ретрансляцию autoloader_* экипажу этого танка,
+        // поэтому внешнюю копию слышат только те, кто стоит снаружи рядом с корпусом.
+        _audio.PlayPvs(sound, tank, AudioParams.Default
+            .WithVolume(volume)
+            .WithMaxDistance(AutoloaderExtRange)
+            .WithReferenceDistance(3f));
+    }
+
+    private DutyTankAutoloaderComponent? FindAutoloader(EntityUid tank)
+    {
+        if (!_containerQuery.TryComp(tank, out var manager))
+            return null;
+
+        foreach (var container in manager.Containers.Values)
+        {
+            foreach (var ent in container.ContainedEntities)
+            {
+                if (_autoloaderQuery.TryComp(ent, out var auto))
+                    return auto;
+            }
+        }
+
+        return null;
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
@@ -145,16 +228,16 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
             .WithReferenceDistance(6f));
 
         if (cfg.CannonFireInt.Count > 0)
-            PlayCrew(tank, _random.Pick(cfg.CannonFireInt), -1f);
+            PlayCrew(tank, _random.Pick(cfg.CannonFireInt), -1f, duckable: true, duckWeight: 0.25f);
 
         if (cfg.CannonFar.Count > 0)
             PlayFar(tank, _random.Pick(cfg.CannonFar), cfg.CannonFarMinRange, cfg.CannonFarMaxRange, -2f, -14f);
 
         var now = _timing.CurTime;
         if (cfg.CannonBreech.Count > 0)
-            _pending.Add(new Pending(now + BreechDelay, tank, _random.Pick(cfg.CannonBreech), 0f));
+            _pending.Add(new Pending(now + BreechDelay, tank, _random.Pick(cfg.CannonBreech), 0f, Duckable: true, DuckWeight: 1f));
 
-        _pending.Add(new Pending(now + StubDelay, tank, cfg.StubEject, -6f));
+        _pending.Add(new Pending(now + StubDelay, tank, cfg.StubEject, -6f, Duckable: true, DuckWeight: 1f));
     }
 
     #endregion
@@ -166,6 +249,9 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
     {
         if (!TryComp(tank, out DutyTankAudioComponent? cfg) || damage < cfg.HitSoundMinDamage)
             return;
+
+        // Регистрируем любое существенное попадание в едином оценщике боевого состояния (даже непробитие).
+        _combatState.RecordHit(tank, penetrated, damage);
 
         // Взрыв бьёт по танку несколько раз за тик (по тайлам): одного звука хватает.
         var now = _timing.CurTime;
@@ -206,15 +292,15 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
         // Изнутри.
         if (penetrated)
         {
-            PlayCrew(tank, cfg.HitInsideBig, 0f);
+            PlayCrew(tank, cfg.HitInsideBig, 0f, duckable: true, duckWeight: 0.25f);
             if (cfg.ArmorPenInt.Count > 0)
-                PlayCrew(tank, _random.Pick(cfg.ArmorPenInt), -1f);
-            PlayCrew(tank, cfg.ArmorPenBell, -3f);
-            _pending.Add(new Pending(now + SparksDelay, tank, cfg.SparksInside, -4f));
+                PlayCrew(tank, _random.Pick(cfg.ArmorPenInt), -1f, duckable: true, duckWeight: 0.25f);
+            PlayCrew(tank, cfg.ArmorPenBell, -3f, duckable: true, duckWeight: 0.25f);
+            _pending.Add(new Pending(now + SparksDelay, tank, cfg.SparksInside, -4f, Duckable: true, DuckWeight: 0.6f));
         }
         else
         {
-            PlayCrew(tank, cfg.HitInside, big ? -2f : -8f);
+            PlayCrew(tank, cfg.HitInside, big ? -2f : -8f, duckable: true, duckWeight: 0.6f);
         }
     }
 
@@ -224,12 +310,14 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
         if (TerminatingOrDeleted(tank) || !TryComp(tank, out DutyTankAudioComponent? cfg) || cfg.CookoffBang.Count == 0)
             return;
 
+        _combatState.RecordHit(tank, penetrated: true, damage: 100f);
+
         var sound = _random.Pick(cfg.CookoffBang);
         _audio.PlayPvs(sound, tank, AudioParams.Default
             .WithVolume(0f)
             .WithMaxDistance(HitRange + 15f)
             .WithReferenceDistance(6f));
-        PlayCrew(tank, sound, 0f);
+        PlayCrew(tank, sound, 0f, duckable: false, duckWeight: 0f);
     }
 
     /// <summary>Залп дымовых гранат: щелчок пусковых в башне и хлопок для дальних слушателей.</summary>
@@ -238,12 +326,16 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
         if (!TryComp(tank, out DutyTankAudioComponent? cfg))
             return;
 
-        PlayCrew(tank, cfg.SmokeLauncherInterior, -4f);
+        PlayCrew(tank, cfg.SmokeLauncherInterior, -4f, duckable: true, duckWeight: 0.6f);
         PlayFar(tank, cfg.SmokeLauncherFar, SmokeFarMinRange, SmokeFarMaxRange, -4f, -14f);
     }
 
-    /// <summary>Звук в кабине: всем членам экипажа танка (включая пристёгнутых), без позиции.</summary>
-    public void PlayCrew(EntityUid tank, SoundSpecifier sound, float volume)
+    /// <summary>
+    /// Звук в кабине: всем членам экипажа танка (включая пристёгнутых и стоящих в салоне), без позиции.
+    /// По умолчанию идёт через <see cref="DutyTankCabinOneShotEvent"/>, чтобы клиент мог плавно
+    /// приглушать механику во время активной голосовой реплики.
+    /// </summary>
+    public void PlayCrew(EntityUid tank, SoundSpecifier sound, float volume, bool duckable = true, float duckWeight = 1f)
     {
         _crewBuffer.Clear();
         _crew.GetCrewMembers(tank, _crewBuffer);
@@ -261,7 +353,17 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
         if (filter.Count == 0)
             return;
 
-        _audio.PlayGlobal(sound, filter, false, AudioParams.Default.WithVolume(volume));
+        var resolved = _audio.ResolveSound(sound);
+        if (ResolvedSoundSpecifier.IsNullOrEmpty(resolved))
+            return;
+
+        RaiseNetworkEvent(new DutyTankCabinOneShotEvent
+        {
+            Sound = resolved,
+            VolumeDb = volume,
+            Duckable = duckable,
+            DuckWeight = duckWeight,
+        }, filter);
     }
 
     /// <summary>
@@ -309,7 +411,11 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
 
             _pending.RemoveAt(i);
             if (!TerminatingOrDeleted(pending.Tank))
-                PlayCrew(pending.Tank, pending.Sound, pending.Volume);
+            {
+                PlayCrew(pending.Tank, pending.Sound, pending.Volume, pending.Duckable, pending.DuckWeight);
+                if (pending.ExteriorSound != null)
+                    PlayAutoloaderExterior(pending.Tank, pending.ExteriorSound, pending.ExteriorVolume);
+            }
         }
 
         if (now < _nextPoll)

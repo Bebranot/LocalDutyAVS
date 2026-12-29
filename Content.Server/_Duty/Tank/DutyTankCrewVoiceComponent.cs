@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared._Duty.Tank.Crew;
+using Content.Shared.Mobs;
 
 namespace Content.Server._Duty.Tank;
 
@@ -83,6 +84,38 @@ public sealed partial class DutyTankCrewVoiceComponent : Component
     /// <summary>Счётчик чередования вариантов автодокладов.</summary>
     [ViewVariables]
     public int VariantCounter;
+
+    /// <summary>Индекс последнего проигранного варианта по ключу пула (для исключения повторов подряд).</summary>
+    [ViewVariables]
+    public Dictionary<string, int> LastVariantByPool = new();
+
+    /// <summary>Идентификатор текущего активного цикла автомата заряжания.</summary>
+    [ViewVariables]
+    public uint ActiveLoadCycleId;
+
+    /// <summary>Пушечный хардпоинт текущего активного цикла автомата заряжания.</summary>
+    [ViewVariables]
+    public EntityUid? ActiveLoadCannon;
+
+    /// <summary>Был ли текущий цикл сменой типа снаряда.</summary>
+    [ViewVariables]
+    public bool ActiveLoadIsTypeChange;
+
+    /// <summary>Ключ боеприпаса текущего цикла (ap / heat / he).</summary>
+    [ViewVariables]
+    public string? ActiveLoadAmmoKey;
+
+    /// <summary>Последний CycleId, для которого уже был произнесён автодоклад «Готово».</summary>
+    [ViewVariables]
+    public uint LastReadyCycleId;
+
+    /// <summary>Последнее известное состояние здоровья каждого члена экипажа (для точных докладов ранений/потерь).</summary>
+    [ViewVariables]
+    public Dictionary<EntityUid, MobState> LastCrewMobState = new();
+
+    /// <summary>Время последнего автоматического доклада о ранении члена экипажа.</summary>
+    [ViewVariables]
+    public Dictionary<EntityUid, TimeSpan> LastCrewWoundedReport = new();
 
     /// <summary>«Броня пробита» уже прозвучала; сбрасывается, когда корпус отремонтировали выше порога.</summary>
     [ViewVariables]

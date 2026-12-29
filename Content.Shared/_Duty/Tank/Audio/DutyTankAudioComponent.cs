@@ -4,8 +4,22 @@
 
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
+using Robust.Shared.Serialization;
 
 namespace Content.Shared._Duty.Tank.Audio;
+
+/// <summary>
+/// Разовый звук внутри кабины Т-90М, проигрываемый клиентом с плавным приглушением
+/// (ducking) во время активной голосовой реплики экипажа.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class DutyTankCabinOneShotEvent : EntityEventArgs
+{
+    public ResolvedSoundSpecifier? Sound;
+    public float VolumeDb;
+    public bool Duckable = true;
+    public float DuckWeight = 1f;
+}
 
 /// <summary>
 /// Набор звуков танка: петли мотора/гусениц/башни играет клиент (DutyTankAudioSystem),
@@ -287,6 +301,10 @@ public sealed partial class DutyTankAudioComponent : Component
     /// <summary>Временное приглушение петель внутри кабины во время голосовой реплики экипажа, дБ.</summary>
     [DataField]
     public float CrewVoiceDuckDb = -6f;
+
+    /// <summary>Временное приглушение механических разовых звуков (карусель, досыл, затвор, выброс поддона) во время речи, дБ.</summary>
+    [DataField]
+    public float CrewVoiceDuckMechanicalDb = -10f;
 
     [DataField]
     public float MaxDistance = 40f;

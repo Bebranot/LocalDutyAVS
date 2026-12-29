@@ -98,12 +98,26 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
         public bool DuckForVoice;
     }
 
+    private sealed class DuckableOneShot
+    {
+        public EntityUid Stream;
+        public AudioComponent? Comp;
+        public float BaseVolumeDb;
+        public float DuckWeight;
+    }
+
     private readonly LoopSet _interiorSet = new();
     private readonly Dictionary<EntityUid, LoopSet> _tankSets = new();
+    private readonly List<DuckableOneShot> _activeOneShots = new();
     private readonly List<EntityUid> _stale = new();
     private readonly float[] _targets = new float[KindCount];
+
+    /// <summary>Нормализованная глубина приглушения (0 — нет речи, 1 — активная речь экипажа).</summary>
+    private float _duckAmount;
     private float _duckDb;
-    private const float DuckFadeRateDb = 24f;
+    private float _mechDuckDb;
+    private const float DuckAttackRate = 8.5f;   // ~118 мс до полного приглушения
+    private const float DuckReleaseRate = 2.8f;  // ~357 мс плавного восстановления
 
     /// <summary>Настройки по умолчанию для интерьера, когда самого танка в PVS нет.</summary>
     private readonly DutyTankAudioComponent _defaultConfig = new();
@@ -117,6 +131,7 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
     {
         SubscribeLocalEvent<DutyTankAudioComponent, ComponentShutdown>(OnAudioShutdown);
         SubscribeLocalEvent<DutyTankAudioComponent, EntityTerminatingEvent>(OnAudioTerminating);
+        SubscribeNetworkEvent<DutyTankCabinOneShotEvent>(OnCabinOneShot);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
@@ -139,11 +154,44 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
             StopSet(set);
         }
 
+        for (var i = 0; i < _activeOneShots.Count; i++)
+        {
+            _audio.Stop(_activeOneShots[i].Stream);
+        }
+
+        _activeOneShots.Clear();
         _tankSets.Clear();
         _turretLast.Clear();
         _turretSpeed.Clear();
         _stale.Clear();
+        _duckAmount = 0f;
         _duckDb = 0f;
+        _mechDuckDb = 0f;
+    }
+
+    private void OnCabinOneShot(DutyTankCabinOneShotEvent ev, EntitySessionEventArgs args)
+    {
+        if (ResolvedSoundSpecifier.IsNullOrEmpty(ev.Sound))
+            return;
+
+        var weight = ev.Duckable ? Math.Clamp(ev.DuckWeight, 0f, 1f) : 0f;
+        var initialVolume = ev.VolumeDb + (_mechDuckDb * weight);
+        var played = _audio.PlayGlobal(
+            ev.Sound!,
+            Filter.Local(),
+            recordReplay: false,
+            AudioParams.Default.WithVolume(initialVolume));
+
+        if (played is not { } result || !ev.Duckable || weight <= 0f)
+            return;
+
+        _activeOneShots.Add(new DuckableOneShot
+        {
+            Stream = result.Entity,
+            Comp = result.Component,
+            BaseVolumeDb = ev.VolumeDb,
+            DuckWeight = weight,
+        });
     }
 
     private void OnAudioShutdown(Entity<DutyTankAudioComponent> ent, ref ComponentShutdown args)
@@ -209,12 +257,12 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
                 DuckForVoice = state.CrewVoiceActive,
             };
 
-            UpdateDucking(state.CrewVoiceActive, interiorCfg.CrewVoiceDuckDb, frameTime);
+            UpdateDucking(state.CrewVoiceActive, interiorCfg.CrewVoiceDuckDb, interiorCfg.CrewVoiceDuckMechanicalDb, frameTime);
             UpdateSet(_interiorSet, interiorCfg, null, true, true, interiorInputs, frameTime);
         }
         else
         {
-            UpdateDucking(false, _defaultConfig.CrewVoiceDuckDb, frameTime);
+            UpdateDucking(false, _defaultConfig.CrewVoiceDuckDb, _defaultConfig.CrewVoiceDuckMechanicalDb, frameTime);
             UpdateSet(_interiorSet, _defaultConfig, null, true, false, default, frameTime);
         }
 
@@ -304,14 +352,31 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
             : 1f;
     }
 
-    private void UpdateDucking(bool active, float duckDb, float frameTime)
+    private void UpdateDucking(bool active, float loopDuckDb, float mechDuckDb, float frameTime)
     {
-        var target = active ? MathF.Min(duckDb, 0f) : 0f;
-        var maxStep = DuckFadeRateDb * frameTime;
-        if (_duckDb < target)
-            _duckDb = MathF.Min(target, _duckDb + maxStep);
-        else if (_duckDb > target)
-            _duckDb = MathF.Max(target, _duckDb - maxStep);
+        var target = active ? 1f : 0f;
+        var rate = active ? DuckAttackRate : DuckReleaseRate;
+        var maxStep = rate * frameTime;
+        if (_duckAmount < target)
+            _duckAmount = MathF.Min(target, _duckAmount + maxStep);
+        else if (_duckAmount > target)
+            _duckAmount = MathF.Max(target, _duckAmount - maxStep);
+
+        _duckDb = MathF.Min(loopDuckDb, 0f) * _duckAmount;
+        _mechDuckDb = MathF.Min(mechDuckDb, 0f) * _duckAmount;
+
+        // Плавно приглушаем/восстанавливаем уже играющие механические разовые звуки кабины.
+        for (var i = _activeOneShots.Count - 1; i >= 0; i--)
+        {
+            var shot = _activeOneShots[i];
+            if (!Exists(shot.Stream) || shot.Comp == null || shot.Comp.State == AudioState.Stopped)
+            {
+                _activeOneShots.RemoveAt(i);
+                continue;
+            }
+
+            _audio.SetVolume(shot.Stream, shot.BaseVolumeDb + (_mechDuckDb * shot.DuckWeight), shot.Comp);
+        }
     }
 
     private bool InRange(EntityUid tank, MapCoordinates listener, DutyTankAudioComponent cfg)

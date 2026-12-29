@@ -45,6 +45,16 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
         "/Audio/_Duty/Voice/",
     };
 
+    /// <summary>
+    /// Звуки автомата заряжания, для которых DutyTankCombatAudioSystem уже играет отдельные
+    /// приглушаемые внутрикабинные версии: не ретранслируем внешнюю копию обратно экипажу,
+    /// чтобы исключить двойное воспроизведение.
+    /// </summary>
+    private static readonly string[] CrewInteriorReplacedPrefixes =
+    {
+        "/Audio/_Duty/T90M/Turret/autoloader_",
+    };
+
     private bool _relayingOut;
 
     // Длина файла не меняется — считаем один раз на путь, а не на каждый MoveEvent.
@@ -125,6 +135,10 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
 
             var hatchOpen = TryComp(vehicle, out DutyTankHatchComponent? hatch) && hatch.Open;
             var isVoiceAudio = isTank && IsCabinOnlySound(comp.FileName);
+
+            // _Duty: не дублируем звуки АЗ внутрь салона — DutyTankCombatAudioSystem отдаёт их напрямую с ducking.
+            if (isTank && IsCrewInteriorReplacedSound(comp.FileName))
+                continue;
 
             // _Duty: через закрытый люк Т-90М наружные голосовые/эмоут-звуки в салон не пропускаем.
             if (isVoiceAudio && !hatchOpen)
@@ -241,6 +255,17 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
     private static bool IsCabinOnlySound(string fileName)
     {
         foreach (var prefix in VoiceAudioPrefixes)
+        {
+            if (fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsCrewInteriorReplacedSound(string fileName)
+    {
+        foreach (var prefix in CrewInteriorReplacedPrefixes)
         {
             if (fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 return true;

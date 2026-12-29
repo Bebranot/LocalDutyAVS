@@ -12,14 +12,17 @@ using Content.Shared._Duty.Tank.Hatch;
 using Content.Shared._Duty.Tank.Modules;
 using Content.Shared._Duty.Tank.Turret;
 using Content.Shared._RMC14.Vehicle;
+using Content.Shared.Damage.Systems;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost.Components;
+using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Weapons.Ranged.Events;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Player;
+using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Duty.Tank;
@@ -27,7 +30,8 @@ namespace Content.Server._Duty.Tank;
 /// <summary>
 /// Единственный голосовой канал экипажа на танк. Никогда не накладывает две реплики друг на друга:
 /// новая реплика с достаточным приоритетом останавливает все активные потоки (внутренний и внешний)
-/// и очищает очередь отложенных клипов. Управляет приглушением петель через <see cref="DutyTankInteriorStateSystem"/>.
+/// и очищает очередь отложенных клипов. Подбирает дубли по тональному состоянию танка из
+/// <see cref="DutyTankCombatStateSystem"/> без смешивания состояний и без повтора одного дубля подряд.
 /// </summary>
 public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
 {
@@ -36,8 +40,11 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
     [Dependency] private ExamineSystem _examine = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedPlayerManager _player = default!;
+    [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedDutyTankCrewSystem _crew = default!;
     [Dependency] private DutyTankCrewMembershipSystem _membership = default!;
+    [Dependency] private DutyTankCombatStateSystem _combatState = default!;
     [Dependency] private DutyTankInteriorStateSystem _interiorState = default!;
 
     public const string CrewAudioPrefix = "/Audio/_Duty/T90M/Crew/";
@@ -46,7 +53,7 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
     public const float ExteriorShoutRangeClosed = 4f;
     public const float ExteriorShoutRangeOpen = 8f;
 
-    /// <summary>Усиление внутри салона (голос читается поверх приглушённых петель).</summary>
+    /// <summary>Усиление внутри салона (голос читается поверх приглушённых петель и механики).</summary>
     private const float InteriorVolumeDb = 0.5f;
 
     /// <summary>Уровни внешнего приглушённого звука с корпуса при закрытом и открытом люке.</summary>
@@ -63,7 +70,11 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
     private static readonly TimeSpan AutoAnyCooldown = TimeSpan.FromSeconds(2.5);
     private static readonly TimeSpan AutoLineCooldown = TimeSpan.FromSeconds(12);
     private static readonly TimeSpan EmergencyDebounce = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan WoundedReportCooldown = TimeSpan.FromSeconds(12);
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(0.25);
+
+    /// <summary>Минимальный урон за событие, чтобы сообщить о ранении члена экипажа.</summary>
+    private const float CrewWoundedDamageThreshold = 10f;
 
     /// <summary>Тронулись после такой стоянки — экипаж комментирует.</summary>
     private const float StandBeforeMove = 3f;
@@ -73,33 +84,124 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
     private const float BailOutFraction = 0.15f;
     private const float HullHysteresis = 0.1f;
 
-    // Таблица клипов для докладов дальности по метке командира (подтверждено voice_manifest.json от voice-scout).
-    private static readonly string[] MarkRangeRegularClips = { "mark_range_regular_100.ogg" };
-    private static readonly string[] MarkRangeCombatClips = { "mark_range_combat_100.ogg" };
-    private static readonly string[] MarkRangePanicClips = { "mark_range_panic_100.ogg" };
-
-    // Таблица автоматических реплик: ключ -> варианты (все файлы подтверждены в voice_manifest.json).
-    // Для engine_start / engine_stop / engine_repaired / fire_extinguished отдельных записей в GHPC TnkFx USSR_84 нет,
-    // поэтому они намеренно отсутствуют, чтобы не проигрывать несуществующие файлы и не давать ложных докладов.
-    private static readonly Dictionary<string, string[]> AutoLineClips = new(StringComparer.Ordinal)
+    private static DutyTankToneClips TonePool(
+        string[]? regular = null,
+        string[]? combat = null,
+        string[]? panic = null)
     {
-        ["engine_stalled"] = new[] { "auto_engine_down_01.ogg", "auto_engine_down_02.ogg", "auto_engine_down_panic_01.ogg" },
-        ["move_forward"] = new[] { "auto_move_forward_01.ogg" },
-        ["move_backward"] = new[] { "auto_move_backward_01.ogg" },
-        ["move_stop"] = new[] { "auto_move_stop_01.ogg" },
-        ["loading_ap"] = new[] { "auto_loading_ap_01.ogg", "auto_loading_ap_02.ogg" },
-        ["loading_he"] = new[] { "auto_loading_he_01.ogg", "auto_loading_he_02.ogg" },
-        ["loading_heat"] = new[] { "auto_loading_heat_01.ogg", "auto_loading_heat_02.ogg" },
-        ["gunner_ready"] = new[] { "auto_gunner_ready_01.ogg", "auto_gunner_ready_02.ogg" },
-        ["gunner_shot"] = new[] { "auto_gunner_shot_01.ogg", "auto_gunner_shot_02.ogg" },
-        ["autoloader_empty"] = new[] { "auto_autoloader_empty_01.ogg", "auto_autoloader_empty_02.ogg" },
-        ["autoloader_last_round"] = new[] { "auto_autoloader_last_round_01.ogg", "auto_autoloader_last_round_02.ogg" },
-        ["track_lost"] = new[] { "auto_track_lost_01.ogg", "auto_track_lost_02.ogg", "auto_track_lost_panic_01.ogg" },
-        ["stabilizer_damaged"] = new[] { "auto_fcs_down_01.ogg", "auto_fcs_down_02.ogg" },
-        ["weve_been_hit"] = new[] { "auto_taking_fire_01.ogg", "auto_taking_fire_02.ogg", "auto_taking_fire_panic_01.ogg" },
-        ["armor_breached"] = new[] { "auto_taking_fire_panic_01.ogg" },
-        ["fire"] = new[] { "auto_on_fire_01.ogg", "auto_on_fire_02.ogg" },
-        ["bail_out"] = new[] { "auto_bail_out_01.ogg" },
+        var pool = new DutyTankToneClips();
+        if (regular != null)
+        {
+            foreach (var clip in regular)
+                pool.Regular.Add(new DutyTankVoiceVariant(clip));
+        }
+        if (combat != null)
+        {
+            foreach (var clip in combat)
+                pool.Combat.Add(new DutyTankVoiceVariant(clip));
+        }
+        if (panic != null)
+        {
+            foreach (var clip in panic)
+                pool.Panic.Add(new DutyTankVoiceVariant(clip));
+        }
+        return pool;
+    }
+
+    // Пулы автоматических докладов: строго разделены по эмоциональному состоянию и голосу диктора (BTR, кроме
+    // разделённых 200/300 раненый/убитый, где в GHPC есть только голос Yev).
+    private static readonly Dictionary<string, DutyTankToneClips> AutoTonePools = new(StringComparer.Ordinal)
+    {
+        ["mark_range_100"] = TonePool(
+            regular: new[] { "mark_range_regular_100.ogg" },
+            combat: new[] { "mark_range_combat_100.ogg" },
+            panic: new[] { "mark_range_panic_100.ogg" }),
+
+        // Загрузка: на старте только «Заряжай!» (без преждевременного «Готово!»).
+        ["load_start"] = TonePool(
+            regular: new[] { "auto_load_start_regular_01.ogg", "auto_load_start_regular_02.ogg" },
+            combat: new[] { "auto_load_start_combat_01.ogg", "auto_load_start_combat_02.ogg" },
+            panic: new[] { "auto_load_start_panic_01.ogg", "auto_load_start_panic_02.ogg" }),
+
+        // Завершение смены типа: «<снаряд>, готово!» (строго один раз по подтверждённому CycleId).
+        ["loaded_ap"] = TonePool(
+            regular: new[] { "auto_loaded_ap_regular_01.ogg", "auto_loaded_ap_regular_02.ogg", "auto_loaded_ap_regular_03.ogg" },
+            combat: new[] { "auto_loaded_ap_combat_01.ogg", "auto_loaded_ap_combat_02.ogg", "auto_loaded_ap_combat_03.ogg" },
+            panic: new[] { "auto_loaded_ap_panic_01.ogg", "auto_loaded_ap_panic_02.ogg", "auto_loaded_ap_panic_03.ogg" }),
+        ["loaded_heat"] = TonePool(
+            regular: new[] { "auto_loaded_heat_regular_01.ogg", "auto_loaded_heat_regular_02.ogg" },
+            combat: new[] { "auto_loaded_heat_combat_01.ogg", "auto_loaded_heat_combat_02.ogg", "auto_loaded_heat_combat_03.ogg" },
+            panic: new[] { "auto_loaded_heat_panic_01.ogg", "auto_loaded_heat_panic_02.ogg" }),
+        ["loaded_he"] = TonePool(
+            regular: new[] { "auto_loaded_he_regular_01.ogg", "auto_loaded_he_regular_02.ogg" },
+            combat: new[] { "auto_loaded_he_combat_01.ogg", "auto_loaded_he_combat_02.ogg" },
+            panic: new[] { "auto_loaded_he_panic_01.ogg", "auto_loaded_he_panic_02.ogg" }),
+        ["loaded_hef"] = TonePool(
+            regular: new[] { "auto_loaded_hef_regular_01.ogg", "auto_loaded_hef_regular_02.ogg" },
+            combat: new[] { "auto_loaded_hef_combat_01.ogg", "auto_loaded_hef_combat_02.ogg" },
+            panic: new[] { "auto_loaded_hef_panic_01.ogg", "auto_loaded_hef_panic_02.ogg" }),
+
+        // Завершение досыла того же типа (отдельный пул от ручной реплики наводчика G_Ready_Up).
+        ["loader_ready"] = TonePool(
+            regular: new[] { "auto_loader_ready_regular_01.ogg", "auto_loader_ready_regular_02.ogg" },
+            combat: new[] { "auto_loader_ready_combat_01.ogg", "auto_loader_ready_combat_02.ogg" },
+            panic: new[] { "auto_loader_ready_panic_01.ogg", "auto_loader_ready_panic_02.ogg" }),
+
+        ["gunner_shot"] = TonePool(
+            regular: new[] { "auto_gunner_shot_regular_01.ogg", "auto_gunner_shot_regular_02.ogg" },
+            combat: new[] { "auto_gunner_shot_01.ogg", "auto_gunner_shot_02.ogg" },
+            panic: new[] { "auto_gunner_shot_panic_01.ogg", "auto_gunner_shot_panic_02.ogg" }),
+        ["autoloader_empty"] = TonePool(
+            regular: new[] { "auto_autoloader_empty_regular_01.ogg", "auto_autoloader_empty_regular_02.ogg" },
+            combat: new[] { "auto_autoloader_empty_01.ogg", "auto_autoloader_empty_02.ogg" },
+            panic: new[] { "auto_autoloader_empty_panic_01.ogg", "auto_autoloader_empty_panic_02.ogg" }),
+        ["autoloader_last_round"] = TonePool(
+            regular: new[] { "auto_autoloader_last_round_regular_01.ogg", "auto_autoloader_last_round_regular_02.ogg" },
+            combat: new[] { "auto_autoloader_last_round_01.ogg", "auto_autoloader_last_round_02.ogg" },
+            panic: new[] { "auto_autoloader_last_round_panic_01.ogg", "auto_autoloader_last_round_panic_02.ogg" }),
+
+        ["engine_stalled"] = TonePool(
+            combat: new[] { "auto_engine_down_01.ogg", "auto_engine_down_02.ogg", "auto_engine_down_combat_03.ogg", "auto_engine_down_combat_04.ogg" },
+            panic: new[] { "auto_engine_down_panic_01.ogg", "auto_engine_down_panic_02.ogg", "auto_engine_down_panic_03.ogg" }),
+        ["track_lost"] = TonePool(
+            regular: new[] { "auto_track_lost_regular_01.ogg", "auto_track_lost_regular_02.ogg" },
+            combat: new[] { "auto_track_lost_01.ogg", "auto_track_lost_02.ogg", "auto_track_lost_combat_03.ogg" },
+            panic: new[] { "auto_track_lost_panic_01.ogg", "auto_track_lost_panic_02.ogg", "auto_track_lost_panic_03.ogg" }),
+        ["stabilizer_damaged"] = TonePool(
+            combat: new[] { "auto_fcs_down_01.ogg", "auto_fcs_down_02.ogg", "auto_fcs_down_03.ogg", "auto_fcs_down_04.ogg" }),
+        ["weve_been_hit"] = TonePool(
+            regular: new[] { "auto_taking_fire_regular_01.ogg", "auto_taking_fire_regular_02.ogg" },
+            combat: new[] { "auto_taking_fire_01.ogg", "auto_taking_fire_02.ogg", "auto_taking_fire_combat_03.ogg" },
+            panic: new[] { "auto_taking_fire_panic_01.ogg", "auto_taking_fire_panic_02.ogg" }),
+        ["armor_breached"] = TonePool(
+            panic: new[] { "auto_taking_fire_panic_01.ogg", "auto_taking_fire_panic_02.ogg" }),
+        ["fire"] = TonePool(
+            panic: new[] { "auto_on_fire_01.ogg" }),
+        ["bail_out"] = TonePool(
+            panic: new[] { "auto_bail_out_01.ogg" }),
+
+        // Потери экипажа: точное разделение раненый (300) vs убитый (200) vs критическое состояние.
+        ["crew_wounded"] = TonePool(
+            combat: new[] { "auto_crew_wounded_yev_01.ogg" }),
+        ["crew_killed"] = TonePool(
+            panic: new[] { "auto_crew_killed_yev_01.ogg" }),
+        ["crew_casualty_crit"] = TonePool(
+            combat: new[] { "auto_crew_casualty_combat_01.ogg", "auto_crew_casualty_combat_02.ogg" },
+            panic: new[] { "auto_crew_casualty_panic_01.ogg" }),
+
+        // Движение: в спокойном состоянии Regular, в бою/панике — более резкие команды BTR.
+        ["move_forward"] = TonePool(
+            regular: new[] { "auto_move_forward_01.ogg" },
+            combat: new[] { "cmd_move_forward_01.ogg", "cmd_move_forward_combat_02.ogg" },
+            panic: new[] { "cmd_move_forward_panic_01.ogg" }),
+        ["move_backward"] = TonePool(
+            regular: new[] { "auto_move_backward_01.ogg" },
+            combat: new[] { "cmd_move_reverse_01.ogg", "cmd_move_reverse_combat_02.ogg" },
+            panic: new[] { "cmd_move_reverse_panic_01.ogg" }),
+        ["move_stop"] = TonePool(
+            regular: new[] { "auto_move_stop_01.ogg" },
+            combat: new[] { "cmd_move_stop_01.ogg", "cmd_move_stop_combat_02.ogg" },
+            panic: new[] { "cmd_move_stop_panic_01.ogg" }),
     };
 
     private readonly List<EntityUid> _staleStreams = new();
@@ -109,9 +211,15 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
         SubscribeLocalEvent<DutyTankEngineStateChangedEvent>(OnEngineState);
         SubscribeLocalEvent<DutyTankModuleChangedEvent>(OnModuleChanged);
         SubscribeLocalEvent<DutyTankFireChangedEvent>(OnFireChanged);
-        SubscribeLocalEvent<DutyTankCannonLoadedEvent>(OnCannonLoaded);
         SubscribeLocalEvent<DutyTankCannonLoadingEvent>(OnCannonLoading);
+        SubscribeLocalEvent<DutyTankCannonLoadedEvent>(OnCannonLoaded);
+        SubscribeLocalEvent<DutyTankCannonLoadCancelledEvent>(OnCannonLoadCancelled);
         SubscribeLocalEvent<DutyTankCannonFiredEvent>(OnCannonFired);
+
+        SubscribeLocalEvent<VehicleInteriorOccupantComponent, MobStateChangedEvent>(OnCrewMobStateChanged);
+#pragma warning disable CS0618
+        SubscribeLocalEvent<VehicleInteriorOccupantComponent, DamageChangedEvent>(OnCrewDamageChanged);
+#pragma warning restore CS0618
 
         SubscribeLocalEvent<DutyTankCrewVoiceComponent, ComponentShutdown>(OnVoiceShutdown);
         SubscribeLocalEvent<DutyTankCrewVoiceComponent, EntityTerminatingEvent>(OnVoiceTerminating);
@@ -127,14 +235,16 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
     /// </summary>
     public bool TryPlayMarkRangeCallout(EntityUid tank, DutyTankMarkTone tone)
     {
-        var clips = tone switch
-        {
-            DutyTankMarkTone.Panic => MarkRangePanicClips,
-            DutyTankMarkTone.Combat => MarkRangeCombatClips,
-            _ => MarkRangeRegularClips,
-        };
+        if (!AutoTonePools.TryGetValue("mark_range_100", out var pool))
+            return false;
 
-        var paths = NormalizeClipPaths(clips);
+        var voice = EnsureComp<DutyTankCrewVoiceComponent>(tank);
+        var variants = pool.TryGetVariants(tone, out var resolvedTone);
+        if (variants == null || variants.Count == 0)
+            return false;
+
+        var variant = PickVariantNoRepeat(voice, $"auto:mark_range_100:{resolvedTone}", variants);
+        var paths = NormalizeClipPaths(variant.Clips);
         if (paths.Count == 0)
             return false;
 
@@ -145,6 +255,26 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
             DutyTankVoicePriority.Interactive,
             isShout: false,
             isAuto: false);
+    }
+
+    /// <summary>
+    /// Выбирает клипы для ручной фразы по текущему тону танка (с учётом <see cref="DutyTankPhrasePrototype.ForceMinTone"/>,
+    /// детерминированного отката и исключения повтора одного дубля подряд).
+    /// </summary>
+    public IReadOnlyList<string> SelectPhraseClips(
+        EntityUid tank,
+        DutyTankPhrasePrototype proto,
+        DutyTankMarkTone tankTone,
+        out DutyTankMarkTone resolvedTone)
+    {
+        var variants = proto.GetVariantsForTone(tankTone, out resolvedTone);
+        if (variants.Count == 0)
+            return Array.Empty<string>();
+
+        var voice = EnsureComp<DutyTankCrewVoiceComponent>(tank);
+        var poolKey = $"phrase:{proto.ID}:{resolvedTone}";
+        var variant = PickVariantNoRepeat(voice, poolKey, variants);
+        return variant.Clips;
     }
 
     /// <summary>
@@ -193,6 +323,22 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
 
     #region Ядро единственного канала
 
+    private DutyTankVoiceVariant PickVariantNoRepeat(
+        DutyTankCrewVoiceComponent voice,
+        string poolKey,
+        IReadOnlyList<DutyTankVoiceVariant> variants)
+    {
+        if (variants.Count == 1)
+            return variants[0];
+
+        var index = _random.Next(variants.Count);
+        if (voice.LastVariantByPool.TryGetValue(poolKey, out var lastIndex) && index == lastIndex)
+            index = (index + 1 + _random.Next(variants.Count - 1)) % variants.Count;
+
+        voice.LastVariantByPool[poolKey] = index;
+        return variants[index];
+    }
+
     private bool TryStartUtterance(
         EntityUid tank,
         string lineKey,
@@ -227,20 +373,16 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
             switch (priority)
             {
                 case DutyTankVoicePriority.AutoRoutine:
-                    // Обычный автодоклад никогда не перебивает ничего.
                     return false;
                 case DutyTankVoicePriority.Interactive:
-                    // Интерактивная реплика перебивает автодоклад и старую интерактивную, но не аварию.
                     if (voice.ActivePriority == DutyTankVoicePriority.Emergency)
                         return false;
                     break;
                 case DutyTankVoicePriority.Emergency:
-                    // Авария перебивает всё (дебаунс одинакового типа уже проверен выше).
                     break;
             }
         }
 
-        // Останавливаем прежние потоки и отменяем отложенные клипы, чтобы они никогда не наложились.
         StopActiveUtterance(tank, voice, updateDuckingFlag: false);
 
         var (exteriorMaxDist, exteriorVolDb) = GetExteriorShoutParams(tank);
@@ -253,7 +395,6 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
         voice.ActiveExteriorVolumeDb = exteriorVolDb;
         voice.ActiveExteriorMaxDistance = exteriorMaxDist;
 
-        // Проигрываем первый клип сразу, остальные ставим в очередь с точными смещениями.
         var cursor = now;
         for (var i = 0; i < clipPaths.Count; i++)
         {
@@ -378,10 +519,6 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
         return any;
     }
 
-    /// <summary>
-    /// Внешние получатели крика с корпуса: только на карте танка, в пределах дальности,
-    /// без членов экипажа этого танка (они уже слышат чистый глобальный поток).
-    /// </summary>
     private Filter BuildExteriorShoutFilter(EntityUid tank, float maxDistance, HashSet<EntityUid> excludeCrew)
     {
         var filter = Filter.Empty();
@@ -472,30 +609,98 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
 
     #region Автоматические доклады
 
-    private void OnCannonLoaded(ref DutyTankCannonLoadedEvent ev)
-    {
-        var voice = EnsureComp<DutyTankCrewVoiceComponent>(ev.Tank);
-        if (!AutoLineClips.TryGetValue("gunner_ready", out var variants) || variants.Length == 0)
-            return;
-
-        var chosen = variants[voice.VariantCounter % variants.Length];
-        if (SayAuto(ev.Tank, "gunner_ready", chosen, DutyTankVoicePriority.AutoRoutine))
-            voice.VariantCounter++;
-    }
-
     private void OnCannonLoading(ref DutyTankCannonLoadingEvent ev)
     {
-        var id = MetaData(ev.Cannon).EntityPrototype?.ID;
-        if (id == null)
+        if (TerminatingOrDeleted(ev.Tank))
             return;
 
-        var line = id.Contains("APFSDS", StringComparison.Ordinal) ? "loading_ap"
-            : id.Contains("HEFrag", StringComparison.Ordinal) ? "loading_he"
-            : id.Contains("HEAT", StringComparison.Ordinal) ? "loading_heat"
-            : null;
+        var voice = EnsureComp<DutyTankCrewVoiceComponent>(ev.Tank);
+        voice.ActiveLoadCycleId = ev.CycleId;
+        voice.ActiveLoadCannon = ev.Cannon;
+        voice.ActiveLoadIsTypeChange = ev.IsTypeChange;
+        voice.ActiveLoadAmmoKey = GetAmmoKey(ev.Cannon);
 
-        if (line != null)
-            SayAutoKey(ev.Tank, line, DutyTankVoicePriority.AutoRoutine);
+        // На старте смены типа звучит только «Заряжай!» без преждевременного «Готово!».
+        if (ev.IsTypeChange)
+            SayAutoKey(ev.Tank, "load_start", DutyTankVoicePriority.AutoRoutine);
+    }
+
+    private void OnCannonLoadCancelled(ref DutyTankCannonLoadCancelledEvent ev)
+    {
+        if (TerminatingOrDeleted(ev.Tank) || !TryComp(ev.Tank, out DutyTankCrewVoiceComponent? voice))
+            return;
+
+        if (ev.CycleId == 0 || ev.CycleId == voice.ActiveLoadCycleId)
+        {
+            voice.ActiveLoadCycleId = 0;
+            voice.ActiveLoadCannon = null;
+            voice.ActiveLoadIsTypeChange = false;
+            voice.ActiveLoadAmmoKey = null;
+        }
+    }
+
+    private void OnCannonLoaded(ref DutyTankCannonLoadedEvent ev)
+    {
+        if (TerminatingOrDeleted(ev.Tank) || TerminatingOrDeleted(ev.Cannon))
+            return;
+
+        var voice = EnsureComp<DutyTankCrewVoiceComponent>(ev.Tank);
+
+        // Строгая защита от дубликатов и устаревших циклов автомата заряжания.
+        if (ev.CycleId > 0)
+        {
+            if (ev.CycleId == voice.LastReadyCycleId)
+                return;
+
+            if (voice.ActiveLoadCycleId != 0 && ev.CycleId != voice.ActiveLoadCycleId)
+                return;
+
+            voice.LastReadyCycleId = ev.CycleId;
+        }
+
+        var isTypeChange = (ev.CycleId != 0 && voice.ActiveLoadCycleId == ev.CycleId)
+            ? voice.ActiveLoadIsTypeChange
+            : false;
+        var ammoKey = (ev.CycleId != 0 && voice.ActiveLoadCycleId == ev.CycleId)
+            ? voice.ActiveLoadAmmoKey
+            : GetAmmoKey(ev.Cannon);
+
+        voice.ActiveLoadCycleId = 0;
+        voice.ActiveLoadCannon = null;
+        voice.ActiveLoadIsTypeChange = false;
+        voice.ActiveLoadAmmoKey = null;
+
+        // Строго один доклад готовности: при смене типа — с названием снаряда («<снаряд>, готово!»),
+        // при обычном досыле — «Готово!» (отдельный пул загрузчика).
+        if (isTypeChange && ammoKey != null)
+        {
+            var specificKey = $"loaded_{ammoKey}";
+            if (AutoTonePools.ContainsKey(specificKey))
+            {
+                SayAutoKey(ev.Tank, specificKey, DutyTankVoicePriority.AutoRoutine);
+                return;
+            }
+        }
+
+        SayAutoKey(ev.Tank, "loader_ready", DutyTankVoicePriority.AutoRoutine);
+    }
+
+    private string? GetAmmoKey(EntityUid cannon)
+    {
+        var id = MetaData(cannon).EntityPrototype?.ID;
+        if (id == null)
+            return null;
+
+        if (id.Contains("APFSDS", StringComparison.OrdinalIgnoreCase))
+            return "ap";
+        if (id.Contains("HEAT", StringComparison.OrdinalIgnoreCase))
+            return "heat";
+        if (id.Contains("HEFrag", StringComparison.OrdinalIgnoreCase))
+            return "hef";
+        if (id.Contains("HE", StringComparison.OrdinalIgnoreCase))
+            return "he";
+
+        return null;
     }
 
     private void OnCannonFired(ref DutyTankCannonFiredEvent ev)
@@ -522,38 +727,22 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
 
     private void OnEngineState(ref DutyTankEngineStateChangedEvent ev)
     {
-        if (ev.New == DutyTankEngineState.Running && ev.Old == DutyTankEngineState.Cranking)
-        {
-            SayAutoKey(ev.Tank, "engine_start", DutyTankVoicePriority.AutoRoutine);
-            return;
-        }
-
         if (ev.New != DutyTankEngineState.Off || ev.Old != DutyTankEngineState.Running)
             return;
 
-        if (ev.Reason == DutyTankEngineChangeReason.Normal)
-            SayAutoKey(ev.Tank, "engine_stop", DutyTankVoicePriority.AutoRoutine);
-        else
+        if (ev.Reason != DutyTankEngineChangeReason.Normal)
             SayAutoKey(ev.Tank, "engine_stalled", DutyTankVoicePriority.Emergency);
     }
 
     private void OnModuleChanged(ref DutyTankModuleChangedEvent ev)
     {
-        if (ev.Module == DutyTankModule.Engine && ev.Old <= 0f && ev.New > 0f)
-        {
-            SayAutoKey(ev.Tank, "engine_repaired", DutyTankVoicePriority.AutoRoutine);
-            return;
-        }
-
         var broke = ev.Old > 0f && ev.New <= 0f;
         var line = broke
             ? ev.Module switch
             {
                 DutyTankModule.LeftTrack or DutyTankModule.RightTrack => "track_lost",
                 DutyTankModule.Engine => "engine_stalled",
-                DutyTankModule.Autoloader => "autoloader_damaged",
                 DutyTankModule.TurretDrive => "stabilizer_damaged",
-                DutyTankModule.Transmission => "driver_damaged",
                 _ => null,
             }
             : null;
@@ -570,27 +759,80 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
     {
         if (ev.OnFire)
             SayAutoKey(ev.Tank, "fire", DutyTankVoicePriority.Emergency);
-        else
-            SayAutoKey(ev.Tank, "fire_extinguished", DutyTankVoicePriority.AutoRoutine);
+    }
+
+    private void OnCrewMobStateChanged(Entity<VehicleInteriorOccupantComponent> ent, ref MobStateChangedEvent ev)
+    {
+        if (TerminatingOrDeleted(ent.Owner) || !_crew.TryGetCrewTank(ent.Owner, out var tank) || TerminatingOrDeleted(tank))
+            return;
+
+        var voice = EnsureComp<DutyTankCrewVoiceComponent>(tank);
+        if (voice.LastCrewMobState.TryGetValue(ent.Owner, out var prevState) && prevState == ev.NewMobState)
+            return;
+
+        voice.LastCrewMobState[ent.Owner] = ev.NewMobState;
+
+        switch (ev.NewMobState)
+        {
+            case MobState.Dead:
+                _combatState.RecordCrewCasualty(tank, fatalOrCritical: true);
+                SayAutoKey(tank, "crew_killed", DutyTankVoicePriority.Emergency);
+                break;
+
+            case MobState.Critical:
+                _combatState.RecordCrewCasualty(tank, fatalOrCritical: true);
+                SayAutoKey(tank, "crew_casualty_crit", DutyTankVoicePriority.Emergency);
+                break;
+
+            case MobState.Alive:
+                voice.LastCrewMobState.Remove(ent.Owner);
+                break;
+        }
+    }
+
+#pragma warning disable CS0618
+    private void OnCrewDamageChanged(Entity<VehicleInteriorOccupantComponent> ent, ref DamageChangedEvent ev)
+#pragma warning restore CS0618
+    {
+        if (!ev.DamageIncreased || ev.DamageDelta == null)
+            return;
+
+        if (ev.DamageDelta.GetTotal().Float() < CrewWoundedDamageThreshold)
+            return;
+
+        var victim = ent.Owner;
+        if (TerminatingOrDeleted(victim) || !_mobState.IsAlive(victim))
+            return;
+
+        if (!_crew.TryGetCrewTank(victim, out var tank) || TerminatingOrDeleted(tank))
+            return;
+
+        var voice = EnsureComp<DutyTankCrewVoiceComponent>(tank);
+        var now = _timing.CurTime;
+        if (voice.LastCrewWoundedReport.TryGetValue(victim, out var last) && now - last < WoundedReportCooldown)
+            return;
+
+        voice.LastCrewWoundedReport[victim] = now;
+        _combatState.RecordCrewCasualty(tank, fatalOrCritical: false, now);
+        SayAutoKey(tank, "crew_wounded", DutyTankVoicePriority.Emergency);
     }
 
     private bool SayAutoKey(EntityUid tank, string key, DutyTankVoicePriority priority)
     {
-        if (!AutoLineClips.TryGetValue(key, out var clips) || clips.Length == 0)
+        if (!AutoTonePools.TryGetValue(key, out var pool) || !pool.HasAny)
+            return false;
+
+        var tone = _combatState.EvaluateState(tank);
+        var variants = pool.TryGetVariants(tone, out var resolvedTone);
+        if (variants == null || variants.Count == 0)
             return false;
 
         var voice = EnsureComp<DutyTankCrewVoiceComponent>(tank);
-        var chosen = clips.Length == 1 ? clips[0] : clips[voice.VariantCounter % clips.Length];
-        var ok = SayAuto(tank, key, chosen, priority);
-        if (ok && clips.Length > 1)
-            voice.VariantCounter++;
+        var variant = PickVariantNoRepeat(voice, $"auto:{key}:{resolvedTone}", variants);
+        var paths = NormalizeClipPaths(variant.Clips);
+        if (paths.Count == 0)
+            return false;
 
-        return ok;
-    }
-
-    private bool SayAuto(EntityUid tank, string key, string clipFile, DutyTankVoicePriority priority)
-    {
-        var paths = NormalizeClipPaths(new[] { clipFile });
         return TryStartUtterance(tank, key, paths, priority, isShout: false, isAuto: true);
     }
 
@@ -628,7 +870,6 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
                     }
                     else
                     {
-                        // Некому слушать — прерываем остаток реплики.
                         StopActiveUtterance(uid, voice, updateDuckingFlag: true);
                         break;
                     }
@@ -754,7 +995,17 @@ public sealed partial class DutyTankCrewVoiceSystem : EntitySystem
     {
         var query = EntityQueryEnumerator<DutyTankCrewVoiceComponent>();
         while (query.MoveNext(out var uid, out var voice))
+        {
             StopActiveUtterance(uid, voice, updateDuckingFlag: true);
+            voice.LastVariantByPool.Clear();
+            voice.LastCrewMobState.Clear();
+            voice.LastCrewWoundedReport.Clear();
+            voice.ActiveLoadCycleId = 0;
+            voice.ActiveLoadCannon = null;
+            voice.ActiveLoadIsTypeChange = false;
+            voice.ActiveLoadAmmoKey = null;
+            voice.LastReadyCycleId = 0;
+        }
     }
 
     #endregion

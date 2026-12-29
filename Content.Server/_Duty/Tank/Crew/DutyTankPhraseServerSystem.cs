@@ -16,7 +16,6 @@ using Content.Shared.Speech.Hushing;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
@@ -25,6 +24,7 @@ namespace Content.Server._Duty.Tank.Crew;
 /// <summary>
 /// Серверный обработчик ручных быстрых фраз экипажа Т-90М.
 /// Проверяет права, роль, ограничения речи и единый серверный кулдаун 1.5 с на игрока,
+/// подбирает дубль по боевому тону танка (без смешивания состояний и повторов подряд),
 /// отправляет одно локализованное сообщение в чат экипажа (+ копию наружу для крика)
 /// и запускает озвучку через единственный голосовой канал танка.
 /// </summary>
@@ -33,7 +33,6 @@ public sealed class DutyTankPhraseServerSystem : EntitySystem
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
-    [Dependency] private IRobustRandom _random = default!;
     [Dependency] private ISharedPlayerManager _player = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ExamineSystem _examine = default!;
@@ -41,6 +40,7 @@ public sealed class DutyTankPhraseServerSystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedDutyTankCrewSystem _crew = default!;
     [Dependency] private DutyTankCrewMembershipSystem _membership = default!;
+    [Dependency] private DutyTankCombatStateSystem _combatState = default!;
     [Dependency] private DutyTankCrewVoiceSystem _crewVoice = default!;
 
     /// <summary>Единый серверный кулдаун на игрока между любыми быстрыми фразами.</summary>
@@ -76,11 +76,11 @@ public sealed class DutyTankPhraseServerSystem : EntitySystem
 
         var role = _crew.GetCrewRole(speaker, tank);
 
-        // Проверяем прототип фразы и разрешённую роль.
+        // Проверяем прототип фразы (удалённые/устаревшие ID отклоняются здесь) и разрешённую роль.
         if (!_prototypes.TryIndex<DutyTankPhrasePrototype>(ev.PhraseId, out var proto))
             return;
 
-        if (!proto.IsAllowedFor(role) || proto.Clips.Count == 0)
+        if (!proto.IsAllowedFor(role) || !proto.HasAnyClips)
             return;
 
         // Проверки состояния и ограничений речи: живой/в сознании, может говорить, не заглушён Hushed.
@@ -98,10 +98,11 @@ public sealed class DutyTankPhraseServerSystem : EntitySystem
 
         RaiseNetworkEvent(new DutyTankPhraseCooldownEvent { CooldownEnd = nextAllowed }, session);
 
-        // Выбираем клип(ы): для sequential — весь список по порядку, иначе случайный вариант.
-        IReadOnlyList<string> selectedClips = proto.Sequential || proto.Clips.Count == 1
-            ? proto.Clips
-            : new[] { _random.Pick(proto.Clips) };
+        // Определяем эмоциональный тон танка и выбираем вариант (без повторов подряд и без перемешивания сегментов).
+        var tankTone = _combatState.EvaluateState(tank, now);
+        var selectedClips = _crewVoice.SelectPhraseClips(tank, proto, tankTone, out _);
+        if (selectedClips.Count == 0)
+            return;
 
         var text = Loc.GetString(proto.ChatKey);
 

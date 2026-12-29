@@ -69,8 +69,11 @@
   labelKey: duty-tank-phrase-good-label
   chatKey: duty-tank-phrase-good-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_check.png
-  clips:
-  - /Audio/_Duty/T90M/Crew/shared_good_01.ogg
+  tones:
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/shared_good_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/shared_good_02.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/shared_good_03.ogg]
   order: 20
 
 - type: dutyTankPhrase
@@ -89,8 +92,13 @@
   labelKey: duty-tank-phrase-radio-over-label
   chatKey: duty-tank-phrase-radio-over-chat
   icon: /Textures/_Duty/Interface/TankPhrases/cat_common.png
-  clips:
-  - /Audio/_Duty/T90M/Crew/shared_radio_over_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/shared_radio_over_regular_01.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/shared_radio_over_01.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/shared_radio_over_panic_01.ogg]
   order: 40
 
 - type: dutyTankPhrase
@@ -99,8 +107,13 @@
   labelKey: duty-tank-phrase-everybody-ok-label
   chatKey: duty-tank-phrase-everybody-ok-chat
   icon: /Textures/_Duty/Interface/TankPhrases/cat_status.png
-  clips:
-  - /Audio/_Duty/T90M/Crew/shared_everybody_ok_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/shared_everybody_ok_01.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/shared_everybody_ok_combat_01.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/shared_everybody_ok_panic_01.ogg]
   order: 50
 
 - type: dutyTankPhrase
@@ -109,8 +122,11 @@
   labelKey: duty-tank-phrase-im-ok-label
   chatKey: duty-tank-phrase-im-ok-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_check.png
-  clips:
-  - /Audio/_Duty/T90M/Crew/shared_im_ok_01.ogg
+  tones:
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/shared_im_ok_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/shared_im_ok_02.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/shared_im_ok_03.ogg]
   order: 60
 
 - type: dutyTankPhrase
@@ -119,8 +135,14 @@
   labelKey: duty-tank-phrase-under-fire-label
   chatKey: duty-tank-phrase-under-fire-chat
   icon: /Textures/_Duty/Interface/TankPhrases/cat_alert.png
-  clips:
-  - /Audio/_Duty/T90M/Crew/shared_under_fire_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/shared_under_fire_regular_01.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/shared_under_fire_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/shared_under_fire_combat_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/shared_under_fire_panic_01.ogg]
   isShout: true
   order: 70
 
@@ -133,8 +155,15 @@
   chatKey: duty-tank-phrase-cmd-forward-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_forward.png
   allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/cmd_move_forward_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_move_forward_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_forward_regular_02.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_forward_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_forward_combat_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_forward_panic_01.ogg]
   isShout: true
   order: 10
 
@@ -145,8 +174,15 @@
   chatKey: duty-tank-phrase-cmd-reverse-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_reverse.png
   allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/cmd_move_reverse_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_move_backward_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_reverse_regular_02.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_reverse_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_reverse_combat_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_reverse_panic_01.ogg]
   isShout: true
   order: 20
 
@@ -157,8 +193,15 @@
   chatKey: duty-tank-phrase-cmd-stop-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_stop.png
   allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/cmd_move_stop_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_move_stop_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_stop_regular_02.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_stop_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_stop_combat_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_stop_panic_01.ogg]
   isShout: true
   order: 30
 
@@ -169,8 +212,14 @@
   chatKey: duty-tank-phrase-cmd-faster-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_fast.png
   allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/cmd_move_faster_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_faster_regular_01.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_faster_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_faster_combat_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_faster_panic_01.ogg]
   isShout: true
   order: 40
 
@@ -181,8 +230,13 @@
   chatKey: duty-tank-phrase-cmd-slower-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_slow.png
   allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/cmd_move_slower_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_slower_regular_01.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_slower_01.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_slower_panic_01.ogg]
   order: 50
 
 - type: dutyTankPhrase
@@ -192,8 +246,13 @@
   chatKey: duty-tank-phrase-cmd-straight-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_forward.png
   allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/cmd_move_straight_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_straight_regular_01.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_straight_01.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_move_straight_panic_01.ogg]
   order: 60
 
 - type: dutyTankPhrase
@@ -203,8 +262,13 @@
   chatKey: duty-tank-phrase-cmd-pull-back-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_reverse.png
   allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/cmd_pull_back_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_pull_back_regular_01.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_pull_back_01.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_pull_back_panic_01.ogg]
   isShout: true
   order: 70
 
@@ -226,8 +290,12 @@
   chatKey: duty-tank-phrase-drv-obstacle-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_obstacle.png
   allowedRoles: [Driver]
-  clips:
-  - /Audio/_Duty/T90M/Crew/drv_obstacle_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/drv_obstacle_regular_01.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/drv_obstacle_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/drv_obstacle_combat_02.ogg]
   isShout: true
   order: 10
 
@@ -238,8 +306,11 @@
   chatKey: duty-tank-phrase-drv-road-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_road.png
   allowedRoles: [Driver]
-  clips:
-  - /Audio/_Duty/T90M/Crew/drv_road_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/drv_road_01.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/drv_road_combat_01.ogg]
   order: 20
 
 - type: dutyTankPhrase
@@ -262,8 +333,15 @@
   chatKey: duty-tank-phrase-cmd-fire-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_fire.png
   allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/cmd_fire_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_fire_regular_01.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_fire_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_fire_combat_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_fire_panic_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_fire_panic_02.ogg]
   isShout: true
   order: 10
 
@@ -286,8 +364,14 @@
   chatKey: duty-tank-phrase-cmd-cease-fire-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_cease.png
   allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/cmd_cease_fire_01.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_cease_fire_regular_01.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_cease_fire_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_cease_fire_combat_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/cmd_cease_fire_panic_01.ogg]
   isShout: true
   order: 30
 
@@ -309,9 +393,16 @@
   chatKey: duty-tank-phrase-gun-ready-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_check.png
   allowedRoles: [Gunner]
-  clips:
-  - /Audio/_Duty/T90M/Crew/auto_gunner_ready_01.ogg
-  - /Audio/_Duty/T90M/Crew/auto_gunner_ready_02.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_gunner_ready_regular_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_gunner_ready_regular_02.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_gunner_ready_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_gunner_ready_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_gunner_ready_panic_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_gunner_ready_panic_02.ogg]
   order: 10
 
 - type: dutyTankPhrase
@@ -321,9 +412,16 @@
   chatKey: duty-tank-phrase-gun-shot-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_fire.png
   allowedRoles: [Gunner]
-  clips:
-  - /Audio/_Duty/T90M/Crew/auto_gunner_shot_01.ogg
-  - /Audio/_Duty/T90M/Crew/auto_gunner_shot_02.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_gunner_shot_regular_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_gunner_shot_regular_02.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_gunner_shot_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_gunner_shot_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_gunner_shot_panic_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_gunner_shot_panic_02.ogg]
   isShout: true
   order: 20
 
@@ -394,9 +492,16 @@
   chatKey: duty-tank-phrase-gun-last-round-chat
   icon: /Textures/_Duty/Interface/TankPhrases/cat_ammo.png
   allowedRoles: [Gunner]
-  clips:
-  - /Audio/_Duty/T90M/Crew/auto_autoloader_last_round_01.ogg
-  - /Audio/_Duty/T90M/Crew/auto_autoloader_last_round_02.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_autoloader_last_round_regular_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_autoloader_last_round_regular_02.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_autoloader_last_round_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_autoloader_last_round_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_autoloader_last_round_panic_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_autoloader_last_round_panic_02.ogg]
   order: 10
 
 - type: dutyTankPhrase
@@ -406,13 +511,20 @@
   chatKey: duty-tank-phrase-gun-empty-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_empty.png
   allowedRoles: [Gunner]
-  clips:
-  - /Audio/_Duty/T90M/Crew/auto_autoloader_empty_01.ogg
-  - /Audio/_Duty/T90M/Crew/auto_autoloader_empty_02.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_autoloader_empty_regular_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_autoloader_empty_regular_02.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_autoloader_empty_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_autoloader_empty_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_autoloader_empty_panic_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_autoloader_empty_panic_02.ogg]
   isShout: true
   order: 20
 
-# --- Цели ---
+# --- Цели (фразы вертолёта и ПТУР удалены) ---
 
 - type: dutyTankPhrase
   id: phrase_cmd_target_tank
@@ -450,30 +562,6 @@
   order: 30
 
 - type: dutyTankPhrase
-  id: phrase_cmd_target_atgm
-  category: targets
-  labelKey: duty-tank-phrase-cmd-target-atgm-label
-  chatKey: duty-tank-phrase-cmd-target-atgm-chat
-  icon: /Textures/_Duty/Interface/TankPhrases/act_target_atgm.png
-  allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/cmd_target_atgm_01.ogg
-  isShout: true
-  order: 40
-
-- type: dutyTankPhrase
-  id: phrase_cmd_target_helo
-  category: targets
-  labelKey: duty-tank-phrase-cmd-target-helo-label
-  chatKey: duty-tank-phrase-cmd-target-helo-chat
-  icon: /Textures/_Duty/Interface/TankPhrases/act_target_heli.png
-  allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/cmd_target_helo_01.ogg
-  isShout: true
-  order: 50
-
-- type: dutyTankPhrase
   id: phrase_cmd_target_truck
   category: targets
   labelKey: duty-tank-phrase-cmd-target-truck-label
@@ -483,7 +571,7 @@
   clips:
   - /Audio/_Duty/T90M/Crew/cmd_target_truck_01.ogg
   isShout: true
-  order: 60
+  order: 40
 
 - type: dutyTankPhrase
   id: phrase_gun_target_seen
@@ -530,28 +618,6 @@
   order: 40
 
 - type: dutyTankPhrase
-  id: phrase_gun_id_atgm
-  category: targets
-  labelKey: duty-tank-phrase-gun-id-atgm-label
-  chatKey: duty-tank-phrase-gun-id-atgm-chat
-  icon: /Textures/_Duty/Interface/TankPhrases/act_target_atgm.png
-  allowedRoles: [Gunner]
-  clips:
-  - /Audio/_Duty/T90M/Crew/gun_id_atgm_01.ogg
-  order: 50
-
-- type: dutyTankPhrase
-  id: phrase_gun_id_helo
-  category: targets
-  labelKey: duty-tank-phrase-gun-id-helo-label
-  chatKey: duty-tank-phrase-gun-id-helo-chat
-  icon: /Textures/_Duty/Interface/TankPhrases/act_target_heli.png
-  allowedRoles: [Gunner]
-  clips:
-  - /Audio/_Duty/T90M/Crew/gun_id_helo_01.ogg
-  order: 60
-
-- type: dutyTankPhrase
   id: phrase_gun_id_truck
   category: targets
   labelKey: duty-tank-phrase-gun-id-truck-label
@@ -560,7 +626,7 @@
   allowedRoles: [Gunner]
   clips:
   - /Audio/_Duty/T90M/Crew/gun_id_truck_01.ogg
-  order: 70
+  order: 50
 
 # --- Доклады ---
 
@@ -571,9 +637,10 @@
   chatKey: duty-tank-phrase-cmd-hit-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_skull_hit.png
   allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/auto_hit_confirmed_01.ogg
-  - /Audio/_Duty/T90M/Crew/auto_hit_confirmed_02.ogg
+  tones:
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_hit_confirmed_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_hit_confirmed_02.ogg]
   isShout: true
   order: 10
 
@@ -584,9 +651,13 @@
   chatKey: duty-tank-phrase-cmd-destroyed-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_skull_hit.png
   allowedRoles: [Commander]
-  clips:
-  - /Audio/_Duty/T90M/Crew/auto_target_destroyed_01.ogg
-  - /Audio/_Duty/T90M/Crew/auto_target_destroyed_02.ogg
+  tones:
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_target_destroyed_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_target_destroyed_02.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_target_destroyed_03.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_target_destroyed_04.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_target_destroyed_05.ogg]
   isShout: true
   order: 20
 
@@ -608,9 +679,16 @@
   chatKey: duty-tank-phrase-gun-target-lost-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_eye_off.png
   allowedRoles: [Gunner]
-  clips:
-  - /Audio/_Duty/T90M/Crew/auto_target_lost_01.ogg
-  - /Audio/_Duty/T90M/Crew/auto_target_lost_02.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_target_lost_regular_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_target_lost_regular_02.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_target_lost_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_target_lost_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_target_lost_panic_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_target_lost_panic_02.ogg]
   order: 20
 
 - type: dutyTankPhrase
@@ -620,9 +698,16 @@
   chatKey: duty-tank-phrase-gun-cant-fire-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_cease.png
   allowedRoles: [Gunner]
-  clips:
-  - /Audio/_Duty/T90M/Crew/auto_cant_fire_01.ogg
-  - /Audio/_Duty/T90M/Crew/auto_cant_fire_02.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_cant_fire_regular_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_cant_fire_regular_02.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_cant_fire_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_cant_fire_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_cant_fire_panic_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_cant_fire_panic_02.ogg]
   isShout: true
   order: 30
 
@@ -633,9 +718,13 @@
   chatKey: duty-tank-phrase-gun-misfire-chat
   icon: /Textures/_Duty/Interface/TankPhrases/act_jam.png
   allowedRoles: [Gunner]
-  clips:
-  - /Audio/_Duty/T90M/Crew/auto_misfire_01.ogg
-  - /Audio/_Duty/T90M/Crew/auto_misfire_02.ogg
+  tones:
+    regular:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_misfire_regular_01.ogg]
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_misfire_01.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_misfire_02.ogg]
   isShout: true
   order: 40
 
@@ -647,9 +736,15 @@
   labelKey: duty-tank-phrase-alert-taking-fire-label
   chatKey: duty-tank-phrase-alert-taking-fire-chat
   icon: /Textures/_Duty/Interface/TankPhrases/cat_alert.png
-  clips:
-  - /Audio/_Duty/T90M/Crew/auto_taking_fire_01.ogg
-  - /Audio/_Duty/T90M/Crew/auto_taking_fire_02.ogg
+  forceMinTone: Combat
+  tones:
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_taking_fire_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_taking_fire_02.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_taking_fire_combat_03.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_taking_fire_panic_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_taking_fire_panic_02.ogg]
   isShout: true
   priority: Emergency
   order: 10
@@ -662,7 +757,6 @@
   icon: /Textures/_Duty/Interface/TankPhrases/act_flame.png
   clips:
   - /Audio/_Duty/T90M/Crew/auto_on_fire_01.ogg
-  - /Audio/_Duty/T90M/Crew/auto_on_fire_02.ogg
   isShout: true
   priority: Emergency
   order: 20
@@ -673,9 +767,13 @@
   labelKey: duty-tank-phrase-alert-casualty-label
   chatKey: duty-tank-phrase-alert-casualty-chat
   icon: /Textures/_Duty/Interface/TankPhrases/cat_status.png
-  clips:
-  - /Audio/_Duty/T90M/Crew/auto_crew_casualty_01.ogg
-  - /Audio/_Duty/T90M/Crew/auto_crew_casualty_02.ogg
+  forceMinTone: Combat
+  tones:
+    combat:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_crew_casualty_combat_01.ogg]
+    - clips: [/Audio/_Duty/T90M/Crew/auto_crew_casualty_combat_02.ogg]
+    panic:
+    - clips: [/Audio/_Duty/T90M/Crew/auto_crew_casualty_panic_01.ogg]
   isShout: true
   priority: Emergency
   order: 30
