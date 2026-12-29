@@ -48,7 +48,6 @@ public sealed partial class DutyTankSoundEventsSystem : EntitySystem
     {
         SubscribeLocalEvent<DutyTankEngineStateChangedEvent>(OnEngineState);
         SubscribeLocalEvent<DutyTankAudioComponent, DutyTankCrashedEvent>(OnCrashed);
-        SubscribeLocalEvent<DutyTankAudioComponent, ComponentShutdown>(OnAudioShutdown);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
@@ -57,11 +56,6 @@ public sealed partial class DutyTankSoundEventsSystem : EntitySystem
         _states.Clear();
         _seen.Clear();
         _stale.Clear();
-    }
-
-    private void OnAudioShutdown(Entity<DutyTankAudioComponent> ent, ref ComponentShutdown args)
-    {
-        _states.Remove(ent.Owner);
     }
 
     private void OnCrashed(Entity<DutyTankAudioComponent> ent, ref DutyTankCrashedEvent args)

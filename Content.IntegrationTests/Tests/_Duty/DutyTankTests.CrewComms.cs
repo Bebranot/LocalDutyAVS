@@ -50,8 +50,6 @@ public sealed partial class DutyTankTests
     [SidedDependency(Side.Server)] private readonly DutyTankCommanderOpticsSystem _optics = null!;
     [SidedDependency(Side.Server)] private readonly ChatSystem _chatSystem = null!;
     [SidedDependency(Side.Server)] private readonly MobStateSystem _mobState = null!;
-    [SidedDependency(Side.Server)] private readonly DamageableSystem _damageable = null!;
-    [SidedDependency(Side.Server)] private readonly NpcFactionSystem _factions = null!;
     [SidedDependency(Side.Server)] private readonly IGameTiming _serverTiming = null!;
 
     private static readonly MethodInfo OnPhraseRequestMethod =

@@ -61,7 +61,7 @@ public abstract class SharedDutyTankCommanderOpticsSystem : EntitySystem
         RefreshPvsScale(ent.Owner);
     }
 
-    private void OnShutdown(Entity<DutyTankCommanderOpticsUserComponent> ent, ref ComponentShutdown args)
+    protected virtual void OnShutdown(Entity<DutyTankCommanderOpticsUserComponent> ent, ref ComponentShutdown args)
     {
         RefreshPvsScale(ent.Owner);
     }

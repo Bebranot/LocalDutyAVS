@@ -234,8 +234,6 @@
   order: 10
   commands:
   - persistencesave
-  - deletebook
-  - listbooks
 
 - type: adminPermission
   id: server_stop

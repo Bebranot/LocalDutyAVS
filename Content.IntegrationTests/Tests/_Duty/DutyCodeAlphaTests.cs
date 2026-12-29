@@ -328,7 +328,6 @@ public sealed class DutyCodeAlphaTests : GameTest
                     "BasicSilicon",
                     "StationAi",
                     "Xenoborg",
-                    "Ipc",
                     "NuclearOperative",
                     "SyndicateAgent",
                     "CentralCommand",

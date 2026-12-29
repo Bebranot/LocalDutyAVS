@@ -39,7 +39,6 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
 
         SubscribeLocalEvent<DutyTankCommanderOpticsUserComponent, DutyTankCommanderOpticsActionEvent>(OnToggleAction);
         SubscribeLocalEvent<DutyTankCommanderOpticsUserComponent, MobStateChangedEvent>(OnMobStateChanged);
-        SubscribeLocalEvent<DutyTankCommanderOpticsUserComponent, ComponentShutdown>(OnUserShutdown);
 
         SubscribeLocalEvent<DutyTankModuleChangedEvent>(OnModuleChanged);
         SubscribeLocalEvent<VehicleEnterComponent, EntityTerminatingEvent>(OnVehicleTerminating);
@@ -80,7 +79,7 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
         RemCompDeferred<DutyTankCommanderOpticsUserComponent>(user);
     }
 
-    private void OnUserShutdown(Entity<DutyTankCommanderOpticsUserComponent> ent, ref ComponentShutdown args)
+    protected override void OnShutdown(Entity<DutyTankCommanderOpticsUserComponent> ent, ref ComponentShutdown args)
     {
         DeactivateAndCleanup(ent.Owner, ent.Comp);
     }

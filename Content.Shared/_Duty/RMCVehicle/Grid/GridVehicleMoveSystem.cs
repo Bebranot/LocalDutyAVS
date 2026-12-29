@@ -48,7 +48,6 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
     [Dependency] private readonly INetManager _net = default!;
     [Dependency] private readonly SharedPhysicsSystem _physics = default!;
     [Dependency] private readonly ISharedPlayerManager _player = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly RMCMapSystem _rmcMap = default!;
     [Dependency] private readonly VehicleSystem _rmcVehicles = default!;
     [Dependency] private readonly StandingStateSystem _standing = default!;

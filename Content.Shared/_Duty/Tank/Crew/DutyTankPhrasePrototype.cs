@@ -9,7 +9,7 @@ namespace Content.Shared._Duty.Tank.Crew;
 /// <summary>
 /// Категория быстрых фраз радиального меню экипажа Т-90М.
 /// </summary>
-[Prototype("dutyTankPhraseCategory")]
+[Prototype]
 public sealed partial class DutyTankPhraseCategoryPrototype : IPrototype
 {
     [IdDataField]
@@ -36,7 +36,7 @@ public sealed partial class DutyTankPhraseCategoryPrototype : IPrototype
 /// <summary>
 /// Быстрая голосовая фраза экипажа Т-90М.
 /// </summary>
-[Prototype("dutyTankPhrase")]
+[Prototype]
 public sealed partial class DutyTankPhrasePrototype : IPrototype
 {
     [IdDataField]

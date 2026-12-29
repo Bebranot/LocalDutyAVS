@@ -51,4 +51,3 @@
     quickEquip: false
     slots:
     - Back
-  - type: FlipOnHit

@@ -57,7 +57,6 @@ public sealed partial class SharedDutyCodeAlphaAccessSystem : EntitySystem
         "SpaceSecSecurity",
         "Borg",
         "BasicSilicon",
-        "Ipc",
     ];
 
     private HashSet<ProtoId<AccessLevelPrototype>>? _cached;
