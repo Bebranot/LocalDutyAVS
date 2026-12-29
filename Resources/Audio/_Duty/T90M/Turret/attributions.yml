@@ -1,12 +1,17 @@
 - files: ["autoloader_carousel.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Autoloader_AZ/az_loop.wav"
 
 - files: ["autoloader_carousel_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Autoloader_AZ/az_loop_rattle.wav"
+
+- files: ["autoloader_carousel_int.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Autoloader_AZ/az_loop_interior.wav"
 
 - files: ["autoloader_eject_junk.ogg"]
   license: "Custom"
@@ -28,15 +33,30 @@
   copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
   source: "War Thunder game files"
 
+- files: ["autoloader_end_int.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Autoloader_AZ/az_loop_out_interior.wav"
+
 - files: ["autoloader_end_turn.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Autoloader_AZ/az_loop_out.wav"
 
 - files: ["autoloader_ram.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Autoloader_AZ/az_shell.wav"
+
+- files: ["autoloader_ram_int.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Autoloader_AZ/az_shell_interior.wav"
+
+- files: ["autoloader_start_int.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Autoloader_AZ/az_start_interior.wav"
 
 - files: ["gun_elevate_1.ogg"]
   license: "Custom"
@@ -65,60 +85,95 @@
 
 - files: ["hatch_close.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Hatches_Latches/S_Hatch_Heavy_Close_1.wav"
 
 - files: ["hatch_close_light.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Hatches_Latches/S_Latch_Heavy_Close_1.wav"
 
 - files: ["hatch_open.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Hatches_Latches/S_Hatch_Heavy_Open_1.wav"
 
 - files: ["hatch_open_light.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Hatches_Latches/S_Latch_Heavy_Open_1.wav"
+
+- files: ["hatch_sealed_close.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Hatches_Latches/S_Hatch_Heavy_Sealed_Close_1.wav"
+
+- files: ["mark_remove.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Optics_Reticle_UI/S_Zoom_Out_1.wav"
+
+- files: ["optics_toggle_off.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Optics_Reticle_UI/S_Reticle_Illumination_Off.wav"
+
+- files: ["optics_toggle_on.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/05_Effects_UI/Optics_Reticle_UI/S_Reticle_Illumination_On.wav"
 
 - files: ["stabilizer_loop.ogg"]
   license: "Custom"
   copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
   source: "War Thunder game files"
 
+- files: ["turret_brake_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Turret/MBT_And_ATGM/veh_shared_turret_mbt_brake_heavy_1.wav"
+
+- files: ["turret_brake_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Turret/MBT_And_ATGM/veh_shared_turret_mbt_brake_heavy_2.wav"
+
+- files: ["turret_grind_loop.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Turret/Mechanics/veh_shared_turret_grind_loop.wav"
+
 - files: ["turret_klank_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Turret/MBT_And_ATGM/veh_shared_turret_mbt_release_1.wav"
 
 - files: ["turret_klank_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Turret/MBT_And_ATGM/veh_shared_turret_mbt_release_2.wav"
 
 - files: ["turret_squeak_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Turret/Mechanics/veh_shared_turret_load_scrape_1.wav"
 
 - files: ["turret_squeak_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Turret/Mechanics/veh_shared_turret_load_scrape_2.wav"
 
 - files: ["turret_turn_loop.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Turret/MBT_And_ATGM/veh_shared_turret_mbt_motor.wav"
 
 - files: ["turret_turn_slow_loop.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Turret/Mechanics/veh_shared_turret_ball_bearing_loop.wav"
 
 - files: ["turret_turn_stop.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Turret/MBT_And_ATGM/veh_shared_turret_mbt_brake_med_1.wav"

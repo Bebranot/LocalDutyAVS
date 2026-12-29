@@ -1,52 +1,67 @@
 - files: ["cannon_breech_mech_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/breech_open.wav"
 
 - files: ["cannon_breech_mech_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/breech_close.wav"
 
 - files: ["cannon_fire_close_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/Cannon_large_ext_body_1.wav"
 
 - files: ["cannon_fire_close_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/Cannon_large_ext_body_2.wav"
 
 - files: ["cannon_fire_close_3.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/Cannon_large_ext_body_3.wav"
 
 - files: ["cannon_fire_far_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/Cannon_large_ext_tail_1.wav"
 
 - files: ["cannon_fire_far_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/Cannon_large_ext_tail_2.wav"
 
 - files: ["cannon_fire_far_3.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/Cannon_large_ext_tail_3.wav"
+
+- files: ["cannon_fire_int_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/Cannon_int_t72_1.wav"
+
+- files: ["cannon_fire_int_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/Cannon_int_t72_2.wav"
+
+- files: ["cannon_fire_int_3.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/Cannon_int_t72_3.wav"
 
 - files: ["cannon_muzzle_tail.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Misc_Tails/ExplosionTailStereo01.wav"
 
 - files: ["kord_burst_loop.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/MachineGuns/wpn_nsvt_ext_loop.wav"
 
 - files: ["kord_burst_tail.ogg"]
   license: "Custom"
@@ -68,20 +83,40 @@
   copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
   source: "War Thunder game files"
 
+- files: ["nsvt_int_end.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/MachineGuns/wpn_nsvt_int_end.wav"
+
+- files: ["nsvt_int_loop.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/MachineGuns/wpn_nsvt_int_loop.wav"
+
 - files: ["pkt_burst_loop.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/MachineGuns/wpn_pkt_ext_loop.wav"
 
 - files: ["pkt_burst_tail.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/MachineGuns/wpn_pkt_ext_tail.wav"
 
 - files: ["pkt_first_shot.ogg"]
   license: "Custom"
   copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
   source: "War Thunder game files"
+
+- files: ["pkt_int_end.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/MachineGuns/wpn_pkt_int_end.wav"
+
+- files: ["pkt_int_loop.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/MachineGuns/wpn_pkt_int_loop.wav"
 
 - files: ["pkt_shot_1.ogg"]
   license: "Custom"
@@ -95,13 +130,13 @@
 
 - files: ["shell_casing_fall_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Casings/casings_largeShell_01.wav"
 
 - files: ["shell_casing_fall_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Casings/casings_largeShell_02.wav"
 
 - files: ["shell_eject_1.ogg"]
   license: "Custom"
@@ -115,25 +150,25 @@
 
 - files: ["smoke_grenade_burst.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Smoke/S_Smoke_close_1.wav"
 
 - files: ["smoke_launcher_far_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Launchers_ATGM/S_GL_distant_1.wav"
 
 - files: ["smoke_launcher_fire_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Launchers_ATGM/S_GL_close_1.wav"
 
 - files: ["smoke_launcher_fire_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Launchers_ATGM/S_GL_close_2.wav"
 
 - files: ["smoke_launcher_interior.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Launchers_ATGM/S_GL_int_1.wav"

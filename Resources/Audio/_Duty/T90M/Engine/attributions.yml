@@ -15,43 +15,63 @@
 
 - files: ["engine_distant_loop.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Engines/T72/S_T72_rpm33_offload.wav"
+
+- files: ["engine_idle_int_loop.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Engines/T72/S_T72_rpm00_int.wav"
 
 - files: ["engine_idle_loop.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Engines/T72/S_T72_rpm00_rear.wav"
 
 - files: ["engine_load_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Engines/T72/S_T72_rpm33_onload_rear.wav"
 
 - files: ["engine_load_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Engines/T72/S_T72_rpm66_onload_rear.wav"
 
 - files: ["engine_load_3.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Engines/T72/S_T72_rpm99_onload_rear.wav"
 
 - files: ["engine_load_4.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Engines/T72/S_T72_rpm00_front.wav"
+
+- files: ["engine_run_high_int_loop.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Engines/T72/S_T72_rpm99_onload_int.wav"
 
 - files: ["engine_run_high_loop.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Engines/T72/S_T72_rpm99_offload.wav"
+
+- files: ["engine_run_low_int_loop.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Engines/T72/S_T72_rpm33_onload_int.wav"
+
+- files: ["engine_run_mid_int_loop.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Engines/T72/S_T72_rpm66_onload_int.wav"
 
 - files: ["engine_run_mid_loop.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Engines/T72/S_T72_rpm66_offload.wav"
 
 - files: ["engine_start.ogg"]
   license: "Custom"
@@ -70,40 +90,65 @@
 
 - files: ["track_hit_end.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Tracks_Movement/Shared/veh_track_tracks_med_3.wav"
 
 - files: ["track_hit_middle.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Tracks_Movement/Shared/veh_track_tracks_med_2.wav"
 
 - files: ["track_hit_start.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Tracks_Movement/Shared/veh_track_tracks_med_1.wav"
 
 - files: ["tracks_fast_loop.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Tracks_Movement/Shared/veh_track_heavy_loop99.wav"
 
 - files: ["tracks_mid_loop.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Tracks_Movement/Shared/veh_track_heavy_loop66.wav"
 
 - files: ["tracks_screech_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Tracks_Movement/Shared/veh_track_squeak_loop_1.wav"
 
 - files: ["tracks_screech_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Tracks_Movement/Shared/veh_track_squeak_loop_2.wav"
 
 - files: ["tracks_slow_loop.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Tracks_Movement/Shared/veh_track_heavy_loop33.wav"
+
+- files: ["turbulence_clunk_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Interior_Turbulence/veh_shared_turbulence_scatter_clunk_1.wav"
+
+- files: ["turbulence_clunk_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Interior_Turbulence/veh_shared_turbulence_scatter_clunk_2.wav"
+
+- files: ["turbulence_clunk_3.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Interior_Turbulence/veh_shared_turbulence_scatter_clunk_3.wav"
+
+- files: ["turbulence_rattle_loop.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Interior_Turbulence/veh_shared_turbulence_deep_rattle.wav"
+
+- files: ["turbulence_rumble_loop.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Interior_Turbulence/veh_shared_turbulence_rumble.wav"

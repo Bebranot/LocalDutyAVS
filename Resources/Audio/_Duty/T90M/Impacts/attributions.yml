@@ -1,22 +1,37 @@
 - files: ["ammo_burn.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Damage_Cookoff_Burning/Burning/GHPC_VERTICAL_VEHICLES_SHARED_BURNINGFlame Intense_Master.wav"
 
 - files: ["ammo_crack.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Damage_Cookoff_Burning/Cookoff/GHPC_VERTICAL_VEHICLES_SHARED_COOKOFF_Small Arms Fire_01.wav"
 
 - files: ["ammo_crackers.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Damage_Cookoff_Burning/Cookoff/GHPC_VERTICAL_VEHICLES_SHARED_COOKOFF_Small Arms Fire_02.wav"
 
 - files: ["ammo_detonation.ogg"]
   license: "Custom"
   copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
   source: "War Thunder game files"
+
+- files: ["armor_pen_bell.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_Penetration_Int/Ghpc_Sx_Projectiles_Penetration_Bell_Indicator_01.wav"
+
+- files: ["armor_pen_int_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_Penetration_Int/Ghpc_Sx_Projectile_Penetration_Interior_Perspective_Layer_B_01.wav"
+
+- files: ["armor_pen_int_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_Penetration_Int/Ghpc_Sx_Projectile_Penetration_Interior_Perspective_Layer_C_01.wav"
 
 - files: ["bullet_hit_armor.ogg"]
   license: "Custom"
@@ -28,10 +43,20 @@
   copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
   source: "War Thunder game files"
 
+- files: ["cookoff_bang_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Damage_Cookoff_Burning/Cookoff/GHPC_VERTICAL_VEHICLES_SHARED_COOKOFF_Larger Shells Bang_01.wav"
+
+- files: ["cookoff_bang_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Damage_Cookoff_Burning/Cookoff/GHPC_VERTICAL_VEHICLES_SHARED_COOKOFF_Larger Shells Bang_02.wav"
+
 - files: ["crash_body_big.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Crashes_Chassis/S_Crash_close_1.wav"
 
 - files: ["crash_building_med.ogg"]
   license: "Custom"
@@ -60,8 +85,8 @@
 
 - files: ["crash_metal_debris.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Debris/S_Debris_vehicle_1.wav"
 
 - files: ["crash_road_barrier.ogg"]
   license: "Custom"
@@ -85,18 +110,18 @@
 
 - files: ["explosion_heavy_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/HE_HEAT/S_HEAT_close_1.wav"
 
 - files: ["explosion_heavy_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/HE_HEAT/S_HEAT_close_2.wav"
 
 - files: ["explosion_heavy_far.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/HE_HEAT/S_HE_far_1.wav"
 
 - files: ["extinguisher.ogg"]
   license: "Custom"
@@ -105,28 +130,28 @@
 
 - files: ["he_burst_big.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/HE_HEAT/S_HE_close_3.wav"
 
 - files: ["he_burst_mid.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/HE_HEAT/S_HE_close_2.wav"
 
 - files: ["he_burst_small.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/HE_HEAT/S_HE_close_1.wav"
 
 - files: ["hit_big_nopen.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_IOLCPOTA/Ghpc_Sx_Projectile_Impacts_IOLCPOTA_Ext_01.wav"
 
 - files: ["hit_dull_big.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Collisions_Impacts/Chassis/impact_chassis_high_1.wav"
 
 - files: ["hit_hollow.ogg"]
   license: "Custom"
@@ -135,18 +160,18 @@
 
 - files: ["hit_inside_big.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Collisions_Impacts/Chassis/impact_chassis_mid_1.wav"
 
 - files: ["hit_mid_nopen_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_Autocannon/Ghpc_Sx_Projectile_Impacts_Autocannon_Armor_Thick_Main_Layer_Ext_01.wav"
 
 - files: ["hit_mid_nopen_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_Autocannon/Ghpc_Sx_Projectile_Impacts_Autocannon_Armor_Thick_Main_Layer_Ext_02.wav"
 
 - files: ["hit_small.ogg"]
   license: "Custom"
@@ -160,13 +185,13 @@
 
 - files: ["pierce_ap_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_IOLCPOTA/Ghpc_Sx_Projectile_Impacts_IOLCPOTA_Ext_02.wav"
 
 - files: ["pierce_ap_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_IOLCPOTA/Ghpc_Sx_Projectile_Impacts_IOLCPOTA_Ext_03.wav"
 
 - files: ["pierce_aphe.ogg"]
   license: "Custom"
@@ -190,8 +215,8 @@
 
 - files: ["projectile_impact_inside.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_Penetration_Int/Ghpc_Sx_Projectile_Penetration_Interior_Perspective_Layer_A_01.wav"
 
 - files: ["radiator_punctured.ogg"]
   license: "Custom"
@@ -210,18 +235,18 @@
 
 - files: ["ricochet_1.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Ricochets/S_bullet_ricochet_1.wav"
 
 - files: ["ricochet_2.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Ricochets/S_bullet_ricochet_2.wav"
 
 - files: ["ricochet_3.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Ricochets/S_bullet_ricochet_3.wav"
 
 - files: ["shell_fall_hull.ogg"]
   license: "Custom"
@@ -250,8 +275,8 @@
 
 - files: ["tank_fire_big.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/02_Vehicle/Damage_Cookoff_Burning/Burning/GHPC_VERTICAL_VEHICLES_SHARED_BURNINGMellow Flames_Master.wav"
 
 - files: ["turret_fall.ogg"]
   license: "Custom"

@@ -1,179 +1,434 @@
-- files: ["crew_armor_breached.ogg"]
+- files: ["mark_range_regular_100.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Numbers_Range/TnkFx_ussr84_G_RangeCallouts_BTR_Regular_001.wav"
 
-- files: ["crew_autoloader_damaged.ogg"]
+- files: ["mark_range_combat_100.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Numbers_Range/TnkFx_ussr84_G_RangeCallouts_BTR_Combat_001.wav"
 
-- files: ["crew_bail_out.ogg"]
+- files: ["mark_range_panic_100.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Numbers_Range/TnkFx_ussr84_G_RangeCallouts_BTR_Panic_001.wav"
 
-- files: ["crew_commander_fire.ogg"]
+- files: ["auto_engine_down_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_EngineDown_BTR_Combat_001.wav"
 
-- files: ["crew_commander_load_ap.ogg"]
+- files: ["auto_engine_down_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_EngineDown_BTR_Combat_002.wav"
 
-- files: ["crew_commander_load_he.ogg"]
+- files: ["auto_engine_down_panic_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_EngineDown_BTR_Panic_001.wav"
 
-- files: ["crew_commander_load_heat.ogg"]
+- files: ["auto_track_lost_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_TrackDown_BTR_Combat_001.wav"
 
-- files: ["crew_commander_load_smoke.ogg"]
+- files: ["auto_track_lost_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_TrackDown_BTR_Combat_002.wav"
 
-- files: ["crew_commander_reload.ogg"]
+- files: ["auto_track_lost_panic_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_TrackDown_BTR_Panic_001.wav"
 
-- files: ["crew_crew_lost.ogg"]
+- files: ["auto_fcs_down_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_FCSDown_BTR_001.wav"
 
-- files: ["crew_driver_damaged.ogg"]
+- files: ["auto_fcs_down_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_FCSDown_BTR_002.wav"
 
-- files: ["crew_engine_repaired.ogg"]
+- files: ["auto_taking_fire_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_TakingFire_BTR_Combat_001.wav"
 
-- files: ["crew_engine_stalled.ogg"]
+- files: ["auto_taking_fire_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_TakingFire_BTR_Combat_002.wav"
 
-- files: ["crew_engine_start.ogg"]
+- files: ["auto_taking_fire_panic_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_TakingFire_BTR_Panic_001.wav"
 
-- files: ["crew_engine_stop.ogg"]
+- files: ["auto_crew_casualty_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_Taking_casualties_BTR_001.wav"
 
-- files: ["crew_fire.ogg"]
+- files: ["auto_crew_casualty_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_Taking_casualties_BTR_002.wav"
 
-- files: ["crew_fire_ammo.ogg"]
+- files: ["auto_on_fire_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_OnFire_BTR_002.wav"
 
-- files: ["crew_fire_extinguished.ogg"]
+- files: ["auto_on_fire_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_OnFire_BTR_002.wav"
 
-- files: ["crew_gunner_ready.ogg"]
+- files: ["auto_bail_out_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_GetOut_BTR.wav"
 
-- files: ["crew_gunner_ready_2.ogg"]
+- files: ["auto_loading_ap_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/L_Loader/TnkFx_ussr84_L_SabotUp_BTR_Combat_001.wav"
 
-- files: ["crew_gunner_shot.ogg"]
+- files: ["auto_loading_ap_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/L_Loader/TnkFx_ussr84_L_SabotUp_BTR_Combat_002.wav"
 
-- files: ["crew_hit_confirmed.ogg"]
+- files: ["auto_loading_he_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/L_Loader/TnkFx_ussr84_L_HEUp_BTR_Combat_001.wav"
 
-- files: ["crew_loader_damaged.ogg"]
+- files: ["auto_loading_he_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/L_Loader/TnkFx_ussr84_L_HEUp_BTR_Combat_002.wav"
 
-- files: ["crew_loading_ap_1.ogg"]
+- files: ["auto_loading_heat_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/L_Loader/TnkFx_ussr84_L_HEATUp_BTR_Combat_001.wav"
 
-- files: ["crew_loading_he_1.ogg"]
+- files: ["auto_loading_heat_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/L_Loader/TnkFx_ussr84_L_HEATUp_BTR_Combat_002.wav"
 
-- files: ["crew_loading_heat_1.ogg"]
+- files: ["auto_autoloader_empty_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/L_Loader/TnkFx_ussr84_L_Empty_BTR_Combat_001.wav"
 
-- files: ["crew_misfire.ogg"]
+- files: ["auto_autoloader_empty_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/L_Loader/TnkFx_ussr84_L_Empty_BTR_Combat_002.wav"
 
-- files: ["crew_move_backward.ogg"]
+- files: ["auto_autoloader_last_round_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/L_Loader/TnkFx_ussr84_L_LastRound_BTR_Combat_001.wav"
 
-- files: ["crew_move_forward.ogg"]
+- files: ["auto_autoloader_last_round_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/L_Loader/TnkFx_ussr84_L_LastRound_BTR_Combat_002.wav"
 
-- files: ["crew_move_stop.ogg"]
+- files: ["auto_gunner_ready_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Status_Firing/TnkFx_ussr84_G_Ready_Up_BTR_Combat_001.wav"
 
-- files: ["crew_stabilizer_damaged.ogg"]
+- files: ["auto_gunner_ready_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Status_Firing/TnkFx_ussr84_G_Ready_Up_BTR_Combat_002.wav"
 
-- files: ["crew_target_destroyed.ogg"]
+- files: ["auto_gunner_shot_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Status_Firing/TnkFx_ussr84_G_OnTheWay_BTR_Combat_001.wav"
 
-- files: ["crew_target_hit.ogg"]
+- files: ["auto_gunner_shot_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Status_Firing/TnkFx_ussr84_G_OnTheWay_BTR_Combat_002.wav"
 
-- files: ["crew_target_tank.ogg"]
+- files: ["auto_misfire_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Status_Firing/TnkFx_ussr84_G_Misfire_BTR_Combat.wav"
 
-- files: ["crew_track_lost.ogg"]
+- files: ["auto_misfire_02.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Status_Firing/TnkFx_ussr84_G_Misfire_BTR_Panic.wav"
 
-- files: ["crew_weve_been_hit.ogg"]
+- files: ["auto_cant_fire_01.ogg"]
   license: "Custom"
-  copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
-  source: "War Thunder game files"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Status_Firing/TnkFx_ussr84_G_Cantfire_BTR_Combat_001.wav"
+
+- files: ["auto_cant_fire_02.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Status_Firing/TnkFx_ussr84_G_Cantfire_BTR_Combat_002.wav"
+
+- files: ["auto_hit_confirmed_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_At_target_BTR_002.wav"
+
+- files: ["auto_hit_confirmed_02.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_At_target_BTR_001.wav"
+
+- files: ["auto_target_destroyed_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_target_eliminated_BTR_001.wav"
+
+- files: ["auto_target_destroyed_02.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_HesHistory_BTR_001.wav"
+
+- files: ["auto_target_lost_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Targets_ID/TnkFx_ussr84_G_TargetLost_BTR_Combat_001.wav"
+
+- files: ["auto_target_lost_02.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Targets_ID/TnkFx_ussr84_G_TargetLost_BTR_Combat_002.wav"
+
+- files: ["auto_move_forward_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Movement/TnkFx_ussr84_TC_DriverMoveUp_BTR_Regular_001.wav"
+
+- files: ["auto_move_backward_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Movement/TnkFx_ussr84_TC_Reverse_BTR_Regular_001.wav"
+
+- files: ["auto_move_stop_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Movement/TnkFx_ussr84_TC_DriverStop_BTR_Regular_001.wav"
+
+- files: ["shared_received_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/M_Radio_Misc/TnkFx_ussr84_M_Received_Yev_1.wav"
+
+- files: ["shared_good_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_Good_BTR_001.wav"
+
+- files: ["shared_clear_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/M_Radio_Misc/TnkFx_ussr84_M_Clear_Yev_1.wav"
+
+- files: ["shared_under_fire_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Movement/TnkFx_ussr84_TC_Under_fire_BTR_Combat_BTR_001.wav"
+
+- files: ["shared_everybody_ok_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_EverybodyOk_BTR.alp_001.wav"
+
+- files: ["shared_im_ok_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_ImOk_BTR_001.wav"
+
+- files: ["shared_radio_over_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Reactions_Damage/TnkFx_ussr84_TC_Radio_Over_BTR_Combat_001.wav"
+
+- files: ["cmd_move_forward_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Movement/TnkFx_ussr84_TC_DriverMoveUp_BTR_Combat_001.wav"
+
+- files: ["cmd_move_reverse_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Movement/TnkFx_ussr84_TC_Reverse_BTR_Combat_001.wav"
+
+- files: ["cmd_move_stop_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Movement/TnkFx_ussr84_TC_DriverStop_BTR_Combat_001.wav"
+
+- files: ["cmd_move_faster_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Movement/TnkFx_ussr84_TC_Faster_BTR_Combat_001.wav"
+
+- files: ["cmd_move_slower_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Movement/TnkFx_ussr84_TC_Slower_BTR_Combat_001.wav"
+
+- files: ["cmd_move_straight_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Movement/TnkFx_ussr84_TC_DriverStraight_BTR_Combat_001.wav"
+
+- files: ["cmd_fire_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_Fire_BTR_Combat_001.wav"
+
+- files: ["cmd_cease_fire_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_CeaseFire_BTR_Combat_001.wav"
+
+- files: ["cmd_load_ap_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_APTank_BTR_Combat_001.wav"
+
+- files: ["cmd_load_he_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_HEInfantry_BTR_Combat_001.wav"
+
+- files: ["cmd_load_heat_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_HEATTank_BTR_Combat_001.wav"
+
+- files: ["cmd_target_tank_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_Target_BTR_Combat_001.wav"
+
+- files: ["cmd_target_ifv_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_APAPCIFV_BTR_Combat_001.wav"
+
+- files: ["cmd_target_infantry_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_MGInfantry_BTR_Combat_001.wav"
+
+- files: ["cmd_target_atgm_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_HEATGMLauncher_BTR_Combat_001.wav"
+
+- files: ["cmd_target_helo_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_HMGHelicopter_BTR_Combat_001.wav"
+
+- files: ["cmd_target_truck_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_HETruck_BTR_Combat_001.wav"
+
+- files: ["cmd_turret_lr_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_TurretLeftRight_BTR_Combat_001.wav"
+
+- files: ["cmd_pull_back_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Movement/TnkFx_ussr84_TC_falling_back_fall_back_Combat_BTR_001.wav"
+
+- files: ["cmd_return_fire_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Movement/TnkFx_ussr84_TC_Return_fire_BTR_Return_fire_BTR_only_001.wav"
+
+- files: ["cmd_shortstop_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/TC_Fire_Commands/TnkFx_ussr84_TC_Shortstop_BTR_Combat_001.wav"
+
+- files: ["gun_target_seen_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Targets_ID/TnkFx_ussr84_G_TargetID_BTR_Combat_001.wav"
+
+- files: ["gun_id_tank_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Targets_ID/TnkFx_ussr84_G_IDTank_BTR_Combat_001.wav"
+
+- files: ["gun_id_ifv_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Targets_ID/TnkFx_ussr84_G_IDAPCIFV_BTR_Combat_001.wav"
+
+- files: ["gun_id_infantry_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Targets_ID/TnkFx_ussr84_G_IDInfantry_BTR_Combat_001.wav"
+
+- files: ["gun_id_atgm_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Targets_ID/TnkFx_ussr84_G_IDATGM_Infantry_BTR_Combat_001.wav"
+
+- files: ["gun_id_helo_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Targets_ID/TnkFx_ussr84_G_IDHelicopter_BTR_Combat_001.wav"
+
+- files: ["gun_id_truck_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Targets_ID/TnkFx_ussr84_G_IDTruck_BTR_Combat_001.wav"
+
+- files: ["gun_cant_see_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Targets_ID/TnkFx_ussr84_G_Cantsee_BTR_Combat_001.wav"
+
+- files: ["gun_no_angles_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Targets_ID/TnkFx_ussr84_G_NoAngles_BTR_Combat_001.wav"
+
+- files: ["gun_shortstop_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/G_Status_Firing/TnkFx_ussr84_G_Shortstop_BTR_Combat_001.wav"
+
+- files: ["drv_obstacle_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/D_Driver/TnkFx_ussr84_D_Obstacle_BTR_Combat_001.wav"
+
+- files: ["drv_road_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/D_Driver/TnkFx_ussr84_D_Road_BTR_Regular_001.wav"
+
+- files: ["drv_smooth_road_01.ogg"]
+  license: "Custom"
+  copyright: "Radian Simulations, Gunner, HEAT, PC! (extracted for private use)"
+  source: "GHPC 08_Voices/USSR_84/TnkFx/D_Driver/TnkFx_ussr84_D_SmoothRoad_Yev_combat_1.wav"
