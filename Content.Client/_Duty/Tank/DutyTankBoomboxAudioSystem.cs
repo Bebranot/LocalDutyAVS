@@ -4,9 +4,11 @@
 
 using Content.Shared._Duty.Tank.Boombox;
 using Content.Shared._Duty.Tank.Hatch;
+using Content.Shared._Duty.Tank.Interior;
 using Content.Shared._RMC14.Vehicle;
 using Content.Shared.Audio.Jukebox;
 using Content.Shared.CCVar;
+using Content.Shared.GameTicking;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
 using Robust.Shared.Audio;
@@ -91,6 +93,9 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
     /// <summary>Ползунок «Громкость эмбиент-музыки», как у обычного джукбокса ADT.</summary>
     private float _ambientMusic;
 
+    /// <summary>Временное приглушение музыки во время голосовой реплики экипажа.</summary>
+    private const float VoiceDuckDb = -6f;
+
     private TimeSpan _nextDriftCheck;
 
     public override void Initialize()
@@ -98,12 +103,22 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
         base.Initialize();
 
         Subs.CVar(_cfg, CCVars.AmbientMusicVolume, v => _ambientMusic = SharedAudioSystem.GainToVolume(v), true);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
     public override void Shutdown()
     {
         base.Shutdown();
+        ClearAllCopies();
+    }
 
+    private void OnRoundRestart(RoundRestartCleanupEvent ev)
+    {
+        ClearAllCopies();
+    }
+
+    private void ClearAllCopies()
+    {
         foreach (var copy in _copies.Values)
         {
             Stop(copy);
@@ -124,8 +139,13 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
         var player = _player.LocalEntity;
         var playerMap = player is { } p ? Transform(p).MapUid : null;
         EntityUid? ownTank = null;
+        var voiceActive = false;
         if (playerMap is { } map && TryComp(map, out VehicleInteriorLinkComponent? link) && link.Vehicle != EntityUid.Invalid)
+        {
             ownTank = link.Vehicle;
+            if (TryComp(map, out DutyTankInteriorStateComponent? interiorState))
+                voiceActive = interiorState.CrewVoiceActive;
+        }
 
         var eyeMap = _eye.CurrentEye.Position.MapId;
         var playerMapId = player is { } pl ? Transform(pl).MapID : default;
@@ -180,6 +200,8 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
             // Через открытый люк броня не глушит — снаружи играет чистый трек.
             var path = mode == Mode.Outside && hatchOpen ? track.Path.Path.ToString() : GetVariant(track, mode);
             var volume = state.Volume + _ambientMusic;
+            if (mode == Mode.Crew && voiceActive)
+                volume += VoiceDuckDb;
             if (mode == Mode.Outside)
                 volume += hatchOpen ? OpenHatchVolume : OutsideVolume;
 

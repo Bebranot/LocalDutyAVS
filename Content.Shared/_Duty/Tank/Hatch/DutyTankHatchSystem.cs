@@ -184,7 +184,7 @@ public sealed partial class DutyTankHatchSystem : EntitySystem
 
         Dirty(tank, hatch);
         if (closed)
-            PlayBothSides(hatch.CloseSound, tank, user);
+            PlayBothSides(hatch.SealedCloseSound, tank, user);
         PlayBothSides(hatch.Locked ? hatch.LockSound : hatch.UnlockSound, tank, user);
         _popup.PopupEntity(Loc.GetString(hatch.Locked ? "duty-tank-hatch-locked" : "duty-tank-hatch-unlocked"), user, user);
         SyncActions(tank);

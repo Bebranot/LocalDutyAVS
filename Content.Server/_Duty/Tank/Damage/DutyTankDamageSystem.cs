@@ -294,6 +294,7 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
         _modules.SetHealth(ent, DutyTankModule.Autoloader, 0f, modules);
         _modules.SetFire(ent, true, modules);
         _hardpoints.DamageHardpoint(ent, ent, comp.AmmoDetonationHullDamage);
+        _combatAudio.PlayCookoffBang(ent.Owner);
 
         // Последним: взрыв идёт в очередь и сам попадёт по танку (DamageModifyEvent), а узлы уже выбиты.
         _explosion.QueueExplosion(

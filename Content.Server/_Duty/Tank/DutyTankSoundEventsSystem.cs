@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server._Duty.Tank.Audio;
 using Content.Shared._Duty.Tank.Audio;
 using Content.Shared._Duty.Tank.Drive;
 using Content.Shared._Duty.Tank.Engine;
 using Content.Shared._RMC14.Vehicle;
+using Content.Shared.GameTicking;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Random;
@@ -20,6 +22,7 @@ namespace Content.Server._Duty.Tank;
 public sealed partial class DutyTankSoundEventsSystem : EntitySystem
 {
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private DutyTankCombatAudioSystem _combatAudio = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
 
@@ -44,11 +47,34 @@ public sealed partial class DutyTankSoundEventsSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<DutyTankEngineStateChangedEvent>(OnEngineState);
+        SubscribeLocalEvent<DutyTankAudioComponent, DutyTankCrashedEvent>(OnCrashed);
+        SubscribeLocalEvent<DutyTankAudioComponent, ComponentShutdown>(OnAudioShutdown);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent ev)
+    {
+        _states.Clear();
+        _seen.Clear();
+        _stale.Clear();
+    }
+
+    private void OnAudioShutdown(Entity<DutyTankAudioComponent> ent, ref ComponentShutdown args)
+    {
+        _states.Remove(ent.Owner);
+    }
+
+    private void OnCrashed(Entity<DutyTankAudioComponent> ent, ref DutyTankCrashedEvent args)
+    {
+        if (TerminatingOrDeleted(ent.Owner) || MathF.Abs(args.Speed) < 1.5f || ent.Comp.TurbulenceClunk.Count == 0)
+            return;
+
+        _combatAudio.PlayCrew(ent.Owner, _random.Pick(ent.Comp.TurbulenceClunk), -4f);
     }
 
     private void OnEngineState(ref DutyTankEngineStateChangedEvent ev)
     {
-        if (!TryComp(ev.Tank, out DutyTankAudioComponent? sounds))
+        if (TerminatingOrDeleted(ev.Tank) || !TryComp(ev.Tank, out DutyTankAudioComponent? sounds))
             return;
 
         if (ev.New == DutyTankEngineState.Cranking)
@@ -109,6 +135,8 @@ public sealed partial class DutyTankSoundEventsSystem : EntitySystem
             {
                 state.NextSqueak = now + SqueakCooldown;
                 _audio.PlayPvs(sounds.BrakeSqueak, uid);
+                if (sounds.TurbulenceClunk.Count > 0)
+                    _combatAudio.PlayCrew(uid, _random.Pick(sounds.TurbulenceClunk), -8f);
             }
 
             state.WasBraking = braking;

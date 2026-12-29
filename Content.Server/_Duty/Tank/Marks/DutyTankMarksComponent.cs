@@ -27,6 +27,20 @@ public sealed partial class DutyTankMarksComponent : Component
     public TimeSpan NextRequest;
 }
 
+/// <summary>
+/// Постоянный серверный трекер последних попаданий по танку для выбора тона доклада дальности по метке.
+/// Живёт отдельно от <see cref="DutyTankMarksComponent"/>, чтобы таймер боя не терялся при истечении меток.
+/// </summary>
+[RegisterComponent]
+public sealed partial class DutyTankMarksTrackerComponent : Component
+{
+    [ViewVariables]
+    public TimeSpan? LastHitTime;
+
+    [ViewVariables]
+    public float? LastHullIntegrity;
+}
+
 public struct DutyTankMark
 {
     public int Number;

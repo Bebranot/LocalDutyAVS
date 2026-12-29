@@ -1,6 +1,6 @@
 # Метки командира танка: видит только экипаж
 
-duty-tank-marks-placed = Командир отметил цель { $number }: { $distance } м, на { $hour } { $hour ->
+duty-tank-marks-placed = Командир отметил цель { $number }: 100 м, на { $hour } { $hour ->
         [one] час
         [few] часа
        *[other] часов

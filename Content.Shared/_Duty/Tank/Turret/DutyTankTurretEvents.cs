@@ -15,3 +15,7 @@ public readonly record struct DutyTankCannonLoadedEvent(EntityUid Tank, EntityUi
 /// <summary>Автомат заряжания начал заряжать этот хардпоинт (смена или досыл типа). Поднимается broadcast, только сервер.</summary>
 [ByRefEvent]
 public readonly record struct DutyTankCannonLoadingEvent(EntityUid Tank, EntityUid Cannon);
+
+/// <summary>Автомат заряжания начал досыл снаряда в казённик. Поднимается broadcast, только сервер.</summary>
+[ByRefEvent]
+public readonly record struct DutyTankCannonRammingEvent(EntityUid Tank, EntityUid Cannon);

@@ -41,6 +41,9 @@ public sealed partial class DutyTankHatchComponent : Component
     public SoundSpecifier CloseSound = new SoundPathSpecifier("/Audio/_Duty/T90M/Turret/hatch_close.ogg");
 
     [DataField]
+    public SoundSpecifier SealedCloseSound = new SoundPathSpecifier("/Audio/_Duty/T90M/Turret/hatch_sealed_close.ogg");
+
+    [DataField]
     public SoundSpecifier LockSound = new SoundPathSpecifier("/Audio/Machines/boltsdown.ogg");
 
     [DataField]

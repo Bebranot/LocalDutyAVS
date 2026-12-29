@@ -117,6 +117,8 @@ public sealed partial class DutyTankAutoloaderSystem : EntitySystem
             {
                 auto.RamPlayed = true;
                 _audio.PlayPvs(auto.RamSound, tank);
+                var ramming = new DutyTankCannonRammingEvent(tank, target);
+                RaiseLocalEvent(ref ramming);
             }
 
             if (now >= auto.LoadEnd)

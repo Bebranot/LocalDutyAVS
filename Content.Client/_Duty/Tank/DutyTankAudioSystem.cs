@@ -8,6 +8,7 @@ using Content.Shared._Duty.Tank.Engine;
 using Content.Shared._Duty.Tank.Interior;
 using Content.Shared._Duty.Tank.Modules;
 using Content.Shared._RMC14.Vehicle;
+using Content.Shared.GameTicking;
 using Robust.Client.Player;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
@@ -51,12 +52,14 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
         TrackSlow,
         TrackMid,
         TrackFast,
+        Turbulence,
         Turn,
         TurnSlow,
+        TurnGrind,
         Stabilizer,
     }
 
-    private const int KindCount = 10;
+    private const int KindCount = 12;
 
     private sealed class Loop
     {
@@ -69,6 +72,7 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
     {
         public readonly Loop[] Loops = new Loop[KindCount];
         public bool TurretMoving;
+        public bool TurretWasFast;
         public TimeSpan NextTurretStop;
         public bool Seen;
 
@@ -90,12 +94,16 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
         public float Yaw;
         public float TurretSpeed;
         public float Health;
+        public float TurretDriveHealth;
+        public bool DuckForVoice;
     }
 
     private readonly LoopSet _interiorSet = new();
     private readonly Dictionary<EntityUid, LoopSet> _tankSets = new();
     private readonly List<EntityUid> _stale = new();
     private readonly float[] _targets = new float[KindCount];
+    private float _duckDb;
+    private const float DuckFadeRateDb = 24f;
 
     /// <summary>Настройки по умолчанию для интерьера, когда самого танка в PVS нет.</summary>
     private readonly DutyTankAudioComponent _defaultConfig = new();
@@ -108,12 +116,23 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<DutyTankAudioComponent, ComponentShutdown>(OnAudioShutdown);
+        SubscribeLocalEvent<DutyTankAudioComponent, EntityTerminatingEvent>(OnAudioTerminating);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
     public override void Shutdown()
     {
         base.Shutdown();
+        ClearAllLoops();
+    }
 
+    private void OnRoundRestart(RoundRestartCleanupEvent ev)
+    {
+        ClearAllLoops();
+    }
+
+    private void ClearAllLoops()
+    {
         StopSet(_interiorSet);
         foreach (var set in _tankSets.Values)
         {
@@ -121,11 +140,25 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
         }
 
         _tankSets.Clear();
+        _turretLast.Clear();
+        _turretSpeed.Clear();
+        _stale.Clear();
+        _duckDb = 0f;
     }
 
     private void OnAudioShutdown(Entity<DutyTankAudioComponent> ent, ref ComponentShutdown args)
     {
-        if (!_tankSets.Remove(ent.Owner, out var set))
+        StopTankSet(ent.Owner);
+    }
+
+    private void OnAudioTerminating(Entity<DutyTankAudioComponent> ent, ref EntityTerminatingEvent args)
+    {
+        StopTankSet(ent.Owner);
+    }
+
+    private void StopTankSet(EntityUid tank)
+    {
+        if (!_tankSets.Remove(tank, out var set))
             return;
 
         StopSet(set);
@@ -172,12 +205,16 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
                 Yaw = state.YawRate,
                 TurretSpeed = state.TurretSpeed,
                 Health = state.EngineHealth,
+                TurretDriveHealth = state.TurretDriveHealth,
+                DuckForVoice = state.CrewVoiceActive,
             };
 
+            UpdateDucking(state.CrewVoiceActive, interiorCfg.CrewVoiceDuckDb, frameTime);
             UpdateSet(_interiorSet, interiorCfg, null, true, true, interiorInputs, frameTime);
         }
         else
         {
+            UpdateDucking(false, _defaultConfig.CrewVoiceDuckDb, frameTime);
             UpdateSet(_interiorSet, _defaultConfig, null, true, false, default, frameTime);
         }
 
@@ -218,6 +255,7 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
 
             _turretSpeed.TryGetValue(uid, out var turretSpeed);
 
+            var modules = CompOrNull<DutyTankModulesComponent>(uid);
             var inputs = new Inputs
             {
                 Running = engine.State == DutyTankEngineState.Running,
@@ -226,7 +264,8 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
                 Speed = mover.CurrentSpeed,
                 Yaw = drive.YawRate,
                 TurretSpeed = turretSpeed,
-                Health = TryComp(uid, out DutyTankModulesComponent? modules) ? GetEngineHealth(modules) : 1f,
+                Health = modules != null ? GetModuleHealth(modules, DutyTankModule.Engine) : 1f,
+                TurretDriveHealth = modules != null ? GetModuleHealth(modules, DutyTankModule.TurretDrive) : 1f,
             };
 
             UpdateSet(set, cfg, uid, false, active, inputs, frameTime);
@@ -258,11 +297,21 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
         return true;
     }
 
-    private static float GetEngineHealth(DutyTankModulesComponent modules)
+    private static float GetModuleHealth(DutyTankModulesComponent modules, DutyTankModule module)
     {
-        return modules.Health.TryGetValue(DutyTankModule.Engine, out var health)
+        return modules.Health.TryGetValue(module, out var health)
             ? health / DutyTankModulesComponent.MaxHealth
             : 1f;
+    }
+
+    private void UpdateDucking(bool active, float duckDb, float frameTime)
+    {
+        var target = active ? MathF.Min(duckDb, 0f) : 0f;
+        var maxStep = DuckFadeRateDb * frameTime;
+        if (_duckDb < target)
+            _duckDb = MathF.Min(target, _duckDb + maxStep);
+        else if (_duckDb > target)
+            _duckDb = MathF.Max(target, _duckDb - maxStep);
     }
 
     private bool InRange(EntityUid tank, MapCoordinates listener, DutyTankAudioComponent cfg)
@@ -358,9 +407,17 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
             targets[(int) Kind.TrackFast] = Ramp((v - 3f) / 0.4f);
             tracksPitch = MathHelper.Lerp(0.9f, 1.1f, Ramp(v / 7f));
 
+            // Вибрация/гул корпуса слышны только внутри на ходу (отдельно от RPM двигателя).
+            if (interior)
+                targets[(int) Kind.Turbulence] = Ramp((v - 0.25f) / 1.5f) * 0.65f;
+
             var turretSpeed = inp.Powered ? inp.TurretSpeed : 0f;
             targets[(int) Kind.Turn] = Ramp((turretSpeed - 12f) / 10f);
             targets[(int) Kind.TurnSlow] = Ramp((turretSpeed - 2f) / 3f) * Ramp((16f - turretSpeed) / 6f);
+
+            // Скрежет повреждённого привода башни.
+            if (turretSpeed > 2f && inp.TurretDriveHealth < 0.65f)
+                targets[(int) Kind.TurnGrind] = Ramp((0.65f - inp.TurretDriveHealth) / 0.45f) * Ramp((turretSpeed - 2f) / 8f) * 0.8f;
 
             // Гидравлику стабилизатора слышно только в башне, снаружи её глушит дизель.
             if (interior && inp.Powered)
@@ -377,9 +434,9 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
         for (var i = 0; i < KindCount; i++)
         {
             var kind = (Kind) i;
-            var isTracks = kind is Kind.TrackSlow or Kind.TrackMid or Kind.TrackFast;
-            var loopPitch = kind == Kind.Stabilizer ? 1f : isTracks ? tracksPitch : pitch;
-            UpdateLoop(set.Loops[i], GetSound(cfg, kind), cfg, tank, interior, targets[i], loopPitch, step);
+            var isTracks = kind is Kind.TrackSlow or Kind.TrackMid or Kind.TrackFast or Kind.Turbulence;
+            var loopPitch = kind is Kind.Stabilizer or Kind.TurnGrind ? 1f : isTracks ? tracksPitch : pitch;
+            UpdateLoop(set.Loops[i], GetSound(cfg, kind, interior), cfg, tank, interior, targets[i], loopPitch, step);
         }
     }
 
@@ -388,13 +445,17 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
         if (turretSpeed > 3f)
         {
             set.TurretMoving = true;
+            if (turretSpeed > 18f)
+                set.TurretWasFast = true;
             return;
         }
 
         if (!set.TurretMoving || turretSpeed >= 1f)
             return;
 
+        var wasFast = set.TurretWasFast;
         set.TurretMoving = false;
+        set.TurretWasFast = false;
 
         var now = _timing.RealTime;
         if (now < set.NextTurretStop)
@@ -402,33 +463,36 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
 
         set.NextTurretStop = now + TimeSpan.FromSeconds(1);
         var audioParams = BaseParams(cfg, interior).WithLoop(false);
+        var sound = wasFast && cfg.TurretBrake.Count > 0 ? cfg.TurretBrake[0] : cfg.TurretStop;
 
         if (interior || tank == null)
-            _audio.PlayGlobal(cfg.TurretStop, Filter.Local(), false, audioParams);
+            _audio.PlayGlobal(sound, Filter.Local(), false, audioParams);
         else
-            _audio.PlayEntity(cfg.TurretStop, Filter.Local(), tank.Value, false, audioParams);
+            _audio.PlayEntity(sound, Filter.Local(), tank.Value, false, audioParams);
     }
 
-    private static SoundSpecifier GetSound(DutyTankAudioComponent cfg, Kind kind)
+    private static SoundSpecifier GetSound(DutyTankAudioComponent cfg, Kind kind, bool interior)
     {
         return kind switch
         {
-            Kind.Idle => cfg.EngineIdle,
-            Kind.Mid => cfg.EngineMid,
-            Kind.High => cfg.EngineHigh,
+            Kind.Idle => interior ? cfg.EngineIdleInt : cfg.EngineIdle,
+            Kind.Mid => interior ? cfg.EngineMidInt : cfg.EngineMid,
+            Kind.High => interior ? cfg.EngineHighInt : cfg.EngineHigh,
             Kind.Broken => cfg.EngineBroken,
             Kind.TrackSlow => cfg.TracksSlow,
             Kind.TrackMid => cfg.TracksMid,
             Kind.TrackFast => cfg.TracksFast,
+            Kind.Turbulence => cfg.TurbulenceRumble,
             Kind.Turn => cfg.TurretTurn,
             Kind.TurnSlow => cfg.TurretTurnSlow,
+            Kind.TurnGrind => cfg.TurretGrind,
             _ => cfg.Stabilizer,
         };
     }
 
-    private static AudioParams BaseParams(DutyTankAudioComponent cfg, bool interior)
+    private AudioParams BaseParams(DutyTankAudioComponent cfg, bool interior)
     {
-        var volume = cfg.LoopVolume + (interior ? cfg.InteriorMuffleDb : 0f);
+        var volume = cfg.LoopVolume + (interior ? cfg.InteriorMuffleDb + _duckDb : 0f);
         return AudioParams.Default
             .WithVolume(volume)
             .WithMaxDistance(cfg.MaxDistance)
@@ -507,5 +571,6 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
         }
 
         set.TurretMoving = false;
+        set.TurretWasFast = false;
     }
 }

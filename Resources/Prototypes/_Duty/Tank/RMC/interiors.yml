@@ -188,10 +188,32 @@
     - HardpointTypeSecondary
   - type: DutyTankSmokeSeat
   - type: DutyTankHatchSeat
+  - type: DutyTankCommanderOpticsSeat
   - type: UserInterface
     interfaces:
       enum.VehicleWeaponsUiKey.Key:
         type: VehicleWeaponsBoundUserInterface
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankCommanderOptics
+  name: Commander Optics
+  description: Toggle high-magnification commander observation optics for spotting targets at long range.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    useDelay: 0.5
+    priority: 11
+  - type: Sprite
+    layers:
+    - texture: Interface/Actions/eyeopen.png
+      map: ["enum.ActionVisuals.Icon"]
+    - texture: Interface/Actions/eyeclose.png
+      map: ["enum.ActionVisuals.IconToggled"]
+      visible: false
+  - type: InstantAction
+    event: !type:DutyTankCommanderOpticsActionEvent
 
 # --- SPP-танк: декор ---
 

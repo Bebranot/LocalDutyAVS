@@ -46,4 +46,12 @@ public sealed partial class DutyTankInteriorStateComponent : Component
 
     [DataField, AutoNetworkedField]
     public bool OnFire;
+
+    /// <summary>0..1, здоровье привода башни (для скрежета в кабине).</summary>
+    [DataField, AutoNetworkedField]
+    public float TurretDriveHealth = 1f;
+
+    /// <summary>Идёт голосовая реплика экипажа — клиент слегка приглушает петли двигателя/гусениц/башни.</summary>
+    [DataField, AutoNetworkedField]
+    public bool CrewVoiceActive;
 }

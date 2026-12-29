@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Server._Duty.Tank.Crew;
 using Content.Shared._Duty.Tank.Audio;
 using Content.Shared._Duty.Tank.Engine;
 using Content.Shared._Duty.Tank.Turret;
 using Content.Shared._RMC14.Vehicle;
+using Content.Shared.GameTicking;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Player;
@@ -25,6 +27,7 @@ namespace Content.Server._Duty.Tank.Audio;
 public sealed partial class DutyTankCombatAudioSystem : EntitySystem
 {
     [Dependency] private ISharedPlayerManager _player = default!;
+    [Dependency] private DutyTankCrewMembershipSystem _crew = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedTransformSystem _xform = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -40,14 +43,13 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
 
     private const float CannonTailRange = 30f;
     private const float HitRange = 25f;
-    private const float HatchRange = 10f;
     private const float SteamRange = 12f;
     private const float SmokeFarMinRange = 10f;
     private const float SmokeFarMaxRange = 40f;
 
     private EntityQuery<ActorComponent> _actorQuery;
-    private EntityQuery<VehicleInteriorComponent> _interiorQuery;
 
+    private readonly HashSet<EntityUid> _crewBuffer = new();
     private readonly List<Pending> _pending = new();
     private readonly Dictionary<EntityUid, TankState> _states = new();
     private readonly HashSet<EntityUid> _seen = new();
@@ -58,17 +60,74 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
 
     private sealed class TankState
     {
-        public int Passengers;
         public TimeSpan NextSteam;
     }
 
     public override void Initialize()
     {
         _actorQuery = GetEntityQuery<ActorComponent>();
-        _interiorQuery = GetEntityQuery<VehicleInteriorComponent>();
 
         // Broadcast: на это же событие подписан и DutyTankCrewNoticeSystem, для broadcast это допустимо.
         SubscribeLocalEvent<DutyTankCannonFiredEvent>(OnCannonFired);
+        SubscribeLocalEvent<DutyTankCannonLoadingEvent>(OnCannonLoading);
+        SubscribeLocalEvent<DutyTankCannonRammingEvent>(OnCannonRamming);
+        SubscribeLocalEvent<DutyTankCannonLoadedEvent>(OnCannonLoaded);
+        SubscribeLocalEvent<DutyTankAudioComponent, ComponentShutdown>(OnAudioShutdown);
+        SubscribeLocalEvent<DutyTankAudioComponent, EntityTerminatingEvent>(OnAudioTerminating);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+    }
+
+    private void OnCannonLoading(ref DutyTankCannonLoadingEvent args)
+    {
+        if (TerminatingOrDeleted(args.Tank) || !TryComp(args.Tank, out DutyTankAudioComponent? cfg))
+            return;
+
+        PlayCrew(args.Tank, cfg.AutoloaderStartInt, -4f);
+        _pending.Add(new Pending(_timing.CurTime + TimeSpan.FromSeconds(0.5), args.Tank, cfg.AutoloaderCarouselInt, -5f));
+    }
+
+    private void OnCannonRamming(ref DutyTankCannonRammingEvent args)
+    {
+        if (TerminatingOrDeleted(args.Tank) || !TryComp(args.Tank, out DutyTankAudioComponent? cfg))
+            return;
+
+        PlayCrew(args.Tank, cfg.AutoloaderRamInt, -4f);
+    }
+
+    private void OnCannonLoaded(ref DutyTankCannonLoadedEvent args)
+    {
+        if (TerminatingOrDeleted(args.Tank) || !TryComp(args.Tank, out DutyTankAudioComponent? cfg))
+            return;
+
+        PlayCrew(args.Tank, cfg.AutoloaderEndInt, -4f);
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent ev)
+    {
+        _pending.Clear();
+        _states.Clear();
+        _seen.Clear();
+        _stale.Clear();
+    }
+
+    private void OnAudioShutdown(Entity<DutyTankAudioComponent> ent, ref ComponentShutdown args)
+    {
+        ClearTankState(ent.Owner);
+    }
+
+    private void OnAudioTerminating(Entity<DutyTankAudioComponent> ent, ref EntityTerminatingEvent args)
+    {
+        ClearTankState(ent.Owner);
+    }
+
+    private void ClearTankState(EntityUid tank)
+    {
+        _states.Remove(tank);
+        for (var i = _pending.Count - 1; i >= 0; i--)
+        {
+            if (_pending[i].Tank == tank)
+                _pending.RemoveAt(i);
+        }
     }
 
     #region Пушка
@@ -84,6 +143,9 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
             .WithVolume(-4f)
             .WithMaxDistance(CannonTailRange)
             .WithReferenceDistance(6f));
+
+        if (cfg.CannonFireInt.Count > 0)
+            PlayCrew(tank, _random.Pick(cfg.CannonFireInt), -1f);
 
         if (cfg.CannonFar.Count > 0)
             PlayFar(tank, _random.Pick(cfg.CannonFar), cfg.CannonFarMinRange, cfg.CannonFarMaxRange, -2f, -14f);
@@ -145,12 +207,29 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
         if (penetrated)
         {
             PlayCrew(tank, cfg.HitInsideBig, 0f);
+            if (cfg.ArmorPenInt.Count > 0)
+                PlayCrew(tank, _random.Pick(cfg.ArmorPenInt), -1f);
+            PlayCrew(tank, cfg.ArmorPenBell, -3f);
             _pending.Add(new Pending(now + SparksDelay, tank, cfg.SparksInside, -4f));
         }
         else
         {
             PlayCrew(tank, cfg.HitInside, big ? -2f : -8f);
         }
+    }
+
+    /// <summary>Детонация/срыв боекомплекта.</summary>
+    public void PlayCookoffBang(EntityUid tank)
+    {
+        if (TerminatingOrDeleted(tank) || !TryComp(tank, out DutyTankAudioComponent? cfg) || cfg.CookoffBang.Count == 0)
+            return;
+
+        var sound = _random.Pick(cfg.CookoffBang);
+        _audio.PlayPvs(sound, tank, AudioParams.Default
+            .WithVolume(0f)
+            .WithMaxDistance(HitRange + 15f)
+            .WithReferenceDistance(6f));
+        PlayCrew(tank, sound, 0f);
     }
 
     /// <summary>Залп дымовых гранат: щелчок пусковых в башне и хлопок для дальних слушателей.</summary>
@@ -163,19 +242,22 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
         PlayFar(tank, cfg.SmokeLauncherFar, SmokeFarMinRange, SmokeFarMaxRange, -4f, -14f);
     }
 
-    /// <summary>Звук в кабине: всем, кто сидит внутри танка, без позиции.</summary>
+    /// <summary>Звук в кабине: всем членам экипажа танка (включая пристёгнутых), без позиции.</summary>
     public void PlayCrew(EntityUid tank, SoundSpecifier sound, float volume)
     {
-        if (!_interiorQuery.TryComp(tank, out var interior) || interior.Passengers.Count == 0)
+        _crewBuffer.Clear();
+        _crew.GetCrewMembers(tank, _crewBuffer);
+        if (_crewBuffer.Count == 0)
             return;
 
         var filter = Filter.Empty();
-        foreach (var passenger in interior.Passengers)
+        foreach (var member in _crewBuffer)
         {
-            if (_actorQuery.TryComp(passenger, out var actor))
+            if (_actorQuery.TryComp(member, out var actor))
                 filter.AddPlayer(actor.PlayerSession);
         }
 
+        _crewBuffer.Clear();
         if (filter.Count == 0)
             return;
 
@@ -237,30 +319,17 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
         _seen.Clear();
 
         var query = EntityQueryEnumerator<DutyTankAudioComponent, VehicleInteriorComponent>();
-        while (query.MoveNext(out var uid, out var cfg, out var interior))
+        while (query.MoveNext(out var uid, out var cfg, out _))
         {
             _seen.Add(uid);
-            var count = interior.Passengers.Count;
 
             if (!_states.TryGetValue(uid, out var state))
             {
-                // Первое знакомство (загрузка, спавн с экипажем): люк не хлопает.
-                _states[uid] = new TankState { Passengers = count };
-                continue;
+                state = new TankState();
+                _states[uid] = state;
             }
 
-            // Отдельного события входа/выхода нет (всё внутри VehicleSystem), а пары подписок на
-            // VehicleInteriorOccupantComponent заняты — сравниваем число экипажа раз в полсекунды.
-            if (count != state.Passengers)
-            {
-                var hatch = count > state.Passengers ? cfg.HatchClose : cfg.HatchOpen;
-                _audio.PlayPvs(hatch, uid, AudioParams.Default
-                    .WithVolume(-4f)
-                    .WithMaxDistance(HatchRange)
-                    .WithReferenceDistance(3f));
-                state.Passengers = count;
-            }
-
+            // Звуки люка больше не поллим по числу пассажиров: реальные открытия/закрытия/замки озвучивает DutyTankHatchSystem.
             if (TryComp(uid, out DutyTankEngineComponent? engine)
                 && engine.CoolantTemp > engine.OverheatTemp
                 && now >= state.NextSteam)

@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Duty.Tank.Crew;
 using Content.Shared._Duty.Tank.Marks;
-using Content.Shared._RMC14.Vehicle;
 using Content.Shared.Input;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
@@ -15,10 +15,11 @@ namespace Content.Client._Duty.Tank.Marks;
 
 /// <summary>
 /// Клиент меток командира: СКМ на месте командира отправляет запрос, полученные от сервера метки рисует оверлей.
-/// Метки приходят только экипажу, но пока событие о выходе не пришло, прячем их и сами — по компоненту пассажира.
+/// Метки приходят только экипажу, но пока событие о выходе не пришло, прячем их и сами — по общему членству в экипаже.
 /// </summary>
 public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
 {
+    [Dependency] private SharedDutyTankCrewSystem _crew = default!;
     [Dependency] private IOverlayManager _overlays = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -99,12 +100,11 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
             _marks.Remove(tank);
     }
 
-    /// <summary>Танк, в котором сидит локальный игрок (по сетевому компоненту пассажира).</summary>
+    /// <summary>Танк, в котором физически находится локальный игрок (по общему членству в экипаже).</summary>
     private NetEntity? CurrentTankNet()
     {
         if (_player.LocalEntity is not { } local ||
-            !TryComp(local, out VehicleInteriorOccupantComponent? occupant) ||
-            occupant.Vehicle is not { Valid: true } vehicle)
+            !_crew.TryGetCrewTank(local, out var vehicle))
         {
             return null;
         }

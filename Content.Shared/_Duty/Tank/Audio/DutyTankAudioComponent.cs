@@ -32,6 +32,15 @@ public sealed partial class DutyTankAudioComponent : Component
     public SoundSpecifier EngineHigh = new SoundPathSpecifier(Engine + "engine_run_high_loop.ogg");
 
     [DataField]
+    public SoundSpecifier EngineIdleInt = new SoundPathSpecifier(Engine + "engine_idle_int_loop.ogg");
+
+    [DataField]
+    public SoundSpecifier EngineMidInt = new SoundPathSpecifier(Engine + "engine_run_mid_int_loop.ogg");
+
+    [DataField]
+    public SoundSpecifier EngineHighInt = new SoundPathSpecifier(Engine + "engine_run_high_int_loop.ogg");
+
+    [DataField]
     public SoundSpecifier EngineBroken = new SoundPathSpecifier(Engine + "engine_broken_loop.ogg");
 
     [DataField]
@@ -43,15 +52,40 @@ public sealed partial class DutyTankAudioComponent : Component
     [DataField]
     public SoundSpecifier TracksFast = new SoundPathSpecifier(Engine + "tracks_fast_loop.ogg");
 
+    /// <summary>Низкочастотный гул и вибрация корпуса внутри при движении.</summary>
+    [DataField]
+    public SoundSpecifier TurbulenceRumble = new SoundPathSpecifier(Engine + "turbulence_rumble_loop.ogg");
+
+    /// <summary>Толчки/удары подвески внутри кабины.</summary>
+    [DataField]
+    public List<SoundSpecifier> TurbulenceClunk = new()
+    {
+        new SoundPathSpecifier(Engine + "turbulence_clunk_1.ogg"),
+        new SoundPathSpecifier(Engine + "turbulence_clunk_2.ogg"),
+        new SoundPathSpecifier(Engine + "turbulence_clunk_3.ogg"),
+    };
+
     [DataField]
     public SoundSpecifier TurretTurn = new SoundPathSpecifier(Turret + "turret_turn_loop.ogg");
 
     [DataField]
     public SoundSpecifier TurretTurnSlow = new SoundPathSpecifier(Turret + "turret_turn_slow_loop.ogg");
 
+    /// <summary>Скрежет повреждённого привода башни при вращении.</summary>
+    [DataField]
+    public SoundSpecifier TurretGrind = new SoundPathSpecifier(Turret + "turret_grind_loop.ogg");
+
     /// <summary>Одиночный звук, когда башня остановилась.</summary>
     [DataField]
     public SoundSpecifier TurretStop = new SoundPathSpecifier(Turret + "turret_turn_stop.ogg");
+
+    /// <summary>Тормоз привода башни при резкой остановке.</summary>
+    [DataField]
+    public List<SoundSpecifier> TurretBrake = new()
+    {
+        new SoundPathSpecifier(Turret + "turret_brake_1.ogg"),
+        new SoundPathSpecifier(Turret + "turret_brake_2.ogg"),
+    };
 
     // --- Разовые (сервер) ---
 
@@ -96,6 +130,15 @@ public sealed partial class DutyTankAudioComponent : Component
 
     // --- Пушка (сервер, DutyTankCombatAudioSystem) ---
 
+    /// <summary>Выстрел 125-мм пушки, как его слышно изнутри башни.</summary>
+    [DataField]
+    public List<SoundSpecifier> CannonFireInt = new()
+    {
+        new SoundPathSpecifier(Weapons + "cannon_fire_int_1.ogg"),
+        new SoundPathSpecifier(Weapons + "cannon_fire_int_2.ogg"),
+        new SoundPathSpecifier(Weapons + "cannon_fire_int_3.ogg"),
+    };
+
     /// <summary>Дальний раскат выстрела: ближний звук пушки движок режет на 15 клетках.</summary>
     [DataField]
     public List<SoundSpecifier> CannonFar = new()
@@ -120,6 +163,19 @@ public sealed partial class DutyTankAudioComponent : Component
     /// <summary>Выброс поддона гильзы через люк башни — слышит только экипаж.</summary>
     [DataField]
     public SoundSpecifier StubEject = new SoundPathSpecifier(Turret + "autoloader_eject_junk.ogg");
+
+    /// <summary>Звуки автомата заряжания внутри башни.</summary>
+    [DataField]
+    public SoundSpecifier AutoloaderStartInt = new SoundPathSpecifier(Turret + "autoloader_start_int.ogg");
+
+    [DataField]
+    public SoundSpecifier AutoloaderCarouselInt = new SoundPathSpecifier(Turret + "autoloader_carousel_int.ogg");
+
+    [DataField]
+    public SoundSpecifier AutoloaderRamInt = new SoundPathSpecifier(Turret + "autoloader_ram_int.ogg");
+
+    [DataField]
+    public SoundSpecifier AutoloaderEndInt = new SoundPathSpecifier(Turret + "autoloader_end_int.ogg");
 
     /// <summary>С какой дистанции вместо ближнего звука пушки слышен дальний; чуть меньше 15, чтобы слои перекрылись.</summary>
     [DataField]
@@ -164,6 +220,26 @@ public sealed partial class DutyTankAudioComponent : Component
     [DataField]
     public SoundSpecifier HitInside = new SoundPathSpecifier(Impacts + "projectile_impact_inside.ogg");
 
+    /// <summary>Внутренние слои пробития брони.</summary>
+    [DataField]
+    public List<SoundSpecifier> ArmorPenInt = new()
+    {
+        new SoundPathSpecifier(Impacts + "armor_pen_int_1.ogg"),
+        new SoundPathSpecifier(Impacts + "armor_pen_int_2.ogg"),
+    };
+
+    /// <summary>Звон брони/индикатор пробития внутри корпуса.</summary>
+    [DataField]
+    public SoundSpecifier ArmorPenBell = new SoundPathSpecifier(Impacts + "armor_pen_bell.ogg");
+
+    /// <summary>Детонация/срыв боекомплекта.</summary>
+    [DataField]
+    public List<SoundSpecifier> CookoffBang = new()
+    {
+        new SoundPathSpecifier(Impacts + "cookoff_bang_1.ogg"),
+        new SoundPathSpecifier(Impacts + "cookoff_bang_2.ogg"),
+    };
+
     /// <summary>Искрит проводка после пробития.</summary>
     [DataField]
     public SoundSpecifier SparksInside = new SoundPathSpecifier(Impacts + "sparks_damaged_inside.ogg");
@@ -207,6 +283,10 @@ public sealed partial class DutyTankAudioComponent : Component
     /// <summary>Приглушение корпусом для тех, кто сидит внутри, дБ.</summary>
     [DataField]
     public float InteriorMuffleDb = -4f;
+
+    /// <summary>Временное приглушение петель внутри кабины во время голосовой реплики экипажа, дБ.</summary>
+    [DataField]
+    public float CrewVoiceDuckDb = -6f;
 
     [DataField]
     public float MaxDistance = 40f;

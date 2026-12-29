@@ -7,6 +7,7 @@ using Content.Shared._Duty.Tank.Engine;
 using Content.Shared._Duty.Tank.Interior;
 using Content.Shared._Duty.Tank.Modules;
 using Content.Shared._RMC14.Vehicle;
+using Content.Shared.GameTicking;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Duty.Tank.Interior;
@@ -30,6 +31,39 @@ public sealed partial class DutyTankInteriorStateSystem : EntitySystem
 
     private readonly Dictionary<EntityUid, float> _turretSpeed = new();
     private readonly List<EntityUid> _stale = new();
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent ev)
+    {
+        _turretLast.Clear();
+        _turretSpeed.Clear();
+        _stale.Clear();
+    }
+
+    /// <summary>
+    /// Устанавливает флаг активности голоса экипажа на карте интерьера (для плавного приглушения петель на клиенте).
+    /// </summary>
+    public void SetCrewVoiceActive(EntityUid tank, bool active)
+    {
+        if (!TryComp(tank, out VehicleInteriorComponent? interior))
+            return;
+
+        var map = interior.Map;
+        if (map == EntityUid.Invalid || TerminatingOrDeleted(map))
+            return;
+
+        var state = EnsureComp<DutyTankInteriorStateComponent>(map);
+        if (state.CrewVoiceActive == active)
+            return;
+
+        state.CrewVoiceActive = active;
+        Dirty(map, state);
+    }
 
     public override void Update(float frameTime)
     {
@@ -62,6 +96,7 @@ public sealed partial class DutyTankInteriorStateSystem : EntitySystem
 
             var speed = TryComp(uid, out GridVehicleMoverComponent? mover) ? mover.CurrentSpeed : 0f;
             var health = _modules.GetFraction(uid, DutyTankModule.Engine);
+            var turretDriveHealth = _modules.GetFraction(uid, DutyTankModule.TurretDrive);
             var onFire = TryComp(uid, out DutyTankModulesComponent? modules) && modules.OnFire;
             _turretSpeed.TryGetValue(uid, out var turretSpeed);
 
@@ -74,7 +109,8 @@ public sealed partial class DutyTankInteriorStateSystem : EntitySystem
                           || MathF.Abs(state.Speed - speed) > 0.1f
                           || MathF.Abs(state.YawRate - yaw) > 0.03f
                           || MathF.Abs(state.TurretSpeed - turretSpeed) > 1.5f
-                          || MathF.Abs(state.EngineHealth - health) > 0.02f;
+                          || MathF.Abs(state.EngineHealth - health) > 0.02f
+                          || MathF.Abs(state.TurretDriveHealth - turretDriveHealth) > 0.02f;
 
             if (!changed)
                 continue;
@@ -88,6 +124,7 @@ public sealed partial class DutyTankInteriorStateSystem : EntitySystem
             state.YawRate = yaw;
             state.TurretSpeed = turretSpeed;
             state.EngineHealth = health;
+            state.TurretDriveHealth = turretDriveHealth;
             state.OnFire = onFire;
             Dirty(map, state);
         }
