@@ -1,0 +1,525 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Снаряжение фракции «Молотоглавы» (ивент «СВО»).
+# Спрайты: _Duty/SVO/Clothing/Molotoglavy/* (из RMC-14 / cmss13, см. атрибуции).
+# Все бронежилеты наследуют AllowSuitStorage (через ClothingOuterArmorBase) для
+# ношения основного оружия (Stalker-винтовки/ПП) одновременно с рюкзаком.
+# Пояса и рюкзаки не имеют ограничивающих whitelist-тегов для совместимости с setoutfit.
+
+# ── Базы ─────────────────────────────────────────────────────────────────────
+
+- type: entity
+  abstract: true
+  parent: ClothingUniformBase
+  id: DutySVOUniformBase
+  components:
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.95
+        Slash: 0.95
+        Piercing: 0.95
+        Heat: 0.95
+
+- type: entity
+  abstract: true
+  parent: ClothingOuterArmorBase
+  id: DutySVOArmorBase
+  components:
+  - type: Clothing
+    slots:
+    - outerClothing
+  - type: Item
+    size: Huge
+  - type: GroupExamine
+
+- type: entity
+  abstract: true
+  parent: ClothingHeadHelmetBase
+  id: DutySVOHelmetBase
+  components:
+  - type: GroupExamine
+
+- type: entity
+  abstract: true
+  parent: ClothingBeltStorageBase
+  id: DutySVOBeltBase
+  components:
+  - type: Storage
+    maxItemSize: Normal
+    defaultStorageOrientation: Vertical
+    grid:
+    - 0,0,7,1
+
+- type: entity
+  abstract: true
+  parent: ClothingBackpack
+  id: DutySVOBackpackBase
+  components:
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,7,4
+
+# ── Униформа (jumpsuit) ──────────────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOUniformBase
+  id: DutySVOMolotoglavyJumpsuitInfantry
+  name: полевая форма «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Пехота
+  description: Чёрная водолазка и камуфляжные брюки DPM с усиленными карманами. Штатная форма пехоты ЧВК «Молотоглавы».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Uniforms/infantry.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Uniforms/infantry.rsi
+
+- type: entity
+  parent: DutySVOUniformBase
+  id: DutySVOMolotoglavyJumpsuitCommander
+  name: командирская форма «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Командир
+  description: Оливковая тактическая рубаха и чёрные брюки с множеством карманов. Форма командного состава «Молотоглавов».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Uniforms/commander.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Uniforms/commander.rsi
+
+- type: entity
+  parent: DutySVOUniformBase
+  id: DutySVOMolotoglavyJumpsuitParamedic
+  name: форма парамедика «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Парамедик
+  description: Тёмный тактический верх с опознавательными шевронами и оливковые карго-брюки полевого парамедика «Молотоглавов».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Uniforms/paramedic.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Uniforms/paramedic.rsi
+
+- type: entity
+  parent: DutySVOUniformBase
+  id: DutySVOMolotoglavyJumpsuitEngineer
+  name: инженерный комбинезон «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Инженер
+  description: Тёмно-синий усиленный костюм с наплечными защитными вставками для полевых инженеров и техников «Молотоглавов».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Uniforms/engineer.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Uniforms/engineer.rsi
+
+# ── Головные уборы (head) ────────────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOHelmetBase
+  id: DutySVOMolotoglavyHelmetInfantry
+  name: баллистический шлем AHPS-30 «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Пехота
+  description: Тёмный матовый композитный шлем пехотинца ЧВК «Молотоглавы». Снижает риск контузии и защищает от осколков.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Head/infantry.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Head/infantry.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.80
+        Slash: 0.80
+        Piercing: 0.70
+        Heat: 0.85
+  - type: ExplosionResistance
+    damageCoefficient: 0.75
+
+- type: entity
+  parent: DutySVOHelmetBase
+  id: DutySVOMolotoglavyHelmetCommander
+  name: командирский шлем AHPS-30L «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Командир
+  description: Усиленный тактический шлем с креплением фонаря для командира отделения «Молотоглавов».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Head/commander_helmet.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Head/commander_helmet.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.75
+        Slash: 0.75
+        Piercing: 0.65
+        Heat: 0.80
+  - type: ExplosionResistance
+    damageCoefficient: 0.70
+
+- type: entity
+  parent: ClothingHeadBase
+  id: DutySVOMolotoglavyCapCommander
+  name: полевая кепка «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Командир
+  description: Удобная оливково-песочная кепка командира ЧВК «Молотоглавы».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Head/commander_cap.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Head/commander_cap.rsi
+
+- type: entity
+  parent: DutySVOHelmetBase
+  id: DutySVOMolotoglavyHelmetParamedic
+  name: медицинский шлем «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Парамедик
+  description: Белый баллистический шлем с хорошо заметным медицинским знаком. Предназначен для парамедиков «Молотоглавов».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Head/paramedic.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Head/paramedic.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.80
+        Slash: 0.80
+        Piercing: 0.70
+        Heat: 0.85
+  - type: ExplosionResistance
+    damageCoefficient: 0.75
+
+- type: entity
+  parent: DutySVOHelmetBase
+  id: DutySVOMolotoglavyHelmetEngineer
+  name: инженерный шлем «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Инженер
+  description: Стальной серый шлем техника «Молотоглавов» с усиленной защитой глаз для сварочных и ремонтных работ.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Head/engineer.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Head/engineer.rsi
+  - type: EyeProtection
+  - type: FireProtection
+    reduction: 0.15
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.75
+        Slash: 0.75
+        Piercing: 0.65
+        Heat: 0.70
+  - type: ExplosionResistance
+    damageCoefficient: 0.70
+
+# ── Бронежилеты (outerClothing) ──────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOArmorBase
+  id: DutySVOMolotoglavyArmorInfantry
+  name: чёрный плитник «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Пехота
+  description: Тактический бронежилет с керамическими плитами. Обеспечивает сбалансированную защиту и позволяет носить оружие на ремне.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/OuterClothing/platecarrier_black.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/OuterClothing/platecarrier_black.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.60
+        Slash: 0.55
+        Piercing: 0.45
+        Heat: 0.70
+        Caustic: 0.95
+  - type: ExplosionResistance
+    damageCoefficient: 0.75
+  - type: ClothingSpeedModifier
+    walkModifier: 0.95
+    sprintModifier: 0.95
+
+- type: entity
+  parent: DutySVOArmorBase
+  id: DutySVOMolotoglavyArmorCommander
+  name: командирский плитник «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Командир
+  description: Облегчённый песочный плитник командира отделения «Молотоглавов». Хорошо выделяется среди бойцов и не сковывает шаг.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/OuterClothing/platecarrier_beige.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/OuterClothing/platecarrier_beige.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.60
+        Slash: 0.55
+        Piercing: 0.45
+        Heat: 0.70
+        Caustic: 0.95
+  - type: ExplosionResistance
+    damageCoefficient: 0.75
+  - type: ClothingSpeedModifier
+    walkModifier: 0.96
+    sprintModifier: 0.96
+
+- type: entity
+  parent: DutySVOArmorBase
+  id: DutySVOMolotoglavyArmorParamedic
+  name: лёгкий плитник парамедика «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Парамедик
+  description: Мобильный песочный бронежилет парамедика. Минимальное замедление для быстрой эвакуации раненых.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/OuterClothing/platecarrier_beige.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/OuterClothing/platecarrier_beige.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.68
+        Slash: 0.65
+        Piercing: 0.55
+        Heat: 0.75
+        Caustic: 0.90
+  - type: ExplosionResistance
+    damageCoefficient: 0.80
+  - type: ClothingSpeedModifier
+    walkModifier: 1.0
+    sprintModifier: 1.0
+
+- type: entity
+  parent: DutySVOArmorBase
+  id: DutySVOMolotoglavyArmorEngineer
+  name: тяжёлый бронежилет инженера «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Инженер
+  description: Усиленный тёмно-синий жилет с контрастными оранжево-жёлтыми лямками. Максимальная защита от осколков и жара.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/OuterClothing/engineer.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/OuterClothing/engineer.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.50
+        Slash: 0.50
+        Piercing: 0.40
+        Heat: 0.55
+        Caustic: 0.85
+  - type: ExplosionResistance
+    damageCoefficient: 0.65
+  - type: ClothingSpeedModifier
+    walkModifier: 0.90
+    sprintModifier: 0.90
+
+# ── Пояса и разгрузки (belt) ─────────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOBeltBase
+  id: DutySVOMolotoglavyBeltInfantry
+  name: тактический пояс «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Пехота
+  description: Вместительная разгрузка для магазинов, гранат и полевых мелочей без ограничений по типу содержимого.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Belt/infantry.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Belt/infantry.rsi
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,7,1
+
+- type: entity
+  parent: DutySVOBeltBase
+  id: DutySVOMolotoglavyBeltCommander
+  name: командирский пояс «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Командир
+  description: Песочный тактический пояс для боекомплекта, бинокля, рации и документов.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Belt/commander.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Belt/commander.rsi
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,7,1
+
+- type: entity
+  parent: DutySVOBeltBase
+  id: DutySVOMolotoglavyBeltParamedic
+  name: медицинская сумка-пояс «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Парамедик
+  description: Увеличенный поясной подсумок парамедика для жгутов, шин, перевязочных средств и автоинъекторов.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Belt/paramedic.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Belt/paramedic.rsi
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,9,1
+
+- type: entity
+  parent: DutySVOBeltBase
+  id: DutySVOMolotoglavyBeltEngineer
+  name: инструментальный пояс «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Инженер
+  description: Прочный пояс с подсумками для сварочного аппарата, ключей, лома и запасных деталей.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Belt/engineer.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Belt/engineer.rsi
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,9,1
+
+# ── Рюкзаки (back) ───────────────────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOBackpackBase
+  id: DutySVOMolotoglavyBackpackInfantry
+  name: штурмовой рюкзак «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Пехота
+  description: Просторный полевой рюкзак пехотинца для сухпайков, запасного боекомплекта и личного снаряжения.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Back/infantry.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Back/infantry.rsi
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,7,4
+
+- type: entity
+  parent: DutySVOBackpackBase
+  id: DutySVOMolotoglavyBackpackCommander
+  name: командирский рюкзак связи «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Командир
+  description: Полевой ранец с радиоантенной для командира отделения «Молотоглавов».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Back/commander.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Back/commander.rsi
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,7,4
+
+- type: entity
+  parent: DutySVOBackpackBase
+  id: DutySVOMolotoglavyBackpackParamedic
+  name: медицинский рюкзак «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Парамедик
+  description: Увеличенный рюкзак полевого медика для пакетов крови, аптечек, мешков для тел и травматического запаса.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Back/paramedic.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Back/paramedic.rsi
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,9,4
+
+- type: entity
+  parent: DutySVOBackpackBase
+  id: DutySVOMolotoglavyBackpackEngineer
+  name: инженерный рюкзак «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Инженер
+  description: Усиленный ранец инженера повышенной вместимости для ремонтных комплектов, канистр и инструментов.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Back/engineer.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Back/engineer.rsi
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,9,4
+
+# ── Перчатки (gloves) ────────────────────────────────────────────────────────
+
+- type: entity
+  parent: ClothingHandsBase
+  id: DutySVOMolotoglavyGlovesInfantry
+  name: чёрные тактические перчатки «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Пехота
+  description: Плотные чёрные перчатки для уверенного хвата оружия.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Hands/black.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Hands/black.rsi
+
+- type: entity
+  parent: ClothingHandsBase
+  id: DutySVOMolotoglavyGlovesCommander
+  name: кожаные командирские перчатки «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Командир
+  description: Чёрные кожаные перчатки командного состава ЧВК «Молотоглавы».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Hands/leather_black.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Hands/leather_black.rsi
+
+- type: entity
+  parent: ClothingHandsBase
+  id: DutySVOMolotoglavyGlovesParamedic
+  name: медицинские перчатки «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Парамедик
+  description: Белые тактические перчатки полевого парамедика.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Shared/Hands/white.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Shared/Hands/white.rsi
+
+- type: entity
+  parent: ClothingHandsBase
+  id: DutySVOMolotoglavyGlovesEngineer
+  name: диэлектрические перчатки «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы, Инженер
+  description: Чёрные изолированные перчатки инженера, защищающие от удара током и жара при ремонте техники.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Hands/insulated_black.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Hands/insulated_black.rsi
+  - type: Insulated
+
+# ── Обувь (shoes) ────────────────────────────────────────────────────────────
+
+- type: entity
+  parent: ClothingShoesMilitaryBase
+  id: DutySVOMolotoglavyBootsBlack
+  name: чёрные тактические берцы «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы
+  description: Высокие чёрные армейские ботинки с отделением под нож или компактное оружие.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Shoes/black.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Shoes/black.rsi
+
+- type: entity
+  parent: ClothingShoesMilitaryBase
+  id: DutySVOMolotoglavyBootsBrown
+  name: коричневые тактические берцы «Молотоглавы»
+  suffix: Duty, СВО, Молотоглавы
+  description: Прочные коричневые полевые ботинки с отделением под нож или компактное оружие.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Shoes/brown.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Molotoglavy/Shoes/brown.rsi

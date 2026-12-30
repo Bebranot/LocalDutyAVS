@@ -1,0 +1,138 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Подготовленные шприцы и полевой набор парамедика для ивента «СВО».
+# Все реагенты проверены в Resources/Prototypes/Reagents/medicine.yml.
+
+- type: entity
+  parent: PrefilledSyringe
+  id: DutySVOSyringeEpinephrine
+  name: шприц (эпинефрин)
+  suffix: "Duty, СВО, Медицина"
+  description: Подготовленный шприц с 15 ед. эпинефрина для экстренной реанимации и борьбы с шоком.
+  components:
+  - type: Label
+    localizedLabel: reagent-name-epinephrine
+  - type: Solution
+    solution:
+      maxVol: 15
+      reagents:
+      - ReagentId: Epinephrine
+        Quantity: 15
+
+- type: entity
+  parent: PrefilledSyringe
+  id: DutySVOSyringeTranexamic
+  name: шприц (транексамовая кислота)
+  suffix: "Duty, СВО, Медицина"
+  description: Подготовленный шприц с 15 ед. транексамовой кислоты для быстрой остановки кровотечения.
+  components:
+  - type: Label
+    localizedLabel: reagent-name-tranexamic-acid
+  - type: Solution
+    solution:
+      maxVol: 15
+      reagents:
+      - ReagentId: TranexamicAcid
+        Quantity: 15
+
+- type: entity
+  parent: PrefilledSyringe
+  id: DutySVOSyringeDexalin
+  name: шприц (дексалин+)
+  suffix: "Duty, СВО, Медицина"
+  description: Подготовленный шприц с 15 ед. дексалина+ при тяжёлой гипоксии и потере крови.
+  components:
+  - type: Label
+    localizedLabel: reagent-name-dexalin-plus
+  - type: Solution
+    solution:
+      maxVol: 15
+      reagents:
+      - ReagentId: DexalinPlus
+        Quantity: 15
+
+- type: entity
+  parent: PrefilledSyringe
+  id: DutySVOSyringeBicaridine
+  name: шприц (бикаридин)
+  suffix: "Duty, СВО, Медицина"
+  description: Подготовленный шприц с 15 ед. бикаридина для полевой стабилизации механических травм.
+  components:
+  - type: Label
+    localizedLabel: reagent-name-bicaridine
+  - type: Solution
+    solution:
+      maxVol: 15
+      reagents:
+      - ReagentId: Bicaridine
+        Quantity: 15
+
+- type: entity
+  parent: PrefilledSyringe
+  id: DutySVOSyringeDermaline
+  name: шприц (дермалин)
+  suffix: "Duty, СВО, Медицина"
+  description: Подготовленный шприц с 15 ед. дермалина для лечения ожогов.
+  components:
+  - type: Label
+    localizedLabel: reagent-name-dermaline
+  - type: Solution
+    solution:
+      maxVol: 15
+      reagents:
+      - ReagentId: Dermaline
+        Quantity: 15
+
+- type: entity
+  parent: PrefilledSyringe
+  id: DutySVOSyringeCombatMix
+  name: шприц (боевой микс)
+  suffix: "Duty, СВО, Медицина"
+  description: "Полевая реанимационная смесь: бикаридин (5 ед.), транексамовая кислота (5 ед.) и эпинефрин (5 ед.)."
+  components:
+  - type: Solution
+    solution:
+      maxVol: 15
+      reagents:
+      - ReagentId: Bicaridine
+        Quantity: 5
+      - ReagentId: TranexamicAcid
+        Quantity: 5
+      - ReagentId: Epinephrine
+        Quantity: 5
+
+# Полевая аптечка быстрого реагирования (size: Normal, сетка 8x4 = 32 клетки, заполнение 24 клетки).
+- type: entity
+  parent: MedkitCombat
+  id: DutySVOMedkitField
+  name: полевая аптечка парамедика
+  suffix: "Duty, СВО, Медицина"
+  description: Укомплектованная аптечка первой помощи под травматологию (жгуты, шины, шовный материал, автоинжекторы, шприцы и анализатор).
+  components:
+  - type: Storage
+    maxItemSize: Small
+    grid:
+    - 0,0,7,3
+  - type: Item
+    size: Normal
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: Tourniquet
+        - id: DutySplint
+          amount: 2
+        - id: Gauze
+        - id: MedicatedSuture
+        - id: Ointment
+        - id: Bloodpack
+        - id: HandheldHealthAnalyzer
+        - id: BruteAutoInjector
+        - id: BurnAutoInjector
+        - id: CombatMedipen
+        - id: EmergencyMedipen
+        - id: DutySVOSyringeEpinephrine
+        - id: DutySVOSyringeTranexamic
+        - id: DutySVOSyringeDexalin
+        - id: DutySVOSyringeCombatMix

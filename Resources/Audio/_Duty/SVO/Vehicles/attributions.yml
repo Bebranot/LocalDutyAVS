@@ -1,0 +1,4 @@
+- files: ["box_van_driving.ogg", "box_van_horn.ogg", "box_van_overdrive.ogg", "overdrive_activate.ogg", "sound_vehicles_humvee_driving.ogg", "sound_vehicles_humvee_horn.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Copied from RMC-14 (Audio/_RMC14/Vehicle/*.ogg), originally from CMSS13"
+  source: "https://github.com/RMC-14/RMC-14"

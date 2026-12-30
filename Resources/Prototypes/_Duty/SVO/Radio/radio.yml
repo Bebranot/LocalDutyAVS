@@ -1,0 +1,335 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Радиоканалы, ключи шифрования и гарнитуры для ивента «СВО».
+# Частоты (1611-1614, 1621-1624) и коды (г, й, в, л / ш, щ, б, ч) не конфликтуют
+# с ванильными (Resources/Prototypes/radio_channels.yml) и ADT-каналами (Resources/Prototypes/ADT/radio_channels.yml).
+# RSI encryption_keys.rsi, headsets.rsi и headset_onmob.rsi взяты из RMC-14 (CC-BY-SA-3.0).
+
+# ── Радиоканалы: Молотоглавы ─────────────────────────────────────────────────
+
+- type: radioChannel
+  id: DutySVOMolotoglavy
+  name: duty-svo-radio-molotoglavy
+  keycode: 'г'
+  frequency: 1611
+  color: "#d9a441"
+  longRange: true
+
+- type: radioChannel
+  id: DutySVOMolotoglavyCmd
+  name: duty-svo-radio-molotoglavy-cmd
+  keycode: 'й'
+  frequency: 1612
+  color: "#f0c45c"
+  longRange: true
+
+- type: radioChannel
+  id: DutySVOMolotoglavyMed
+  name: duty-svo-radio-molotoglavy-med
+  keycode: 'в'
+  frequency: 1613
+  color: "#5cc8d9"
+  longRange: true
+
+- type: radioChannel
+  id: DutySVOMolotoglavyEng
+  name: duty-svo-radio-molotoglavy-eng
+  keycode: 'л'
+  frequency: 1614
+  color: "#e0913d"
+  longRange: true
+
+# ── Радиоканалы: Солнцепёк ───────────────────────────────────────────────────
+
+- type: radioChannel
+  id: DutySVOSolntsepyok
+  name: duty-svo-radio-solntsepyok
+  keycode: 'ш'
+  frequency: 1621
+  color: "#b83227"
+  longRange: true
+
+- type: radioChannel
+  id: DutySVOSolntsepyokCmd
+  name: duty-svo-radio-solntsepyok-cmd
+  keycode: 'щ'
+  frequency: 1622
+  color: "#e0483a"
+  longRange: true
+
+- type: radioChannel
+  id: DutySVOSolntsepyokMed
+  name: duty-svo-radio-solntsepyok-med
+  keycode: 'б'
+  frequency: 1623
+  color: "#d96c87"
+  longRange: true
+
+- type: radioChannel
+  id: DutySVOSolntsepyokEng
+  name: duty-svo-radio-solntsepyok-eng
+  keycode: 'ч'
+  frequency: 1624
+  color: "#cf6b2b"
+  longRange: true
+
+# ── Ключи шифрования ─────────────────────────────────────────────────────────
+
+- type: entity
+  parent: EncryptionKey
+  id: DutySVOKeyMolotoglavy
+  name: ключ шифрования «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Военный шифрключ для основного канала отряда «Молотоглавы».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/encryption_keys.rsi
+    state: alpha_key
+  - type: EncryptionKey
+    channels:
+    - DutySVOMolotoglavy
+    defaultChannel: DutySVOMolotoglavy
+
+- type: entity
+  parent: DutySVOKeyMolotoglavy
+  id: DutySVOKeyMolotoglavyCmd
+  name: командный ключ «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Шифрключ командира «Молотоглавов» (общий, штаб, мед и инж каналы фракции).
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/encryption_keys.rsi
+    state: sl_key
+  - type: EncryptionKey
+    channels:
+    - DutySVOMolotoglavy
+    - DutySVOMolotoglavyCmd
+    - DutySVOMolotoglavyMed
+    - DutySVOMolotoglavyEng
+    defaultChannel: DutySVOMolotoglavy
+
+- type: entity
+  parent: DutySVOKeyMolotoglavy
+  id: DutySVOKeyMolotoglavyMed
+  name: медицинский ключ «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Шифрключ парамедика «Молотоглавов» (общий и мед каналы фракции).
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/encryption_keys.rsi
+    state: med_key
+  - type: EncryptionKey
+    channels:
+    - DutySVOMolotoglavy
+    - DutySVOMolotoglavyMed
+    defaultChannel: DutySVOMolotoglavy
+
+- type: entity
+  parent: DutySVOKeyMolotoglavy
+  id: DutySVOKeyMolotoglavyEng
+  name: инженерный ключ «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Шифрключ инженера «Молотоглавов» (общий и инж каналы фракции).
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/encryption_keys.rsi
+    state: eng_key
+  - type: EncryptionKey
+    channels:
+    - DutySVOMolotoglavy
+    - DutySVOMolotoglavyEng
+    defaultChannel: DutySVOMolotoglavy
+
+- type: entity
+  parent: EncryptionKey
+  id: DutySVOKeySolntsepyok
+  name: ключ шифрования «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Военный шифрключ для основного канала отряда «Солнцепёк».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/encryption_keys.rsi
+    state: upp_key
+  - type: EncryptionKey
+    channels:
+    - DutySVOSolntsepyok
+    defaultChannel: DutySVOSolntsepyok
+
+- type: entity
+  parent: DutySVOKeySolntsepyok
+  id: DutySVOKeySolntsepyokCmd
+  name: командный ключ «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Шифрключ командира «Солнцепёка» (общий, штаб, мед и инж каналы фракции).
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/encryption_keys.rsi
+    state: cap_key
+  - type: EncryptionKey
+    channels:
+    - DutySVOSolntsepyok
+    - DutySVOSolntsepyokCmd
+    - DutySVOSolntsepyokMed
+    - DutySVOSolntsepyokEng
+    defaultChannel: DutySVOSolntsepyok
+
+- type: entity
+  parent: DutySVOKeySolntsepyok
+  id: DutySVOKeySolntsepyokMed
+  name: медицинский ключ «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Шифрключ парамедика «Солнцепёка» (общий и мед каналы фракции).
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/encryption_keys.rsi
+    state: cmo_key
+  - type: EncryptionKey
+    channels:
+    - DutySVOSolntsepyok
+    - DutySVOSolntsepyokMed
+    defaultChannel: DutySVOSolntsepyok
+
+- type: entity
+  parent: DutySVOKeySolntsepyok
+  id: DutySVOKeySolntsepyokEng
+  name: инженерный ключ «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Шифрключ инженера «Солнцепёка» (общий и инж каналы фракции).
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/encryption_keys.rsi
+    state: ce_key
+  - type: EncryptionKey
+    channels:
+    - DutySVOSolntsepyok
+    - DutySVOSolntsepyokEng
+    defaultChannel: DutySVOSolntsepyok
+
+# ── Гарнитуры ────────────────────────────────────────────────────────────────
+
+- type: entity
+  abstract: true
+  parent: ClothingHeadset
+  id: DutySVOHeadsetBase
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/headsets.rsi
+    state: generic_headset
+  - type: Clothing
+    slots:
+    - ears
+    - ears2
+    sprite: _Duty/SVO/Equipment/headset_onmob.rsi
+
+- type: entity
+  parent: DutySVOHeadsetBase
+  id: DutySVOHeadsetMolotoglavy
+  name: гарнитура «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Тактическая гарнитура бойца отряда «Молотоглавы».
+  components:
+  - type: Sprite
+    state: alpha_headset
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - DutySVOKeyMolotoglavy
+
+- type: entity
+  parent: DutySVOHeadsetBase
+  id: DutySVOHeadsetMolotoglavyCmd
+  name: командирская гарнитура «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Тактическая гарнитура командира отряда «Молотоглавы» со всеми подканалами фракции.
+  components:
+  - type: Sprite
+    state: mcom_headset
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - DutySVOKeyMolotoglavyCmd
+
+- type: entity
+  parent: DutySVOHeadsetBase
+  id: DutySVOHeadsetMolotoglavyMed
+  name: медицинская гарнитура «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Тактическая гарнитура парамедика отряда «Молотоглавы».
+  components:
+  - type: Sprite
+    state: med_headset
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - DutySVOKeyMolotoglavyMed
+
+- type: entity
+  parent: DutySVOHeadsetBase
+  id: DutySVOHeadsetMolotoglavyEng
+  name: инженерная гарнитура «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Тактическая гарнитура инженера отряда «Молотоглавы».
+  components:
+  - type: Sprite
+    state: eng_headset
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - DutySVOKeyMolotoglavyEng
+
+- type: entity
+  parent: DutySVOHeadsetBase
+  id: DutySVOHeadsetSolntsepyok
+  name: гарнитура «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Тактическая гарнитура бойца отряда «Солнцепёк».
+  components:
+  - type: Sprite
+    state: sptz_headset
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - DutySVOKeySolntsepyok
+
+- type: entity
+  parent: DutySVOHeadsetBase
+  id: DutySVOHeadsetSolntsepyokCmd
+  name: командирская гарнитура «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Тактическая гарнитура командира отряда «Солнцепёк» со всеми подканалами фракции.
+  components:
+  - type: Sprite
+    state: mco_headset
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - DutySVOKeySolntsepyokCmd
+
+- type: entity
+  parent: DutySVOHeadsetBase
+  id: DutySVOHeadsetSolntsepyokMed
+  name: медицинская гарнитура «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Тактическая гарнитура парамедика отряда «Солнцепёк».
+  components:
+  - type: Sprite
+    state: cmo_headset
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - DutySVOKeySolntsepyokMed
+
+- type: entity
+  parent: DutySVOHeadsetBase
+  id: DutySVOHeadsetSolntsepyokEng
+  name: инженерная гарнитура «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Тактическая гарнитура инженера отряда «Солнцепёк».
+  components:
+  - type: Sprite
+    state: ce_headset
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - DutySVOKeySolntsepyokEng

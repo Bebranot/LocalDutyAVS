@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Запасные колёса для транспорта СВО.
+# Ставятся/снимаются через HardpointSlots (монтировка для снятия, сварка для ремонта >0% -> 100%).
+
+- type: entity
+  parent: BaseItem
+  id: DutySVOWheelSolntsepyok
+  name: Solntsepyok transport wheel
+  suffix: Duty, СВО, Солнцепёк, колесо
+  description: A reinforced heavy wheel for the Kheshig-1 transport van.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/hardpoints/sppvan.rsi
+    state: spp_tires
+  - type: Item
+    size: Large
+  - type: HardpointItem
+    hardpointType: HardpointTypeWheel
+    vehicleFamily: HardpointVehicleFamilyVan
+    slotType: HardpointSlotTypeWheel
+    damageMultiplier: 0.15
+    repairRate: 0.025
+  - type: HardpointIntegrity
+    maxIntegrity: 350
+    integrity: 350
+  - type: VehicleWheelItem
+
+- type: entity
+  parent: BaseItem
+  id: DutySVOWheelMolotoglavy
+  name: Molotoglavy humvee wheel
+  suffix: Duty, СВО, Молотоглавы, колесо
+  description: A reinforced off-road wheel for the M2422 transport humvee.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/hardpoints/humvee.rsi
+    state: tires
+  - type: Item
+    size: Large
+  - type: HardpointItem
+    hardpointType: HardpointTypeWheel
+    vehicleFamily: HardpointVehicleFamilyHumvee
+    slotType: HardpointSlotTypeWheel
+    damageMultiplier: 0.15
+    repairRate: 0.025
+  - type: HardpointIntegrity
+    maxIntegrity: 350
+    integrity: 350
+  - type: VehicleWheelItem

@@ -1,0 +1,161 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Армейские жетоны для ивента «СВО». RSI взят из RMC-14 (CC-BY-SA-3.0).
+# Не выдают станционных доступов. Примечание: OutfitSystem.SetOutfit автоматически
+# подставляет EntityName только в IdCard внутри PdaComponent.ContainedId, поэтому
+# голый жетон сразу отображает фракционное звание/должность из IdCard.jobTitle.
+
+- type: entity
+  abstract: true
+  parent: Clothing
+  id: DutySVODogtagBase
+  name: армейский жетон
+  description: Пара металлических идентификационных жетонов на цепочке.
+  components:
+  - type: Item
+    size: Tiny
+    sprite: _Duty/SVO/Equipment/dogtags.rsi
+    heldPrefix: default
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/dogtags.rsi
+    layers:
+    - state: dogtag
+      map: [ "unfoldedLayer" ]
+    - state: dogtag
+      map: [ "foldedLayer" ]
+      visible: false
+  - type: Clothing
+    slots:
+    - idcard
+    - neck
+    sprite: _Duty/SVO/Equipment/dogtags.rsi
+  - type: Access
+    tags: []
+  - type: IdCard
+    jobIcon: JobIconUnknown
+    canMicrowave: false
+  - type: Foldable
+    canFoldInsideContainer: true
+  - type: FoldableClothing
+    foldedEquippedPrefix: hidden
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.FoldedVisuals.State:
+        foldedLayer:
+          True: { visible: true }
+          False: { visible: false }
+        unfoldedLayer:
+          True: { visible: false }
+          False: { visible: true }
+
+# ── Молотоглавы ──────────────────────────────────────────────────────────────
+
+- type: entity
+  abstract: true
+  parent: DutySVODogtagBase
+  id: DutySVODogtagMolotoglavyBase
+  name: жетон «Молотоглавы»
+  description: Латунный идентификационный жетон отряда «Молотоглавы».
+  components:
+  - type: Sprite
+    layers:
+    - state: dogtag
+      color: "#e6d2a2"
+      map: [ "unfoldedLayer" ]
+    - state: dogtag
+      color: "#e6d2a2"
+      map: [ "foldedLayer" ]
+      visible: false
+
+- type: entity
+  parent: DutySVODogtagMolotoglavyBase
+  id: DutySVODogtagMolotoglavyCommander
+  name: жетон командира «Молотоглавов»
+  suffix: "Duty, СВО, Молотоглавы"
+  components:
+  - type: IdCard
+    jobTitle: duty-svo-dogtag-job-molotoglavy-cmd
+
+- type: entity
+  parent: DutySVODogtagMolotoglavyBase
+  id: DutySVODogtagMolotoglavyParamedic
+  name: жетон парамедика «Молотоглавов»
+  suffix: "Duty, СВО, Молотоглавы"
+  components:
+  - type: IdCard
+    jobTitle: duty-svo-dogtag-job-molotoglavy-med
+
+- type: entity
+  parent: DutySVODogtagMolotoglavyBase
+  id: DutySVODogtagMolotoglavyEngineer
+  name: жетон инженера «Молотоглавов»
+  suffix: "Duty, СВО, Молотоглавы"
+  components:
+  - type: IdCard
+    jobTitle: duty-svo-dogtag-job-molotoglavy-eng
+
+- type: entity
+  parent: DutySVODogtagMolotoglavyBase
+  id: DutySVODogtagMolotoglavyInfantry
+  name: жетон бойца «Молотоглавов»
+  suffix: "Duty, СВО, Молотоглавы"
+  components:
+  - type: IdCard
+    jobTitle: duty-svo-dogtag-job-molotoglavy-inf
+
+# ── Солнцепёк ────────────────────────────────────────────────────────────────
+
+- type: entity
+  abstract: true
+  parent: DutySVODogtagBase
+  id: DutySVODogtagSolntsepyokBase
+  name: жетон «Солнцепёк»
+  description: Стальной идентификационный жетон отряда «Солнцепёк».
+  components:
+  - type: Sprite
+    layers:
+    - state: dogtag
+      color: "#d9b5b0"
+      map: [ "unfoldedLayer" ]
+    - state: dogtag
+      color: "#d9b5b0"
+      map: [ "foldedLayer" ]
+      visible: false
+
+- type: entity
+  parent: DutySVODogtagSolntsepyokBase
+  id: DutySVODogtagSolntsepyokCommander
+  name: жетон командира «Солнцепёка»
+  suffix: "Duty, СВО, Солнцепёк"
+  components:
+  - type: IdCard
+    jobTitle: duty-svo-dogtag-job-solntsepyok-cmd
+
+- type: entity
+  parent: DutySVODogtagSolntsepyokBase
+  id: DutySVODogtagSolntsepyokParamedic
+  name: жетон парамедика «Солнцепёка»
+  suffix: "Duty, СВО, Солнцепёк"
+  components:
+  - type: IdCard
+    jobTitle: duty-svo-dogtag-job-solntsepyok-med
+
+- type: entity
+  parent: DutySVODogtagSolntsepyokBase
+  id: DutySVODogtagSolntsepyokEngineer
+  name: жетон инженера «Солнцепёка»
+  suffix: "Duty, СВО, Солнцепёк"
+  components:
+  - type: IdCard
+    jobTitle: duty-svo-dogtag-job-solntsepyok-eng
+
+- type: entity
+  parent: DutySVODogtagSolntsepyokBase
+  id: DutySVODogtagSolntsepyokInfantry
+  name: жетон бойца «Солнцепёка»
+  suffix: "Duty, СВО, Солнцепёк"
+  components:
+  - type: IdCard
+    jobTitle: duty-svo-dogtag-job-solntsepyok-inf

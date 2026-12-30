@@ -1,0 +1,199 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Ящики снабжения для быстрого спавна организатором на ивенте «СВО».
+# RSI woodcrate.rsi взят из RMC-14 (CC-BY-SA-3.0).
+
+- type: entity
+  abstract: true
+  parent: CrateGeneric
+  id: DutySVOCrateBase
+  name: армейский ящик снабжения
+  description: Прочный деревянный ящик полевого снабжения.
+  components:
+  - type: EntityStorage
+    capacity: 40
+  - type: Icon
+    sprite: _Duty/SVO/Equipment/woodcrate.rsi
+    state: icon
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/woodcrate.rsi
+    layers:
+    - state: base
+      map: [ "enum.StorageVisualLayers.Base" ]
+    - state: closed
+      map: [ "enum.StorageVisualLayers.Door" ]
+    - state: welded
+      visible: false
+      map: [ "enum.WeldableLayers.BaseWelded" ]
+    - state: paper
+      sprite: Structures/Storage/Crates/labels.rsi
+      map: [ "enum.PaperLabelVisuals.Layer" ]
+
+- type: entity
+  parent: DutySVOCrateBase
+  id: DutySVOCrateAmmoMolotoglavy
+  name: ящик боеприпасов «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Запас магазинов 5.56x45, 9x19 (MP5, Glock-17) и резервный комплект оружия для отряда «Молотоглавы».
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: Magazine556x30
+          amount: 8
+        - id: BaseMP5Mag
+          amount: 4
+        - id: GlockMag17
+          amount: 4
+        - id: DutySVORifleM4
+        - id: DutySVOPistolGlock
+
+- type: entity
+  parent: DutySVOCrateBase
+  id: DutySVOCrateAmmoSolntsepyok
+  name: ящик боеприпасов «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Запас магазинов 5.45x39, 7.62x39, 9x19 (ПП-19-01, ГШ-18), 9x18 (ПММ) и резервный комплект оружия для отряда «Солнцепёк».
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: Magazine545x30
+          amount: 8
+        - id: Magazine739x30
+          amount: 4
+        - id: VityazMag
+          amount: 4
+        - id: GSH-18Mag18
+          amount: 4
+        - id: BasePMMag
+          amount: 2
+        - id: DutySVORifleAK74M
+        - id: DutySVOPistolGSH18
+
+- type: entity
+  parent: CrateMedical
+  id: DutySVOCrateMedical
+  name: полевой медицинский ящик
+  suffix: "Duty, СВО, Медицина"
+  description: Полевые аптечки, жгуты, шины, перевязочный материал, кровь, автоинжекторы, подготовленные шприцы и мешки для тел.
+  components:
+  - type: EntityStorage
+    capacity: 64
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: DutySVOMedkitField
+          amount: 2
+        - id: BodyBagFolded
+          amount: 2
+        - id: Bloodpack
+          amount: 4
+        - id: Tourniquet
+          amount: 4
+        - id: DutyImprovisedTourniquet
+          amount: 4
+        - id: DutySplint
+          amount: 4
+        - id: Gauze
+          amount: 4
+        - id: MedicatedSuture
+          amount: 4
+        - id: Ointment
+          amount: 4
+        - id: CombatMedipen
+          amount: 4
+        - id: BruteAutoInjector
+          amount: 4
+        - id: BurnAutoInjector
+          amount: 4
+        - id: DutySVOSyringeEpinephrine
+          amount: 4
+        - id: DutySVOSyringeTranexamic
+          amount: 4
+        - id: DutySVOSyringeDexalin
+          amount: 4
+        - id: DutySVOSyringeCombatMix
+          amount: 4
+        - id: HandheldHealthAnalyzer
+
+- type: entity
+  parent: CrateEngineering
+  id: DutySVOCrateEngineering
+  name: инженерно-ремонтный ящик
+  suffix: "Duty, СВО, Инженерия"
+  description: Полевые ремкомплекты, промышленные сварки, канистра сварочного топлива, ключи, кабели, сталь и аккумуляторы для ремонта техники.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: DutySVORepairKit
+          amount: 2
+        - id: WelderIndustrial
+          amount: 2
+        - id: JugWeldingFuel
+        - id: Wrench
+          amount: 2
+        - id: Crowbar
+          amount: 2
+        - id: SheetSteel
+          amount: 2
+        - id: CableApcStack
+          amount: 2
+        - id: PowerCellHigh
+          amount: 2
+        - id: FlashlightLantern
+          amount: 2
+
+- type: entity
+  parent: DutySVOCrateBase
+  id: DutySVOCrateRationsMolotoglavy
+  name: ящик пайков и снабжения «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Полевые рационы, бинокли, планшеты, бумага, ручки и ручные рации для отряда «Молотоглавы».
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: DutySVOMREMolotoglavy
+          amount: 12
+        - id: Binoculars
+          amount: 2
+        - id: BoxFolderClipboard
+          amount: 2
+        - id: Pen
+          amount: 2
+        - id: Paper
+          amount: 4
+        - id: RadioHandheld
+          amount: 2
+
+- type: entity
+  parent: DutySVOCrateBase
+  id: DutySVOCrateRationsSolntsepyok
+  name: ящик пайков и снабжения «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Полевые рационы, бинокли, планшеты, бумага, ручки и ручные рации для отряда «Солнцепёк».
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: DutySVOMRESolntsepyok
+          amount: 12
+        - id: Binoculars
+          amount: 2
+        - id: BoxFolderClipboard
+          amount: 2
+        - id: Pen
+          amount: 2
+        - id: Paper
+          amount: 4
+        - id: RadioHandheld
+          amount: 2

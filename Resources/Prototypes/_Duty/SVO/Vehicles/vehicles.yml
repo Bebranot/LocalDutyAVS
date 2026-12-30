@@ -1,0 +1,326 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Колёсный транспорт пехоты СВО (готов к спавну: колёса, свет, ключ и интерьер уже подключены).
+# Использует существующие системы Content.{Shared,Server,Client}/_Duty/RMCVehicle/ без правок танка Т-90М.
+
+- type: entity
+  id: DutySVOVehicleBase
+  abstract: true
+  name: military transport
+  description: A rugged wheeled military transport vehicle.
+  components:
+  - type: Vehicle
+    transferDamage: false
+    requiresHands: false
+  - type: LagCompensation
+  - type: Clickable
+  - type: WarpPoint
+    follow: true
+  - type: GridVehicleMover
+    maxSpeed: 6
+    acceleration: 5
+    deceleration: 12
+    turnDelay: 0.25
+    pushCooldown: 2
+    weightClass: Light
+  - type: VehicleLock
+    locked: false
+    access: []
+  - type: VehicleSpotlight
+    radius: 7
+    energy: 2.5
+    softness: 2
+  - type: PointLight
+    enabled: false
+    radius: 7
+    energy: 2.5
+    softness: 2
+    autoRot: true
+    offset: "0,0.9"
+  - type: Physics
+    bodyType: Dynamic
+  - type: Fixtures
+    fixtures:
+      world:
+        shape:
+          !type:PhysShapeAabb
+          bounds: -0.6,-1.2,0.6,1.4
+        density: 1000
+        mask:
+        - Impassable
+        - HighImpassable
+        - LowImpassable
+        - LargeMobLayer
+        layer:
+        - LargeMobLayer
+      mob:
+        shape:
+          !type:PhysShapeAabb
+          bounds: -0.6,-1.2,0.6,1.4
+        density: 1000
+        mask:
+        - MidImpassable
+        - LargeMobLayer
+        layer:
+        - LargeMobLayer
+  - type: Damageable
+    damageModifierSet: StructuralMarine
+  - type: Injurable
+    damageContainer: StructuralMarine
+  - type: InteractionOutline
+  - type: DoAfter
+  - type: UserInterface
+    interfaces:
+      enum.HardpointUiKey.Key:
+        type: HardpointBoundUserInterface
+  - type: ItemSlots
+  - type: HardpointState
+  - type: HardpointIntegrity
+    maxIntegrity: 600
+    integrity: 600
+    bypassEntryOnZero: true
+  - type: VehicleDemolition
+    explosion: DutySVOVehicleWreckExplosion
+  - type: Appearance
+
+# --- Солнцепёк: Kheshig-1 LMP (на базе SPP Van), 10 мест (1 водитель + 9 десанта) ---
+
+- type: entity
+  parent: DutySVOVehicleBase
+  id: DutySVOVehicleSolntsepyok
+  name: Solntsepyok Kheshig-1 transport
+  suffix: Duty, СВО, Солнцепёк, транспорт, снаряжённый
+  description: A heavy olive-drab armored transport van of the Solntsepyok detachment. Seats a driver and up to 9 troopers with a rear cargo locker.
+  components:
+  - type: WarpPoint
+    follow: true
+    location: duty-svo-vehicle-solntsepyok-warp
+  - type: GridVehicleMover
+    maxSpeed: 5.5
+    acceleration: 4.5
+    deceleration: 11
+    turnDelay: 0.25
+    pushCooldown: 2
+    weightClass: Light
+  - type: VehicleOvercharge
+    speedMultiplier: 1.5
+    duration: 3
+    cooldown: 15
+    overchargeSound: /Audio/_Duty/SVO/Vehicles/box_van_overdrive.ogg
+  - type: VehicleSound
+    runningSound: /Audio/_Duty/SVO/Vehicles/box_van_driving.ogg
+    runningSoundCooldown: 2
+    hornSound: /Audio/_Duty/SVO/Vehicles/box_van_horn.ogg
+    hornCooldown: 1
+    collisionSound: /Audio/Effects/metal_crunch.ogg
+    collisionSoundCooldown: 2
+    mobCollisionSound: /Audio/Weapons/smash.ogg
+    crashSound: /Audio/Effects/metal_thud1.ogg
+    crashSoundCooldown: 2
+  - type: Fixtures
+    fixtures:
+      world:
+        shape:
+          !type:PhysShapeAabb
+          bounds: -0.6,-1.2,0.6,1.5
+        density: 1000
+        mask:
+        - Impassable
+        - HighImpassable
+        - LowImpassable
+        - LargeMobLayer
+        layer:
+        - LargeMobLayer
+      mob:
+        shape:
+          !type:PhysShapeAabb
+          bounds: -0.6,-1.2,0.6,1.5
+        density: 1000
+        mask:
+        - MidImpassable
+        - LargeMobLayer
+        layer:
+        - LargeMobLayer
+  - type: Damageable
+    damageModifierSet: DutySVOVehicleFrameVan
+  - type: HardpointIntegrity
+    maxIntegrity: 600
+    integrity: 600
+    bypassEntryOnZero: true
+  - type: Sprite
+    drawdepth: OverMobs
+    sprite: _Duty/SVO/Vehicles/sppvan.rsi
+    layers:
+    - map: [ base ]
+      state: sppvan_base
+    - map: [ damaged_frame ]
+      state: damaged_frame
+      visible: false
+    - map: [ rmc-wheels ]
+      state: wheels_0
+  - type: ContainerContainer
+    containers:
+      wheel-1: !type:ContainerSlot
+        showEnts: false
+        occludes: true
+        ent: null
+  - type: ItemSlots
+    slots:
+      wheel-1:
+        startingItem: DutySVOWheelSolntsepyok
+        whitelist:
+          components:
+          - VehicleWheelItem
+  - type: VehicleWheelSlots
+    slots:
+    - wheel-1
+  - type: HardpointSlots
+    vehicleFamily: HardpointVehicleFamilyVan
+    slots:
+    - id: wheel-1
+      hardpointType: HardpointTypeWheel
+      slotType: HardpointSlotTypeWheel
+      insertDelay: 1.5
+      whitelist:
+        components:
+        - VehicleWheelItem
+  - type: VehicleEnter
+    interiorPath: /Maps/_Duty/SVO/Vehicles/spp_van_interior.yml
+    enterDoAfter: 1.0
+    dragEnterDoAfter: 1.8
+    exitDoAfter: 1.0
+    maxPassengers: 10
+    maxXenos: 0
+    entryPoints:
+    - offset: 0,1.5
+      radius: 0.8
+      interiorCoords: 0.35,0.25
+    - offset: 1.2,-0.3
+      radius: 0.7
+      interiorCoords: 2.5,0.9
+    - offset: -1.2,-0.3
+      radius: 0.7
+      interiorCoords: 2.5,-0.2
+
+# --- Молотоглавы: M2422 Humvee Transport, 8 мест (1 водитель + 7 десанта) ---
+
+- type: entity
+  parent: DutySVOVehicleBase
+  id: DutySVOVehicleMolotoglavy
+  name: Molotoglavy M2422 humvee
+  suffix: Duty, СВО, Молотоглавы, транспорт, снаряжённый
+  description: A fast armored utility humvee of the Molotoglavy detachment. Seats a driver and up to 7 troopers with a rear supply locker.
+  components:
+  - type: WarpPoint
+    follow: true
+    location: duty-svo-vehicle-molotoglavy-warp
+  - type: GridVehicleMover
+    maxSpeed: 6.5
+    acceleration: 5.5
+    deceleration: 12
+    turnDelay: 0.22
+    pushCooldown: 2
+    weightClass: Light
+  - type: VehicleOvercharge
+    speedMultiplier: 1.5
+    duration: 3
+    cooldown: 15
+    overchargeSound: /Audio/_Duty/SVO/Vehicles/overdrive_activate.ogg
+  - type: VehicleSound
+    runningSound: /Audio/_Duty/SVO/Vehicles/sound_vehicles_humvee_driving.ogg
+    runningSoundCooldown: 2
+    hornSound: /Audio/_Duty/SVO/Vehicles/sound_vehicles_humvee_horn.ogg
+    hornCooldown: 1
+    collisionSound: /Audio/Effects/metal_crunch.ogg
+    collisionSoundCooldown: 2
+    mobCollisionSound: /Audio/Weapons/smash.ogg
+    crashSound: /Audio/Effects/metal_thud1.ogg
+    crashSoundCooldown: 2
+  - type: Fixtures
+    fixtures:
+      world:
+        shape:
+          !type:PhysShapeAabb
+          bounds: -0.65,-1.2,0.65,1.2
+        density: 1000
+        mask:
+        - Impassable
+        - HighImpassable
+        - LowImpassable
+        - LargeMobLayer
+        layer:
+        - LargeMobLayer
+      mob:
+        shape:
+          !type:PhysShapeAabb
+          bounds: -0.65,-1.2,0.65,1.2
+        density: 1000
+        mask:
+        - MidImpassable
+        - LargeMobLayer
+        layer:
+        - LargeMobLayer
+  - type: Damageable
+    damageModifierSet: DutySVOVehicleFrameHumvee
+  - type: HardpointIntegrity
+    maxIntegrity: 500
+    integrity: 500
+    bypassEntryOnZero: true
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _Duty/SVO/Vehicles/humvee_transport.rsi
+    layers:
+    - map: [ base ]
+      state: humvee_base
+    - map: [ damaged_frame ]
+      state: damaged_frame
+      visible: false
+    - map: [ rmc-wheels ]
+      state: wheels_0
+  - type: ContainerContainer
+    containers:
+      wheel-1: !type:ContainerSlot
+        showEnts: false
+        occludes: true
+        ent: null
+  - type: ItemSlots
+    slots:
+      wheel-1:
+        startingItem: DutySVOWheelMolotoglavy
+        whitelist:
+          components:
+          - VehicleWheelItem
+  - type: VehicleWheelSlots
+    slots:
+    - wheel-1
+  - type: HardpointSlots
+    vehicleFamily: HardpointVehicleFamilyHumvee
+    slots:
+    - id: wheel-1
+      hardpointType: HardpointTypeWheel
+      slotType: HardpointSlotTypeWheel
+      insertDelay: 1.5
+      whitelist:
+        components:
+        - VehicleWheelItem
+  - type: VehicleEnter
+    interiorPath: /Maps/_Duty/SVO/Vehicles/humvee_transport_interior.yml
+    enterDoAfter: 1.0
+    dragEnterDoAfter: 1.8
+    exitDoAfter: 1.0
+    maxPassengers: 8
+    maxXenos: 0
+    entryPoints:
+    - offset: 0.45,1.6
+      radius: 0.5
+      interiorCoords: 1.15,-0.45
+    - offset: -0.45,1.6
+      radius: 0.5
+      interiorCoords: 1.15,-1.15
+    - offset: -1,-0.1
+      radius: 0.45
+      interiorCoords: 3.15,-1.36
+    - offset: 1,-0.1
+      radius: 0.45
+      interiorCoords: 3.15,-0.36

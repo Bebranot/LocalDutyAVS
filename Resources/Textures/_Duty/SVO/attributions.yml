@@ -1,0 +1,141 @@
+# Clothing (53 RSIs), Equipment (6 RSIs), Vehicles (10 RSIs + 11 tiles)
+
+- files: ["Clothing/Molotoglavy/Uniforms/infantry.rsi", "Clothing/Molotoglavy/Uniforms/paramedic.rsi"]
+  license: "CC0-1.0"
+  copyright: "Created for RMC-14/RMC-14 by @TadJohnson00 (GitHub)."
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Clothing/Molotoglavy/OuterClothing/platecarrier_beige.rsi", "Clothing/Molotoglavy/OuterClothing/platecarrier_black.rsi"]
+  license: "CC-BY-SA-4.0"
+  copyright: "Made by SharkSnake98 on GitHub"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Clothing/Molotoglavy/Uniforms/commander.rsi"]
+  license: "CC-BY-SA-4.0"
+  copyright: "Made by SharkSnake98 on GitHub, palette and shading modified by @TadJohnson00 (GitHub)."
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Clothing/Molotoglavy/Back/commander.rsi", "Clothing/Solntsepyok/Back/commander.rsi"]
+  license: "CC-BY-SA-4.0"
+  copyright: "Sprites by github noctyrnal"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Clothing/Molotoglavy/Head/commander_helmet.rsi", "Clothing/Molotoglavy/Head/infantry.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made by SharknSnake98 on GitHub"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Clothing/Molotoglavy/Back/engineer.rsi", "Clothing/Molotoglavy/Back/infantry.rsi", "Clothing/Molotoglavy/Back/paramedic.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) backpacks.dmi, back.dmi, items_lefthand_0.dmi, items_righthand_0.dmi"
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Clothing/Molotoglavy/Belt/commander.rsi", "Clothing/Molotoglavy/Belt/engineer.rsi", "Clothing/Molotoglavy/Belt/infantry.rsi", "Clothing/Molotoglavy/Belt/paramedic.rsi", "Clothing/Solntsepyok/Belt/commander.rsi", "Clothing/Solntsepyok/Belt/engineer.rsi", "Clothing/Solntsepyok/Belt/infantry.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) belts.dmi, belts_by_faction/TWE.dmi, belt.dmi, items_lefthand_1.dmi, items_righthand_1.dmi"
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Clothing/Solntsepyok/Belt/paramedic.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) belts.dmi, belt.dmi, items_lefthand_1.dmi, items_righthand_1.dmi. Resprited SPP version by kleinerstation13 (GitHub)"
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Clothing/Molotoglavy/Hands/black.rsi", "Clothing/Molotoglavy/Hands/insulated_black.rsi", "Clothing/Molotoglavy/Hands/leather_black.rsi", "Clothing/Shared/Hands/white.rsi", "Clothing/Solntsepyok/Hands/brown.rsi", "Clothing/Solntsepyok/Hands/grey.rsi", "Clothing/Solntsepyok/Hands/insulated.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) gloves.dmi, hands.dmi"
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Clothing/Molotoglavy/Head/commander_cap.rsi", "Clothing/Molotoglavy/Head/engineer.rsi", "Clothing/Molotoglavy/Head/paramedic.rsi", "Clothing/Solntsepyok/Head/commander_cap.rsi", "Clothing/Solntsepyok/Head/commander_helmet.rsi", "Clothing/Solntsepyok/Head/engineer.rsi", "Clothing/Solntsepyok/Head/infantry.rsi", "Clothing/Solntsepyok/Head/paramedic.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) cm_hats.dmi, hats_by_faction/UA.dmi, head_1.dmi, items_lefthand_0.dmi, items_righthand_0.dmi"
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Clothing/Solntsepyok/Head/commander_beret.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) hats_by_faction/UPP.dmi. Recolor by kleinerstation13 (GitHub)"
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Clothing/Molotoglavy/OuterClothing/engineer.rsi", "Clothing/Solntsepyok/OuterClothing/engineer.rsi", "Clothing/Solntsepyok/OuterClothing/infantry.rsi", "Clothing/Solntsepyok/OuterClothing/paramedic.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) cm_suits.dmi, suit_1.dmi, suits_by_faction/UPP.dmi"
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Clothing/Solntsepyok/OuterClothing/commander.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (Zenith00000/cmss13 and cmss13-devs/cmss13) suits_by_faction/UPP.dmi. Recolor by Ozehk (GitHub)"
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Clothing/Molotoglavy/Shoes/black.rsi", "Clothing/Molotoglavy/Shoes/brown.rsi", "Clothing/Solntsepyok/Shoes/jackboots.rsi", "Clothing/Solntsepyok/Shoes/swat.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) shoes.dmi, feet.dmi"
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Clothing/Molotoglavy/Uniforms/engineer.rsi", "Clothing/Solntsepyok/Uniforms/commander.rsi", "Clothing/Solntsepyok/Uniforms/engineer.rsi", "Clothing/Solntsepyok/Uniforms/infantry.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) uniforms.dmi, uniform_0.dmi"
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Clothing/Solntsepyok/Uniforms/paramedic.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) uniforms.dmi, uniform_0.dmi. Red medical markings recoloured to blue by @TadJohnson00 (GitHub)."
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Clothing/Solntsepyok/Back/engineer.rsi", "Clothing/Solntsepyok/Back/infantry.rsi", "Clothing/Solntsepyok/Back/paramedic.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13-pve (cmss13-devs/cmss13-pve) backpacks.dmi and back.dmi"
+  source: "https://github.com/cmss13-devs/cmss13-pve"
+
+- files: ["Equipment/dogtags.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) ids.dmi, card.dmi, items_lefthand_0.dmi, items_righthand_0.dmi; dogtag_ground and k9 versions by Vermidia (GitHub)"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Equipment/mre.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) storage.dmi, storage_lefthand.dmi, storage_righthand.dmi, with small modifications by Vermidia (GitHub)"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Equipment/encryption_keys.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) radio.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Equipment/headsets.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) radio.dmi and head_1.dmi; sptz_headset recolored from vai_headset by kleinerstation13 (GitHub)"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Equipment/headset_onmob.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13-pve (cmss13-devs/cmss13-pve) head_1.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Equipment/woodcrate.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) crates.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Vehicles/sppvan.rsi", "Vehicles/hardpoints/sppvan.rsi", "Vehicles/Interiors/sppvan.rsi", "Vehicles/Interiors/sppvan_chassis.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from CMSS13 (cmss13-devs/cmss13-pve) uppvan.dmi and uppvan_chassis.dmi"
+  source: "https://github.com/cmss13-devs/cmss13-pve"
+
+- files: ["Vehicles/humvee_transport.rsi", "Vehicles/hardpoints/humvee.rsi", "Vehicles/Interiors/general_humvee.rsi", "Vehicles/Interiors/humvee_chassis.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from CMSS13 (cmss13-devs/cmss13/pull/11308)"
+  source: "https://github.com/cmss13-devs/cmss13/pull/11308"
+
+- files: ["Vehicles/Interiors/general.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) icons/obj/vehicles/interiors/general, locker sprite by github Noctyrnal"
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Vehicles/Markers/landmarks.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 (cmss13-devs/cmss13) landmarks.dmi; contributors: noctyrnal, Ian321, CatAndHats, RosySaturniidae, kleinerstation13"
+  source: "https://github.com/cmss13-devs/cmss13"
+
+- files: ["Vehicles/Tiles/dark_sterile_green_1.png", "Vehicles/Tiles/floor_1_10.png", "Vehicles/Tiles/floor_1_11.png", "Vehicles/Tiles/floor_1_12.png", "Vehicles/Tiles/floor_2.png", "Vehicles/Tiles/floor_2_12.png", "Vehicles/Tiles/floor_2_7.png", "Vehicles/Tiles/floor_3_11.png", "Vehicles/Tiles/floor_3_12.png", "Vehicles/Tiles/floor_3_4.png", "Vehicles/Tiles/void.png"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Copied from RMC-14 (Textures/Tiles/vehicle_interior/* and Textures/_RMC14/Tiles/floors/void.png)"
+  source: "https://github.com/RMC-14/RMC-14"

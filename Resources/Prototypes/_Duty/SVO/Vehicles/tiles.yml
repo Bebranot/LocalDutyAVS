@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Тайлы интерьеров транспорта СВО (адаптация из RMC-14).
+# isSpace: true связывает тайлы с герметичной атмосферой карты (MapAtmosphere), чтобы в салоне
+# всегда было пригодно для дыхания независимо от внешнего окружения.
+
+- type: tile
+  abstract: true
+  id: DutySVOVehicleFloorBase
+  name: tiles-duty-svo-vehicle-interior
+  baseTurf: Plating
+  isSubfloor: false
+  isSpace: true
+  deconstructTools: [ ]
+  indestructible: true
+  weather: false
+  footstepSounds:
+    collection: FootstepHull
+  heatCapacity: 10000
+  friction: 1
+
+- type: tile
+  parent: DutySVOVehicleFloorBase
+  id: DutySVOVoid
+  sprite: /Textures/_Duty/SVO/Vehicles/Tiles/void.png
+
+- type: tile
+  parent: DutySVOVehicleFloorBase
+  id: DutySVOFloor1x10
+  sprite: /Textures/_Duty/SVO/Vehicles/Tiles/floor_1_10.png
+
+- type: tile
+  parent: DutySVOVehicleFloorBase
+  id: DutySVOFloor1x11
+  sprite: /Textures/_Duty/SVO/Vehicles/Tiles/floor_1_11.png
+
+- type: tile
+  parent: DutySVOVehicleFloorBase
+  id: DutySVOFloor1x12
+  sprite: /Textures/_Duty/SVO/Vehicles/Tiles/floor_1_12.png
+
+- type: tile
+  parent: DutySVOVehicleFloorBase
+  id: DutySVOFloor2
+  sprite: /Textures/_Duty/SVO/Vehicles/Tiles/floor_2.png
+
+- type: tile
+  parent: DutySVOVehicleFloorBase
+  id: DutySVOFloor2x7
+  sprite: /Textures/_Duty/SVO/Vehicles/Tiles/floor_2_7.png
+
+- type: tile
+  parent: DutySVOVehicleFloorBase
+  id: DutySVOFloor2x12
+  sprite: /Textures/_Duty/SVO/Vehicles/Tiles/floor_2_12.png
+
+- type: tile
+  parent: DutySVOVehicleFloorBase
+  id: DutySVOFloor3x4
+  sprite: /Textures/_Duty/SVO/Vehicles/Tiles/floor_3_4.png
+
+- type: tile
+  parent: DutySVOVehicleFloorBase
+  id: DutySVOFloor3x11
+  sprite: /Textures/_Duty/SVO/Vehicles/Tiles/floor_3_11.png
+
+- type: tile
+  parent: DutySVOVehicleFloorBase
+  id: DutySVOFloor3x12
+  sprite: /Textures/_Duty/SVO/Vehicles/Tiles/floor_3_12.png
+
+- type: tile
+  parent: DutySVOVehicleFloorBase
+  id: DutySVODarkSterileGreen1
+  sprite: /Textures/_Duty/SVO/Vehicles/Tiles/dark_sterile_green_1.png

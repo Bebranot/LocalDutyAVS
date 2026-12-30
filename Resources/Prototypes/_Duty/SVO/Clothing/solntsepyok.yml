@@ -1,0 +1,480 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Снаряжение фракции «Солнцепёк» (ивент «СВО»).
+# Спрайты: _Duty/SVO/Clothing/Solntsepyok/* (из RMC-14 / cmss13, см. атрибуции).
+# Наследует общие базы DutySVO* из molotoglavy.yml (симметричный баланс).
+
+# ── Униформа (jumpsuit) ──────────────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOUniformBase
+  id: DutySVOSolntsepyokJumpsuitInfantry
+  name: полевая форма «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Пехота
+  description: Тёплая оливковая полевая форма с усиленными карманами. Штатный комплект пехоты подразделения «Солнцепёк».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Uniforms/infantry.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Uniforms/infantry.rsi
+
+- type: entity
+  parent: DutySVOUniformBase
+  id: DutySVOSolntsepyokJumpsuitCommander
+  name: командирская форма «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Командир
+  description: Оливковая офицерская форма с ременной пряжкой для командиров подразделения «Солнцепёк».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Uniforms/commander.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Uniforms/commander.rsi
+
+- type: entity
+  parent: DutySVOUniformBase
+  id: DutySVOSolntsepyokJumpsuitParamedic
+  name: форма парамедика «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Парамедик
+  description: Оливковая полевая форма с заметными медицинскими знаками на груди и рукавах.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Uniforms/paramedic.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Uniforms/paramedic.rsi
+
+- type: entity
+  parent: DutySVOUniformBase
+  id: DutySVOSolntsepyokJumpsuitEngineer
+  name: инженерная форма «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Инженер
+  description: Оливковый костюм с яркими оранжевыми наплечными маркировками инженера подразделения «Солнцепёк».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Uniforms/engineer.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Uniforms/engineer.rsi
+
+# ── Головные уборы (head) ────────────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOHelmetBase
+  id: DutySVOSolntsepyokHelmetInfantry
+  name: армейский шлем «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Пехота
+  description: Оливковый общевойсковой шлем пехоты подразделения «Солнцепёк». Снижает риск контузии и защищает от осколков.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Head/infantry.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Head/infantry.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.80
+        Slash: 0.80
+        Piercing: 0.70
+        Heat: 0.85
+  - type: ExplosionResistance
+    damageCoefficient: 0.75
+
+- type: entity
+  parent: DutySVOHelmetBase
+  id: DutySVOSolntsepyokHelmetCommander
+  name: штурмовой шлем с забралом «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Командир
+  description: Тяжёлый оливковый шлем с узкой смотровой щелью для командира подразделения «Солнцепёк».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Head/commander_helmet.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Head/commander_helmet.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.75
+        Slash: 0.75
+        Piercing: 0.65
+        Heat: 0.80
+  - type: ExplosionResistance
+    damageCoefficient: 0.70
+
+- type: entity
+  parent: ClothingHeadBase
+  id: DutySVOSolntsepyokBeretCommander
+  name: берет спецназа «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Командир
+  description: Оливковый берет с яркой нашивкой командира подразделения «Солнцепёк».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Head/commander_beret.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Head/commander_beret.rsi
+
+- type: entity
+  parent: ClothingHeadBase
+  id: DutySVOSolntsepyokCapCommander
+  name: полевая кепка «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Командир
+  description: Оливковая армейская фуражка-кепка для повседневного и командного ношения.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Head/commander_cap.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Head/commander_cap.rsi
+
+- type: entity
+  parent: DutySVOHelmetBase
+  id: DutySVOSolntsepyokHelmetParamedic
+  name: шлем парамедика «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Парамедик
+  description: Тёмный общевойсковой шлем полевого медика подразделения «Солнцепёк».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Head/paramedic.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Head/paramedic.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.80
+        Slash: 0.80
+        Piercing: 0.70
+        Heat: 0.85
+  - type: ExplosionResistance
+    damageCoefficient: 0.75
+
+- type: entity
+  parent: DutySVOHelmetBase
+  id: DutySVOSolntsepyokHelmetEngineer
+  name: инженерный шлем со щитком «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Инженер
+  description: Оливковый шлем с интегрированным защитным сварочным щитком. Предохраняет глаза при ремонте техники.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Head/engineer.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Head/engineer.rsi
+  - type: EyeProtection
+  - type: FireProtection
+    reduction: 0.15
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.75
+        Slash: 0.75
+        Piercing: 0.65
+        Heat: 0.70
+  - type: ExplosionResistance
+    damageCoefficient: 0.70
+
+# ── Бронежилеты (outerClothing) ──────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOArmorBase
+  id: DutySVOSolntsepyokArmorInfantry
+  name: общевойсковой бронежилет «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Пехота
+  description: Оливковый штатный бронежилет пехотинца. Позволяет носить основное оружие на ремне поверх брони.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/OuterClothing/infantry.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/OuterClothing/infantry.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.60
+        Slash: 0.55
+        Piercing: 0.45
+        Heat: 0.70
+        Caustic: 0.95
+  - type: ExplosionResistance
+    damageCoefficient: 0.75
+  - type: ClothingSpeedModifier
+    walkModifier: 0.95
+    sprintModifier: 0.95
+
+- type: entity
+  parent: DutySVOArmorBase
+  id: DutySVOSolntsepyokArmorCommander
+  name: командирский жилет спецназа «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Командир
+  description: Стальной серый жилет с оливковой защитой плеч. Узнаваемый силуэт командира подразделения «Солнцепёк».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/OuterClothing/commander.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/OuterClothing/commander.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.60
+        Slash: 0.55
+        Piercing: 0.45
+        Heat: 0.70
+        Caustic: 0.95
+  - type: ExplosionResistance
+    damageCoefficient: 0.75
+  - type: ClothingSpeedModifier
+    walkModifier: 0.96
+    sprintModifier: 0.96
+
+- type: entity
+  parent: DutySVOArmorBase
+  id: DutySVOSolntsepyokArmorParamedic
+  name: облегчённый жилет поддержки «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Парамедик
+  description: Компактный оливковый бронежилет парамедика. Не сковывает движения при оказании помощи под огнём.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/OuterClothing/paramedic.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/OuterClothing/paramedic.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.68
+        Slash: 0.65
+        Piercing: 0.55
+        Heat: 0.75
+        Caustic: 0.90
+  - type: ExplosionResistance
+    damageCoefficient: 0.80
+  - type: ClothingSpeedModifier
+    walkModifier: 1.0
+    sprintModifier: 1.0
+
+- type: entity
+  parent: DutySVOArmorBase
+  id: DutySVOSolntsepyokArmorEngineer
+  name: тяжёлый бронежилет «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Инженер
+  description: Массивный оливковый бронежилет с защитой плеч и ног для инженеров и сапёров подразделения «Солнцепёк».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/OuterClothing/engineer.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/OuterClothing/engineer.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.50
+        Slash: 0.50
+        Piercing: 0.40
+        Heat: 0.55
+        Caustic: 0.85
+  - type: ExplosionResistance
+    damageCoefficient: 0.65
+  - type: ClothingSpeedModifier
+    walkModifier: 0.90
+    sprintModifier: 0.90
+
+# ── Пояса и разгрузки (belt) ─────────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOBeltBase
+  id: DutySVOSolntsepyokBeltInfantry
+  name: коричневый армейский пояс «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Пехота
+  description: Надёжный поясной подсумок для магазинов, гранат и снаряжения без ограничений по типу содержимого.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Belt/infantry.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Belt/infantry.rsi
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,7,1
+
+- type: entity
+  parent: DutySVOBeltBase
+  id: DutySVOSolntsepyokBeltCommander
+  name: командирская разгрузка «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Командир
+  description: Усиленный поясной ремень с подсумками для пистолетных и автоматных магазинов, бинокля и карт.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Belt/commander.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Belt/commander.rsi
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,7,1
+
+- type: entity
+  parent: DutySVOBeltBase
+  id: DutySVOSolntsepyokBeltParamedic
+  name: медицинская сумка-пояс «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Парамедик
+  description: Вместительная полевая медсумка на пояс для жгутов, шин, перевязки и автоинъекторов.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Belt/paramedic.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Belt/paramedic.rsi
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,9,1
+
+- type: entity
+  parent: DutySVOBeltBase
+  id: DutySVOSolntsepyokBeltEngineer
+  name: пояс для инструментов «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Инженер
+  description: Армейский технический пояс для сварки, гаечных ключей, лома и запасных узлов.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Belt/engineer.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Belt/engineer.rsi
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,9,1
+
+# ── Рюкзаки (back) ───────────────────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOBackpackBase
+  id: DutySVOSolntsepyokBackpackInfantry
+  name: вещевой рюкзак «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Пехота
+  description: Оливково-бурый армейский рюкзак повышенной вместимости для боекомплекта, сухпайков и личных вещей.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Back/infantry.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Back/infantry.rsi
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,7,4
+
+- type: entity
+  parent: DutySVOBackpackBase
+  id: DutySVOSolntsepyokBackpackCommander
+  name: ранцевая радиостанция «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Командир
+  description: Командирский ранец с антенной для связи, резервных магазинов и тактических принадлежностей.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Back/commander.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Back/commander.rsi
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,7,4
+
+- type: entity
+  parent: DutySVOBackpackBase
+  id: DutySVOSolntsepyokBackpackParamedic
+  name: медицинский рюкзак «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Парамедик
+  description: Увеличенный ранец полевого санинструктора для пакетов крови, аптечек и средств спасения.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Back/paramedic.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Back/paramedic.rsi
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,9,4
+
+- type: entity
+  parent: DutySVOBackpackBase
+  id: DutySVOSolntsepyokBackpackEngineer
+  name: технический рюкзак «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Инженер
+  description: Увеличенный ранец армейского инженера для ремкомплектов, топливных баллонов и инструмента.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Back/engineer.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Back/engineer.rsi
+  - type: Storage
+    maxItemSize: Huge
+    grid:
+    - 0,0,9,4
+
+# ── Перчатки (gloves) ────────────────────────────────────────────────────────
+
+- type: entity
+  parent: ClothingHandsBase
+  id: DutySVOSolntsepyokGlovesInfantry
+  name: серые тактические перчатки «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Пехота
+  description: Стальные серые полевые перчатки пехотинца.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Hands/grey.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Hands/grey.rsi
+
+- type: entity
+  parent: ClothingHandsBase
+  id: DutySVOSolntsepyokGlovesCommander
+  name: коричневые командирские перчатки «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Командир
+  description: Плотные коричневые перчатки командного состава «Солнцепёк».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Hands/brown.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Hands/brown.rsi
+
+- type: entity
+  parent: ClothingHandsBase
+  id: DutySVOSolntsepyokGlovesParamedic
+  name: медицинские перчатки «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Парамедик
+  description: Белые тактические перчатки полевого парамедика.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Shared/Hands/white.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Shared/Hands/white.rsi
+
+- type: entity
+  parent: ClothingHandsBase
+  id: DutySVOSolntsepyokGlovesEngineer
+  name: диэлектрические перчатки «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Инженер
+  description: Изолированные инженерные перчатки, защищающие от удара током и жара при ремонте техники.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Hands/insulated.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Hands/insulated.rsi
+  - type: Insulated
+
+# ── Обувь (shoes) ────────────────────────────────────────────────────────────
+
+- type: entity
+  parent: ClothingShoesMilitaryBase
+  id: DutySVOSolntsepyokBootsJackboots
+  name: армейские сапоги «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк
+  description: Высокие прочные армейские ботинки с отделением под нож или компактное оружие.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Shoes/jackboots.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Shoes/jackboots.rsi
+
+- type: entity
+  parent: ClothingShoesMilitaryBase
+  id: DutySVOSolntsepyokBootsHeavy
+  name: усиленные ботинки инженера «Солнцепёк»
+  suffix: Duty, СВО, Солнцепёк, Инженер
+  description: Тяжёлые защитные ботинки с отделением под нож или компактное оружие.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Shoes/swat.rsi
+  - type: Clothing
+    sprite: _Duty/SVO/Clothing/Solntsepyok/Shoes/swat.rsi

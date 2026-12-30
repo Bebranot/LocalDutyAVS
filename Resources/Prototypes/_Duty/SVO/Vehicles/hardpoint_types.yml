@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Семейства хардпоинтов колёсного транспорта СВО (не дублируют HardpointVehicleFamilyTank
+# и общие типы HardpointTypeWheel/HardpointSlotTypeWheel из _Duty/Tank/RMC/hardpoint_types.yml).
+
+- type: entity
+  id: HardpointVehicleFamilyVan
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: HardpointVehicleFamily
+
+- type: entity
+  id: HardpointVehicleFamilyHumvee
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: HardpointVehicleFamily

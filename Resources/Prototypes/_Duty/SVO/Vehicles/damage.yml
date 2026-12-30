@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Модификаторы урона для лёгкой бронетехники (транспорт пехоты СВО).
+# Используют существующий контейнер StructuralMarine (_Duty/Tank/RMC/damage.yml).
+
+- type: damageModifierSet
+  id: DutySVOVehicleFrameVan
+  coefficients:
+    Blunt: 0.75
+    Slash: 0.55
+    Piercing: 0.55
+    Structural: 0.85
+    Heat: 1.2
+
+- type: damageModifierSet
+  id: DutySVOVehicleFrameHumvee
+  coefficients:
+    Blunt: 0.8
+    Slash: 0.6
+    Piercing: 0.5
+    Structural: 0.9
+    Heat: 1.25
+
+# Взрыв уничтоженного транспорта: без разрушения пола и вакуума.
+- type: explosion
+  id: DutySVOVehicleWreck
+  damagePerIntensity:
+    types:
+      Heat: 3
+      Blunt: 4
+      Piercing: 2
+      Structural: 8
+  tileBreakChance: [ 0, 0 ]
+  tileBreakIntensity: [ 0, 12 ]
+  tileBreakRerollReduction: 20
+  lightColor: Orange
+  texturePath: /Textures/Effects/fire.rsi
+  fireStates: 3

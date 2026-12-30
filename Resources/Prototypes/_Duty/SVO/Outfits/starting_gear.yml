@@ -1,0 +1,300 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Наборы снаряжения (StartingGearPrototype) для ивента «СВО».
+# Намеренно не привязаны ни к одному LoadoutPrototype или JobPrototype,
+# чтобы все 8 пресетов были доступны администратору в SetOutfitMenu по запросу «DutySVO».
+
+# ── Молотоглавы ──────────────────────────────────────────────────────────────
+
+- type: startingGear
+  id: DutySVOMolotoglavyCommander
+  equipment:
+    jumpsuit: DutySVOMolotoglavyJumpsuitCommander
+    head: DutySVOMolotoglavyHelmetCommander
+    outerClothing: DutySVOMolotoglavyArmorCommander
+    belt: DutySVOMolotoglavyBeltCommander
+    back: DutySVOMolotoglavyBackpackCommander
+    gloves: DutySVOMolotoglavyGlovesCommander
+    shoes: DutySVOMolotoglavyBootsBlack
+    id: DutySVODogtagMolotoglavyCommander
+    ears: DutySVOHeadsetMolotoglavyCmd
+    suitstorage: DutySVORifleM4
+    pocket1: DutySVOPistolGlock
+  storage:
+    belt:
+    # 2x 1x1 (2 кл.) + 4x 1x2 (8 кл.) = 10 / 16 кл. (8x2)
+    - GlockMag17
+    - GlockMag17
+    - Magazine556x30
+    - Magazine556x30
+    - Magazine556x30
+    - Magazine556x30
+    back:
+    # 2x2 (4) + 1x2 (2) + 1x1 (1) + 1x1 (1) + 1x2 (2) + 1x2 (2) + 1x2 (2) + 1x2 (2) = 16 / 40 кл. (8x5)
+    - Binoculars
+    - BoxFolderClipboard
+    - Pen
+    - Paper
+    - RadioHandheld
+    - DutySVOMREMolotoglavy
+    - Tourniquet
+    - Gauze
+
+- type: startingGear
+  id: DutySVOMolotoglavyParamedic
+  equipment:
+    jumpsuit: DutySVOMolotoglavyJumpsuitParamedic
+    head: DutySVOMolotoglavyHelmetParamedic
+    outerClothing: DutySVOMolotoglavyArmorParamedic
+    belt: DutySVOMolotoglavyBeltParamedic
+    back: DutySVOMolotoglavyBackpackParamedic
+    gloves: DutySVOMolotoglavyGlovesParamedic
+    shoes: DutySVOMolotoglavyBootsBlack
+    id: DutySVODogtagMolotoglavyParamedic
+    ears: DutySVOHeadsetMolotoglavyMed
+    suitstorage: DutySVOSMGMP5
+  storage:
+    belt:
+    # 3x 1x2 (6) + 4x 1x2 (8) + 4x 1x1 (4) + 1x2 (2) = 20 / 20 кл. (10x2)
+    # DutyImprovisedTourniquet перенесён в рюкзак (иначе было бы 22 / 20 кл.)
+    - BaseMP5Mag
+    - BaseMP5Mag
+    - BaseMP5Mag
+    - Tourniquet
+    - DutySplint
+    - Gauze
+    - MedicatedSuture
+    - HandheldHealthAnalyzer
+    - BruteAutoInjector
+    - CombatMedipen
+    - DutySVOSyringeEpinephrine
+    - DutySVOSyringeTranexamic
+    back:
+    # 2x2 (4) + 6x 1x2 (12) + 2x 1x1 (2) = 18 / 50 кл. (10x5)
+    - DutySVOMedkitField
+    - BodyBagFolded
+    - Bloodpack
+    - Gauze
+    - Ointment
+    - DutyImprovisedTourniquet
+    - DutySVOMREMolotoglavy
+    - DutySVOSyringeDexalin
+    - DutySVOSyringeCombatMix
+
+- type: startingGear
+  id: DutySVOMolotoglavyEngineer
+  equipment:
+    jumpsuit: DutySVOMolotoglavyJumpsuitEngineer
+    head: DutySVOMolotoglavyHelmetEngineer
+    outerClothing: DutySVOMolotoglavyArmorEngineer
+    belt: DutySVOMolotoglavyBeltEngineer
+    back: DutySVOMolotoglavyBackpackEngineer
+    gloves: DutySVOMolotoglavyGlovesEngineer
+    shoes: DutySVOMolotoglavyBootsBrown
+    id: DutySVODogtagMolotoglavyEngineer
+    ears: DutySVOHeadsetMolotoglavyEng
+    suitstorage: DutySVORifleHK416
+  storage:
+    belt:
+    # 4x 1x2 (8) + 5x 1x2 (10) = 18 / 20 кл. (10x2)
+    - Magazine556x30
+    - Magazine556x30
+    - Magazine556x30
+    - Magazine556x30
+    - WelderIndustrial
+    - Wrench
+    - Crowbar
+    - Screwdriver
+    - Wirecutter
+    back:
+    # 2x2 (4) + 4x2 (8) + 2x2 (4) + 5x 1x2 (10) = 26 / 50 кл. (10x5)
+    - DutySVORepairKit
+    - JugWeldingFuel
+    - SheetSteel10
+    - CableApcStack
+    - FlashlightLantern
+    - DutySVOMREMolotoglavy
+    - Tourniquet
+    - Gauze
+
+- type: startingGear
+  id: DutySVOMolotoglavyInfantry
+  equipment:
+    jumpsuit: DutySVOMolotoglavyJumpsuitInfantry
+    head: DutySVOMolotoglavyHelmetInfantry
+    outerClothing: DutySVOMolotoglavyArmorInfantry
+    belt: DutySVOMolotoglavyBeltInfantry
+    back: DutySVOMolotoglavyBackpackInfantry
+    gloves: DutySVOMolotoglavyGlovesInfantry
+    shoes: DutySVOMolotoglavyBootsBlack
+    id: DutySVODogtagMolotoglavyInfantry
+    ears: DutySVOHeadsetMolotoglavy
+    suitstorage: DutySVORifleM4
+  storage:
+    belt:
+    # 5x 1x2 (10) + 2x 1x2 (4) + 1x1 (1) = 15 / 16 кл. (8x2)
+    - Magazine556x30
+    - Magazine556x30
+    - Magazine556x30
+    - Magazine556x30
+    - Magazine556x30
+    - Tourniquet
+    - Gauze
+    - EmergencyMedipen
+    back:
+    # 7x 1x2 (14) = 14 / 40 кл. (8x5)
+    - DutySVOMREMolotoglavy
+    - DutySplint
+    - Brutepack
+    - MedicatedSuture
+    - Magazine556x30
+    - Magazine556x30
+    - FlashlightLantern
+
+# ── Солнцепёк ────────────────────────────────────────────────────────────────
+
+- type: startingGear
+  id: DutySVOSolntsepyokCommander
+  equipment:
+    jumpsuit: DutySVOSolntsepyokJumpsuitCommander
+    head: DutySVOSolntsepyokHelmetCommander
+    outerClothing: DutySVOSolntsepyokArmorCommander
+    belt: DutySVOSolntsepyokBeltCommander
+    back: DutySVOSolntsepyokBackpackCommander
+    gloves: DutySVOSolntsepyokGlovesCommander
+    shoes: DutySVOSolntsepyokBootsJackboots
+    id: DutySVODogtagSolntsepyokCommander
+    ears: DutySVOHeadsetSolntsepyokCmd
+    suitstorage: DutySVORifleAK74M
+    pocket1: DutySVOPistolAPS
+  storage:
+    belt:
+    # 2x 1x1 (2 кл.) + 4x 1x2 (8 кл.) = 10 / 16 кл. (8x2)
+    - BaseAPSMag
+    - BaseAPSMag
+    - Magazine545x30
+    - Magazine545x30
+    - Magazine545x30
+    - Magazine545x30
+    back:
+    # 2x2 (4) + 1x2 (2) + 1x1 (1) + 1x1 (1) + 1x2 (2) + 1x2 (2) + 1x2 (2) + 1x2 (2) = 16 / 40 кл. (8x5)
+    - Binoculars
+    - BoxFolderClipboard
+    - Pen
+    - Paper
+    - RadioHandheld
+    - DutySVOMRESolntsepyok
+    - Tourniquet
+    - Gauze
+
+- type: startingGear
+  id: DutySVOSolntsepyokParamedic
+  equipment:
+    jumpsuit: DutySVOSolntsepyokJumpsuitParamedic
+    head: DutySVOSolntsepyokHelmetParamedic
+    outerClothing: DutySVOSolntsepyokArmorParamedic
+    belt: DutySVOSolntsepyokBeltParamedic
+    back: DutySVOSolntsepyokBackpackParamedic
+    gloves: DutySVOSolntsepyokGlovesParamedic
+    shoes: DutySVOSolntsepyokBootsJackboots
+    id: DutySVODogtagSolntsepyokParamedic
+    ears: DutySVOHeadsetSolntsepyokMed
+    suitstorage: DutySVOSMGPP1901
+  storage:
+    belt:
+    # 3x 1x2 (6) + 4x 1x2 (8) + 4x 1x1 (4) + 1x2 (2) = 20 / 20 кл. (10x2)
+    # DutyImprovisedTourniquet перенесён в рюкзак (иначе было бы 22 / 20 кл.)
+    - VityazMag
+    - VityazMag
+    - VityazMag
+    - Tourniquet
+    - DutySplint
+    - Gauze
+    - MedicatedSuture
+    - HandheldHealthAnalyzer
+    - BruteAutoInjector
+    - CombatMedipen
+    - DutySVOSyringeEpinephrine
+    - DutySVOSyringeTranexamic
+    back:
+    # 2x2 (4) + 6x 1x2 (12) + 2x 1x1 (2) = 18 / 50 кл. (10x5)
+    - DutySVOMedkitField
+    - BodyBagFolded
+    - Bloodpack
+    - Gauze
+    - Ointment
+    - DutyImprovisedTourniquet
+    - DutySVOMRESolntsepyok
+    - DutySVOSyringeDexalin
+    - DutySVOSyringeCombatMix
+
+- type: startingGear
+  id: DutySVOSolntsepyokEngineer
+  equipment:
+    jumpsuit: DutySVOSolntsepyokJumpsuitEngineer
+    head: DutySVOSolntsepyokHelmetEngineer
+    outerClothing: DutySVOSolntsepyokArmorEngineer
+    belt: DutySVOSolntsepyokBeltEngineer
+    back: DutySVOSolntsepyokBackpackEngineer
+    gloves: DutySVOSolntsepyokGlovesEngineer
+    shoes: DutySVOSolntsepyokBootsHeavy
+    id: DutySVODogtagSolntsepyokEngineer
+    ears: DutySVOHeadsetSolntsepyokEng
+    suitstorage: DutySVORifleAK103
+  storage:
+    belt:
+    # 4x 1x2 (8) + 5x 1x2 (10) = 18 / 20 кл. (10x2)
+    - Magazine739x30
+    - Magazine739x30
+    - Magazine739x30
+    - Magazine739x30
+    - WelderIndustrial
+    - Wrench
+    - Crowbar
+    - Screwdriver
+    - Wirecutter
+    back:
+    # 2x2 (4) + 4x2 (8) + 2x2 (4) + 5x 1x2 (10) = 26 / 50 кл. (10x5)
+    - DutySVORepairKit
+    - JugWeldingFuel
+    - SheetSteel10
+    - CableApcStack
+    - FlashlightLantern
+    - DutySVOMRESolntsepyok
+    - Tourniquet
+    - Gauze
+
+- type: startingGear
+  id: DutySVOSolntsepyokInfantry
+  equipment:
+    jumpsuit: DutySVOSolntsepyokJumpsuitInfantry
+    head: DutySVOSolntsepyokHelmetInfantry
+    outerClothing: DutySVOSolntsepyokArmorInfantry
+    belt: DutySVOSolntsepyokBeltInfantry
+    back: DutySVOSolntsepyokBackpackInfantry
+    gloves: DutySVOSolntsepyokGlovesInfantry
+    shoes: DutySVOSolntsepyokBootsJackboots
+    id: DutySVODogtagSolntsepyokInfantry
+    ears: DutySVOHeadsetSolntsepyok
+    suitstorage: DutySVORifleAK74M
+  storage:
+    belt:
+    # 5x 1x2 (10) + 2x 1x2 (4) + 1x1 (1) = 15 / 16 кл. (8x2)
+    - Magazine545x30
+    - Magazine545x30
+    - Magazine545x30
+    - Magazine545x30
+    - Magazine545x30
+    - Tourniquet
+    - Gauze
+    - EmergencyMedipen
+    back:
+    # 7x 1x2 (14) = 14 / 40 кл. (8x5)
+    - DutySVOMRESolntsepyok
+    - DutySplint
+    - Brutepack
+    - MedicatedSuture
+    - Magazine545x30
+    - Magazine545x30
+    - FlashlightLantern

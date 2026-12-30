@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Полевой ремкомплект инженера для ивента «СВО».
+# Внимание: колёсный транспорт (_Duty/SVO/Vehicles) чинится через HardpointSystem.OnHardpointRepair:
+#   - зажжённая Welder / WelderIndustrial (рама 0->75%, колёса >0->100%, тратит WeldingFuel);
+#   - Wrench (дотяжка рамы 75->100%);
+#   - Crowbar (демонтаж разбитого колеса).
+# DutyTankRepairKit (_Duty/Tank/repair_kit.yml) предназначен только для танка T-90M.
+
+- type: entity
+  parent: BaseStorageItem
+  id: DutySVORepairKit
+  name: полевой ремкомплект техники
+  suffix: "Duty, СВО, Инженерия"
+  description: Компактная сумка с промышленной сваркой, ключами, кабелем, сталью и аккумулятором для ремонта колёсного транспорта и полевых систем.
+  components:
+  - type: Sprite
+    sprite: Objects/Tools/Toolboxes/toolbox_green.rsi
+    layers:
+    - map: [ base ]
+      state: icon
+  - type: Item
+    sprite: Objects/Tools/Toolboxes/toolbox_green.rsi
+    size: Normal
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/Items/toolbox_drop.ogg
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,5,3
+    storageOpenSound: /Audio/Items/toolbox_open.ogg
+    storageCloseSound: /Audio/Items/toolbox_close.ogg
+    storageInsertSound: /Audio/Items/toolbox_insert.ogg
+    storageRemoveSound: /Audio/Items/toolbox_remove.ogg
+  - type: GenericVisualizer
+    visuals:
+      enum.StorageVisuals.Open:
+        base:
+          True: { state: icon-open }
+          False: { state: icon }
+  - type: Appearance
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: WelderIndustrial
+        - id: Wrench
+        - id: Crowbar
+        - id: Screwdriver
+        - id: Wirecutter
+        - id: CableApcStack
+        - id: SheetSteel10
+        - id: PowerCellHigh

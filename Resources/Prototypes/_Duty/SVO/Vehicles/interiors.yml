@@ -1,0 +1,369 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Интерьер, кресла, двери, иллюминаторы и грузовые шкафы транспорта СВО.
+# Вычищены все непортированные компоненты RMC (InteractionTransparency, RMCSpriteFade,
+# RMCIgnoreGhostInteractionLimits, RemoveComponents, CMClosetBase).
+
+# --- Общие сиденья и оборудование ---
+
+- type: entity
+  abstract: true
+  parent: SeatBase
+  id: DutySVOSeatBase
+  name: vehicle seat
+  description: A reinforced seat inside a military transport.
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Physics
+    bodyType: Static
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/Interiors/general.rsi
+    state: armor_chair
+    drawdepth: BelowMobs
+    noRot: false
+
+- type: entity
+  parent: DutySVOSeatBase
+  id: DutySVOSeatDriver
+  name: driver seat
+  description: The driver's seat with vehicle controls and headlight switch.
+  placement:
+    mode: PlaceFree
+  components:
+  - type: VehicleDriverSeat
+
+- type: entity
+  parent: DutySVOSeatBase
+  id: DutySVOSeatPassenger
+  name: passenger seat
+  description: A folding bench seat for squad transport and casualty strapping.
+  placement:
+    mode: PlaceFree
+
+- type: entity
+  parent: ExtinguisherCabinetFilled
+  id: DutySVOVehicleExtinguisher
+  name: vehicle extinguisher cabinet
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Transform
+    anchored: false
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+
+# --- Грузовые шкафы салона (неблокирующие, чтобы не мешать эвакуации раненых) ---
+
+- type: entity
+  parent: BaseStructureDynamic
+  id: DutySVOSolntsepyokCargoLocker
+  name: Solntsepyok cargo locker
+  description: A rugged storage locker mounted inside the transport van for ammo, medical gear, and spare parts.
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Transform
+    anchored: false
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.3,-0.3,0.3,0.3"
+        hard: false
+        density: 75
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: WallMount
+    arc: 360
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/Interiors/sppvan.rsi
+    drawdepth: Walls
+    layers:
+    - state: small_storage
+      map: ["enum.StorageVisualLayers.Base"]
+  - type: EntityStorage
+    capacity: 30
+    openOnMove: false
+  - type: ContainerContainer
+    containers:
+      entity_storage: !type:Container
+  - type: EntityStorageVisuals
+    stateBaseClosed: small_storage
+    stateBaseOpen: small_storage_open
+  - type: Appearance
+  - type: InteractionOutline
+
+- type: entity
+  parent: BaseStructureDynamic
+  id: DutySVOMolotoglavyCargoLocker
+  name: Molotoglavy cargo locker
+  description: A compact utility locker mounted inside the humvee for squad supplies and spare parts.
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Transform
+    anchored: false
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.3,-0.3,0.3,0.3"
+        hard: false
+        density: 75
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: WallMount
+    arc: 360
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/Interiors/general.rsi
+    drawdepth: Walls
+    layers:
+    - state: locker
+      map: ["enum.StorageVisualLayers.Base"]
+  - type: EntityStorage
+    capacity: 30
+    openOnMove: false
+  - type: ContainerContainer
+    containers:
+      entity_storage: !type:Container
+  - type: EntityStorageVisuals
+    stateBaseClosed: locker
+    stateBaseOpen: locker_open
+  - type: Appearance
+  - type: InteractionOutline
+
+# --- Солнцепёк (SPP Van / Kheshig-1 LMP) ---
+
+- type: entity
+  parent: BaseStructure
+  id: DutySVOSPPVanChassis
+  name: transport van interior chassis
+  description: A chassis segment for the Solntsepyok transport van interior.
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/Interiors/sppvan_chassis.rsi
+    state: sppvan_chassis
+    drawdepth: FloorTiles
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Fixtures
+    fixtures: {}
+
+- type: entity
+  id: DutySVOSPPVanExteriorDoorUnique
+  name: transport van side door
+  description: A side entry door for the transport van.
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Transform
+    anchored: true
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/Interiors/sppvan.rsi
+    drawdepth: Walls
+    state: exterior_door_unique
+  - type: Clickable
+  - type: InteractionOutline
+  - type: VehicleExit
+    entryIndex: 1
+
+- type: entity
+  id: DutySVOSPPVanInteriorDoor
+  name: transport van side door
+  description: A side entry door for the transport van.
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Transform
+    anchored: true
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/Interiors/sppvan.rsi
+    drawdepth: BelowMobs
+    state: interior_door
+  - type: Clickable
+  - type: InteractionOutline
+  - type: VehicleExit
+    entryIndex: 2
+
+- type: entity
+  id: DutySVOSPPVanViewportSimple
+  name: vehicle viewport
+  description: A reinforced viewport for looking outside.
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Transform
+    anchored: true
+  - type: WallMount
+    arc: 360
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/Interiors/sppvan.rsi
+    drawdepth: BelowMobs
+    state: viewport_simple
+  - type: Occluder
+    enabled: false
+  - type: Clickable
+  - type: InteractionOutline
+  - type: VehicleViewport
+
+- type: entity
+  parent: DutySVOSPPVanViewportSimple
+  id: DutySVOSPPVanViewportSimpleFront
+  name: vehicle windshield
+  description: A forward armored windshield for observing the road ahead.
+  components:
+  - type: Sprite
+    drawdepth: BelowMobs
+    state: viewport_simple_front
+
+# --- Молотоглавы (M2422 Humvee Transport) ---
+
+- type: entity
+  parent: BaseStructure
+  id: DutySVOHumveeChassisTransport
+  name: humvee interior chassis
+  description: A chassis segment for the Molotoglavy humvee interior.
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/Interiors/humvee_chassis.rsi
+    state: humvee_chassis_transport
+    drawdepth: FloorTiles
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Fixtures
+    fixtures: {}
+
+- type: entity
+  id: DutySVOHumveeDoorBase
+  abstract: true
+  name: humvee door
+  description: A reinforced transport door for exiting the humvee.
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Transform
+    anchored: true
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/Interiors/general_humvee.rsi
+    drawdepth: Items
+  - type: Clickable
+  - type: InteractionOutline
+  - type: VehicleExit
+
+- type: entity
+  parent: DutySVOHumveeDoorBase
+  id: DutySVOHumveeCarrierBackDoor1
+  name: humvee rear door
+  components:
+  - type: Sprite
+    state: carrier_backdoor1
+  - type: VehicleExit
+    entryIndex: 0
+
+- type: entity
+  parent: DutySVOHumveeDoorBase
+  id: DutySVOHumveeCarrierBackDoor2
+  name: humvee rear door
+  components:
+  - type: Sprite
+    state: carrier_backdoor2
+  - type: VehicleExit
+    entryIndex: 1
+
+- type: entity
+  parent: DutySVOHumveeDoorBase
+  id: DutySVOHumveeExitDoor
+  name: humvee side door
+  components:
+  - type: Sprite
+    drawdepth: Overdoors
+    state: exit_door
+  - type: VehicleExit
+    entryIndex: 2
+
+- type: entity
+  parent: DutySVOHumveeDoorBase
+  id: DutySVOHumveeExitDoorDirectional
+  name: humvee side door
+  components:
+  - type: Sprite
+    state: exit_door1
+  - type: VehicleExit
+    entryIndex: 3
+
+- type: entity
+  id: DutySVOHumveeViewportBase
+  abstract: true
+  name: humvee viewport
+  description: An armored window for looking outside the humvee.
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Transform
+    anchored: true
+  - type: WallMount
+    arc: 360
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/Interiors/general_humvee.rsi
+    drawdepth: Overdoors
+  - type: Clickable
+  - type: InteractionOutline
+  - type: VehicleViewport
+
+- type: entity
+  parent: DutySVOHumveeViewportBase
+  id: DutySVOHumveeViewportDoor
+  components:
+  - type: Sprite
+    state: viewport_door
+
+- type: entity
+  parent: DutySVOHumveeViewportBase
+  id: DutySVOHumveeViewportFrontNorth
+  name: humvee windshield
+  components:
+  - type: Sprite
+    state: viewport_frontwindow_north
+
+- type: entity
+  parent: DutySVOHumveeViewportBase
+  id: DutySVOHumveeViewportSmall
+  components:
+  - type: Sprite
+    state: small_viewport

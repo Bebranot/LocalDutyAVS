@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Индивидуальный рацион питания (ИРП / MRE) для ивента «СВО».
+# RSI mre.rsi взят из RMC-14 (CC-BY-SA-3.0). Используются только ванильные продукты LocalDutyAVS.
+
+- type: entity
+  abstract: true
+  parent: BaseStorageItem
+  id: DutySVOMREBase
+  name: полевой рацион (ИРП)
+  description: Индивидуальный рацион питания в герметичной упаковке. Рассчитан на один полноценный приём пищи в поле.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/mre.rsi
+    layers:
+    - state: closed
+      map: [ "base" ]
+  - type: Item
+    size: Small
+    sprite: _Duty/SVO/Equipment/mre.rsi
+  - type: Storage
+    grid:
+    - 0,0,5,1
+    maxItemSize: Normal
+    storageOpenSound: /Audio/Items/toolbox_open.ogg
+    storageCloseSound: /Audio/Items/toolbox_close.ogg
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.StorageVisuals.Open:
+        base:
+          True: { state: "open" }
+          False: { state: "closed" }
+
+- type: entity
+  parent: DutySVOMREBase
+  id: DutySVOMREMolotoglavy
+  name: ИРП «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: "Полевой рацион питания отряда «Молотоглавы»: галеты, энергетический батончик, брауни, шоколад и бутылка воды."
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: FoodSnackNutribrick
+        - id: FoodSnackMREBrownie
+        - id: FoodSnackChocolate
+        - id: FoodSnackEnergy
+        - id: DrinkWaterBottleFull
+
+- type: entity
+  parent: DutySVOMREBase
+  id: DutySVOMRESolntsepyok
+  name: ИРП «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: "Полевой рацион питания отряда «Солнцепёк»: питательный брикет, брауни, семечки, энергетический батончик и бутылка воды."
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Equipment/mre.rsi
+    layers:
+    - state: closed
+      color: "#a8b38c"
+      map: [ "base" ]
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: FoodSnackNutribrick
+        - id: FoodSnackMREBrownie
+        - id: FoodSnackSemki
+        - id: FoodSnackEnergy
+        - id: DrinkWaterBottleFull
