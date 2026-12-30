@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using System.Numerics;
+using Content.Shared._Duty.Tank.Crew;
 using Robust.Shared.Player;
 
 namespace Content.Server._Duty.Tank.Marks;
@@ -28,25 +29,30 @@ public sealed partial class DutyTankMarksComponent : Component
 }
 
 /// <summary>
-/// Активная временная указка командира (Shift+СКМ).
-/// Живёт отдельно от <see cref="DutyTankMarksComponent"/>, чтобы не занимать слоты постоянных меток.
+/// Активные временные указки экипажа (Shift+СКМ) — не более одной на каждого отправителя.
+/// Живут отдельно от <see cref="DutyTankMarksComponent"/>, чтобы не занимать слоты постоянных меток
+/// и не запускать голосовые доклады дальности.
 /// </summary>
 [RegisterComponent]
 public sealed partial class DutyTankPointerComponent : Component
 {
+    /// <summary>Активные указки по отправителю — повторный Shift+СКМ заменяет прошлую стрелку того же игрока.</summary>
     [ViewVariables]
-    public DutyTankPointer? Pointer;
+    public Dictionary<EntityUid, DutyTankPointer> Pointers = new();
 
     [ViewVariables]
     public HashSet<ICommonSession> Recipients = new();
 
-    /// <summary>Карта, на которой стоял танк при постановке указки — при смене карты указка сразу сбрасывается.</summary>
+    /// <summary>Карта, на которой стоял танк при постановке указки — при смене карты все указки сразу сбрасываются.</summary>
     [ViewVariables]
     public EntityUid TankMap;
 }
 
 public struct DutyTankPointer
 {
+    public EntityUid Sender;
+    public DutyTankCrewRole SenderRole;
+    public string SenderName;
     public EntityUid Map;
     public Vector2 Position;
     public EntityUid? TargetEntity;
@@ -58,6 +64,9 @@ public struct DutyTankPointer
     public string? TargetName;
 
     public DutyTankPointer(
+        EntityUid sender,
+        DutyTankCrewRole senderRole,
+        string senderName,
         EntityUid map,
         Vector2 position,
         EntityUid? targetEntity,
@@ -68,6 +77,9 @@ public struct DutyTankPointer
         TimeSpan expiresAt,
         string? targetName)
     {
+        Sender = sender;
+        SenderRole = senderRole;
+        SenderName = senderName;
         Map = map;
         Position = position;
         TargetEntity = targetEntity;

@@ -16,6 +16,7 @@ using Robust.Shared.Audio.Components;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
+using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -28,7 +29,8 @@ namespace Content.Client._Duty.Tank;
 /// экипажу, смотрящему наружу через приборы, — стерео-мастер без позиции (тесная кабина, звук со всех сторон);
 /// тем, кто снаружи, — глухое моно на корпусе танка (НЧ-фильтр и резонанс брони запечены в файл),
 /// а при открытом люке — чистый трек, громче и дальше.
-/// Все копии и сам поток бумбокса держатся на одном времени: позиция = CurTime − StartTime.
+/// В установившемся режиме источники OpenAL идут по собственным часам без периодических жёстких перемоток;
+/// поток самого бумбокса клиент не перематывает, а лишь читает его живую позицию для бесшовной смены камеры.
 /// </summary>
 public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
 {
@@ -54,16 +56,8 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
     private const float OpenHatchRange = 20f;
     private const float OpenHatchVolume = 2f;
 
-    /// <summary>Старт трека сдвинулся сильнее (перемотка) — перезапуск копии с нужного места.</summary>
-    private const double RestartSeconds = 1.0;
-
-    /// <summary>
-    /// Мелкий рассинхрон подтягиваем перемоткой источника, а не перезапуском. Порог выше 0.1 с —
-    /// иначе подтяжка спорит с собственной пересинхронизацией движка и трек «заикается».
-    /// </summary>
-    private const double DriftSeconds = 0.12;
-
-    private static readonly TimeSpan DriftCheckInterval = TimeSpan.FromSeconds(0.5);
+    /// <summary>Редкая проверка только на сильный рассинхрон после долгих фризов.</summary>
+    private static readonly TimeSpan DriftCheckInterval = TimeSpan.FromSeconds(1.0);
 
     private enum Mode : byte
     {
@@ -81,6 +75,7 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
         public float Volume;
         public bool Seen;
         public double Length;
+        public int DriftStrikes;
 
         /// <summary>Трек этой копии уже доигран: не пытаемся перезапускать каждый кадр, пока сервер не снимет состояние.</summary>
         public bool Finished;
@@ -89,12 +84,16 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
     private readonly Dictionary<EntityUid, Copy> _copies = new();
     private readonly List<EntityUid> _stale = new();
     private readonly Dictionary<(string Track, Mode Mode), string> _variants = new();
+    private readonly Dictionary<string, double> _lengths = new();
 
     /// <summary>Ползунок «Громкость эмбиент-музыки», как у обычного джукбокса ADT.</summary>
     private float _ambientMusic;
 
-    /// <summary>Временное приглушение музыки во время голосовой реплики экипажа.</summary>
+    /// <summary>Плавное приглушение музыки во время голосовой реплики экипажа.</summary>
     private const float VoiceDuckDb = -6f;
+    private const float DuckAttackRate = 8.5f;
+    private const float DuckReleaseRate = 2.8f;
+    private float _duckAmount;
 
     private TimeSpan _nextDriftCheck;
 
@@ -103,6 +102,8 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
         base.Initialize();
 
         Subs.CVar(_cfg, CCVars.AmbientMusicVolume, v => _ambientMusic = SharedAudioSystem.GainToVolume(v), true);
+        SubscribeLocalEvent<DutyTankBoomboxStateComponent, ComponentRemove>(OnStateRemoved);
+        SubscribeLocalEvent<DutyTankBoomboxStateComponent, EntityTerminatingEvent>(OnStateTerminating);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
@@ -115,6 +116,25 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
     {
         ClearAllCopies();
+        _variants.Clear();
+    }
+
+    private void OnStateRemoved(Entity<DutyTankBoomboxStateComponent> ent, ref ComponentRemove args)
+    {
+        RemoveCopy(ent.Owner);
+    }
+
+    private void OnStateTerminating(Entity<DutyTankBoomboxStateComponent> ent, ref EntityTerminatingEvent args)
+    {
+        RemoveCopy(ent.Owner);
+    }
+
+    private void RemoveCopy(EntityUid tank)
+    {
+        if (!_copies.Remove(tank, out var copy))
+            return;
+
+        Stop(copy);
     }
 
     private void ClearAllCopies()
@@ -125,6 +145,10 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
         }
 
         _copies.Clear();
+        _stale.Clear();
+        _lengths.Clear();
+        _nextDriftCheck = TimeSpan.Zero;
+        _duckAmount = 0f;
     }
 
     public override void FrameUpdate(float frameTime)
@@ -147,10 +171,12 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
                 voiceActive = interiorState.CrewVoiceActive;
         }
 
+        UpdateDuckAmount(ownTank != null && voiceActive, frameTime);
+
         var eyeMap = _eye.CurrentEye.Position.MapId;
-        var playerMapId = player is { } pl ? Transform(pl).MapID : default;
+        var playerMapId = player is { } pl ? Transform(pl).MapID : MapId.Nullspace;
         var now = _timing.CurTime;
-        var checkDrift = now >= _nextDriftCheck;
+        var checkDrift = !_timing.Paused && now >= _nextDriftCheck;
         if (checkDrift)
             _nextDriftCheck = now + DriftCheckInterval;
 
@@ -158,7 +184,10 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
         while (query.MoveNext(out var tank, out var state))
         {
             if (!_proto.TryIndex(state.Track, out var track))
+            {
+                RemoveCopy(tank);
                 continue;
+            }
 
             var hatchOpen = TryComp(tank, out DutyTankHatchComponent? hatch) && hatch.Open;
             var outsideRange = hatchOpen ? OpenHatchRange : OutsideRange;
@@ -166,19 +195,14 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
             var mode = Mode.None;
             if (tank == ownTank)
             {
-                // Взгляд в салоне — там уже слышен сам бумбокс, копия дала бы эхо.
-                if (eyeMap != playerMapId)
+                // Взгляд в салоне или камера ещё не привязана — там играет сам бумбокс, копия дала бы эхо.
+                if (eyeMap != MapId.Nullspace && playerMapId != MapId.Nullspace && eyeMap != playerMapId)
                     mode = Mode.Crew;
             }
-            else if (player != null && InRange(tank, outsideRange))
+            else if (player != null && eyeMap != MapId.Nullspace && InRange(tank, outsideRange))
             {
                 mode = Mode.Outside;
             }
-
-            // Сам поток бумбокса тоже держим на общем времени: его слышит экипаж в салоне,
-            // и он не должен разойтись с копиями у тех, кто снаружи.
-            if (checkDrift && state.Boombox is { } boombox)
-                CorrectBoomboxStream(boombox, state.StartTime, now);
 
             if (!_copies.TryGetValue(tank, out var copy))
             {
@@ -200,43 +224,83 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
             // Через открытый люк броня не глушит — снаружи играет чистый трек.
             var path = mode == Mode.Outside && hatchOpen ? track.Path.Path.ToString() : GetVariant(track, mode);
             var volume = state.Volume + _ambientMusic;
-            if (mode == Mode.Crew && voiceActive)
-                volume += VoiceDuckDb;
+            if (mode == Mode.Crew && _duckAmount > 0f)
+                volume += VoiceDuckDb * _duckAmount;
             if (mode == Mode.Outside)
                 volume += hatchOpen ? OpenHatchVolume : OutsideVolume;
 
-            var position = (now - state.StartTime).TotalSeconds;
+            var serverStartShifted = DutyTankBoomboxSync.ShouldRestartForStartShift(copy.StartTime, state.StartTime);
 
             if (copy.Finished &&
                 copy.Mode == mode &&
                 copy.Path == path &&
-                copy.StartTime == state.StartTime)
+                !serverStartShifted)
             {
                 continue;
             }
 
-            var restart = copy.Stream == null ||
-                          !Exists(copy.Stream) ||
+            AudioComponent? copyAudio = null;
+            var hasLiveStream = copy.Stream is { } existingStream &&
+                                Exists(existingStream) &&
+                                TryComp(existingStream, out copyAudio);
+
+            var restart = !hasLiveStream ||
                           copy.Mode != mode ||
                           copy.Path != path ||
-                          Math.Abs((copy.StartTime - state.StartTime).TotalSeconds) > RestartSeconds;
+                          serverStartShifted;
+
+            if (!restart && checkDrift && copyAudio != null && copyAudio.Loaded && copyAudio.Started && copyAudio.Playing)
+            {
+                double referencePos;
+                if (mode == Mode.Crew && TryGetLiveBoomboxPosition(state.Boombox, out var liveBoomboxPos))
+                    referencePos = liveBoomboxPos;
+                else
+                    referencePos = (now - state.StartTime).TotalSeconds;
+
+                if (DutyTankBoomboxSync.UpdateSevereDrift(copyAudio.PlaybackPosition, referencePos, copy.Length, ref copy.DriftStrikes))
+                    restart = true;
+            }
 
             if (!restart)
             {
-                if (Math.Abs(copy.Volume - volume) > 0.1f)
+                if (copyAudio != null && Math.Abs(copy.Volume - volume) > 0.1f)
                 {
                     copy.Volume = volume;
-                    _audio.SetVolume(copy.Stream, volume);
+                    _audio.SetVolume(copy.Stream, volume, copyAudio);
                 }
 
-                // Сервер чуть поправил старт — запоминаем, подтяжка догонит без перезапуска.
+                // Мелкие уточнения времени от сервера запоминаем без перезапуска и без жёсткой перемотки.
                 copy.StartTime = state.StartTime;
-
-                if (checkDrift && copy.Stream is { } stream)
-                    CorrectDrift(stream, position, copy.Length);
-
                 continue;
             }
+
+            var length = GetCachedLength(path);
+            if (length <= DutyTankBoomboxSync.EndMarginSeconds)
+            {
+                Stop(copy);
+                continue;
+            }
+
+            // При смене варианта снаружи (открытие/закрытие люка) сохраняем живую позицию текущего потока.
+            double? preferredPosition = null;
+            if (hasLiveStream &&
+                copyAudio != null &&
+                copyAudio.Playing &&
+                copy.Mode == Mode.Outside &&
+                mode == Mode.Outside &&
+                !serverStartShifted)
+            {
+                preferredPosition = copyAudio.PlaybackPosition;
+            }
+            else if (mode == Mode.Crew &&
+                     !serverStartShifted &&
+                     TryGetLiveBoomboxPosition(state.Boombox, out var liveBoomboxPos))
+            {
+                preferredPosition = liveBoomboxPos;
+            }
+
+            var fallbackPosition = (now - state.StartTime).TotalSeconds;
+            var position = DutyTankBoomboxSync.ResolveInitialOffset(preferredPosition, fallbackPosition, length);
 
             Stop(copy);
 
@@ -244,16 +308,20 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
             copy.Path = path;
             copy.StartTime = state.StartTime;
             copy.Volume = volume;
-
-            var length = _audio.GetAudioLength(new ResolvedPathSpecifier(path)).TotalSeconds;
             copy.Length = length;
-            copy.Finished = position < 0 || position >= length - 0.1;
+            copy.DriftStrikes = 0;
+
+            copy.Finished = !DutyTankBoomboxSync.TryValidateOffset(
+                position,
+                length,
+                DutyTankBoomboxSync.EndMarginSeconds,
+                out var startOffset);
             if (copy.Finished)
                 continue;
 
             var audioParams = AudioParams.Default
                 .WithVolume(volume)
-                .WithPlayOffset((float) position);
+                .WithPlayOffset((float) startOffset);
 
             if (mode == Mode.Crew)
             {
@@ -281,35 +349,49 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
         }
     }
 
-    /// <summary>
-    /// Поток джукбокса движок пересинхронизирует, только когда приходит его состояние; между ними
-    /// источник OpenAL идёт по своим часам и после фризов уплывает. Подтягиваем к тому же времени, что и копии.
-    /// </summary>
-    private void CorrectBoomboxStream(EntityUid boombox, TimeSpan startTime, TimeSpan now)
+    private void UpdateDuckAmount(bool active, float frameTime)
     {
-        if (!TryComp(boombox, out JukeboxComponent? jukebox) ||
-            jukebox.AudioStream is not { } stream ||
-            !TryComp(stream, out AudioComponent? audio) ||
-            audio.State != AudioState.Playing)
-        {
-            return;
-        }
-
-        var length = _audio.GetAudioLength(new ResolvedPathSpecifier(audio.FileName)).TotalSeconds;
-        CorrectDrift(stream, (now - startTime).TotalSeconds, length, audio);
+        var target = active ? 1f : 0f;
+        var rate = active ? DuckAttackRate : DuckReleaseRate;
+        var maxStep = rate * MathF.Max(frameTime, 0f);
+        if (_duckAmount < target)
+            _duckAmount = MathF.Min(target, _duckAmount + maxStep);
+        else if (_duckAmount > target)
+            _duckAmount = MathF.Max(target, _duckAmount - maxStep);
     }
 
-    private void CorrectDrift(EntityUid stream, double target, double length, AudioComponent? audio = null)
+    private bool TryGetLiveBoomboxPosition(EntityUid? boombox, out double position)
     {
-        if (!Resolve(stream, ref audio, false) || target < 0 || target >= length - 0.5)
-            return;
+        position = 0;
+        if (boombox is not { } uid ||
+            !TryComp(uid, out JukeboxComponent? jukebox) ||
+            jukebox.AudioStream is not { } stream ||
+            !TryComp(stream, out AudioComponent? audio) ||
+            audio.State != AudioState.Playing ||
+            !audio.Loaded ||
+            !audio.Started ||
+            !audio.Playing ||
+            string.IsNullOrEmpty(audio.FileName))
+        {
+            return false;
+        }
 
-        if (Math.Abs(audio.PlaybackPosition - target) <= DriftSeconds)
-            return;
+        var length = GetCachedLength(audio.FileName);
+        return DutyTankBoomboxSync.TryValidateOffset(
+            audio.PlaybackPosition,
+            length,
+            DutyTankBoomboxSync.EndMarginSeconds,
+            out position);
+    }
 
-        // Источник ставим напрямую: SetPlaybackPosition сравнивает только расчётное время старта
-        // и при совпадении ничего не делает, а уплыл именно реальный источник.
-        audio.PlaybackPosition = (float) target;
+    private double GetCachedLength(string path)
+    {
+        if (_lengths.TryGetValue(path, out var cached))
+            return cached;
+
+        var length = _audio.GetAudioLength(new ResolvedPathSpecifier(path)).TotalSeconds;
+        _lengths[path] = length;
+        return length;
     }
 
     private bool InRange(EntityUid tank, float outsideRange)
@@ -347,6 +429,14 @@ public sealed partial class DutyTankBoomboxAudioSystem : EntitySystem
 
     private void Stop(Copy copy)
     {
+        if (copy.Stream is { } stream && TryComp(stream, out AudioComponent? audio) && audio.Loaded)
+        {
+            // Гасим источник OpenAL сразу, не дожидаясь конца тика и удаления через QueueDel.
+            audio.Gain = 0f;
+            audio.StopPlaying();
+        }
+
         copy.Stream = _audio.Stop(copy.Stream);
+        copy.DriftStrikes = 0;
     }
 }

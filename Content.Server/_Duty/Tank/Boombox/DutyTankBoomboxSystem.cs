@@ -5,8 +5,9 @@
 using Content.Shared._Duty.Tank.Boombox;
 using Content.Shared._RMC14.Vehicle;
 using Content.Shared.Audio.Jukebox;
+using Content.Shared.GameTicking;
 using Robust.Shared.Audio.Components;
-using Robust.Shared.Timing;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._Duty.Tank.Boombox;
 
@@ -16,19 +17,36 @@ namespace Content.Server._Duty.Tank.Boombox;
 /// </summary>
 public sealed partial class DutyTankBoomboxSystem : EntitySystem
 {
-    [Dependency] private IGameTiming _timing = default!;
-
     private const float Interval = 0.25f;
 
     /// <summary>
-    /// Старт считается из серверных полей джукбокса и стоит на месте, пока трек не перемотали, —
+    /// Старт берётся из серверного AudioComponent.AudioStart и стоит на месте, пока трек не перемотали, —
     /// порог только отсекает погрешность округления, а не реальные сдвиги.
     /// </summary>
     private const double ResyncSeconds = 0.02;
 
+    private readonly record struct SelectedBoombox(
+        EntityUid Boombox,
+        ProtoId<JukeboxPrototype> Track,
+        TimeSpan StartTime,
+        float Volume);
+
     private float _accumulator;
-    private readonly HashSet<EntityUid> _playing = new();
+    private readonly Dictionary<EntityUid, SelectedBoombox> _selected = new();
     private readonly List<EntityUid> _stale = new();
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent ev)
+    {
+        _accumulator = 0f;
+        _selected.Clear();
+        _stale.Clear();
+    }
 
     public override void Update(float frameTime)
     {
@@ -39,51 +57,65 @@ public sealed partial class DutyTankBoomboxSystem : EntitySystem
             return;
         _accumulator = 0f;
 
-        var now = _timing.CurTime;
-        _playing.Clear();
+        _selected.Clear();
 
         var query = EntityQueryEnumerator<DutyTankBoomboxComponent, JukeboxComponent, TransformComponent>();
         while (query.MoveNext(out var boombox, out _, out var jukebox, out var xform))
         {
-            if (xform.MapUid is not { } map ||
+            if (TerminatingOrDeleted(boombox) ||
+                xform.MapUid is not { } map ||
                 !TryComp(map, out VehicleInteriorLinkComponent? link) ||
                 link.Vehicle == EntityUid.Invalid ||
-                !Exists(link.Vehicle))
+                TerminatingOrDeleted(link.Vehicle))
             {
                 continue;
             }
 
             if (jukebox.SelectedSongId is not { } track ||
-                jukebox.PlaybackStartTime is not { } started ||
-                !TryComp(jukebox.AudioStream, out AudioComponent? audio) ||
-                audio.State != AudioState.Playing)
+                jukebox.PlaybackStartTime == null ||
+                jukebox.AudioStream is not { } stream ||
+                TerminatingOrDeleted(stream) ||
+                !TryComp(stream, out AudioComponent? audio) ||
+                audio.State != AudioState.Playing ||
+                audio.PauseTime != null)
             {
                 continue;
             }
 
             var tank = link.Vehicle;
+            var start = audio.AudioStart;
+            var volume = SharedJukeboxSystem.MapToRange(
+                jukebox.Volume,
+                jukebox.MinSlider,
+                jukebox.MaxSlider,
+                jukebox.MinVolume,
+                jukebox.MaxVolume);
 
-            // Второй бумбокс в том же танке не перебивает первый.
-            if (!_playing.Add(tank))
-                continue;
+            // Если в танке два играющих бумбокса, держимся за уже опубликованный, чтобы они не перебивали друг друга.
+            if (_selected.ContainsKey(tank))
+            {
+                if (!TryComp(tank, out DutyTankBoomboxStateComponent? existing) || existing.Boombox != boombox)
+                    continue;
+            }
 
-            var position = jukebox.CurrentPlaybackOffset + (now - started).TotalSeconds;
-            var start = now - TimeSpan.FromSeconds(position);
-            var volume = SharedJukeboxSystem.MapToRange(jukebox.Volume, jukebox.MinSlider, jukebox.MaxSlider, jukebox.MinVolume, jukebox.MaxVolume);
+            _selected[tank] = new SelectedBoombox(boombox, track, start, volume);
+        }
 
+        foreach (var (tank, selected) in _selected)
+        {
             var state = EnsureComp<DutyTankBoomboxStateComponent>(tank);
-            if (state.Track == track &&
-                state.Boombox == boombox &&
-                Math.Abs((state.StartTime - start).TotalSeconds) < ResyncSeconds &&
-                Math.Abs(state.Volume - volume) < 0.5f)
+            if (state.Track == selected.Track &&
+                state.Boombox == selected.Boombox &&
+                Math.Abs((state.StartTime - selected.StartTime).TotalSeconds) < ResyncSeconds &&
+                Math.Abs(state.Volume - selected.Volume) < 0.5f)
             {
                 continue;
             }
 
-            state.Track = track;
-            state.StartTime = start;
-            state.Volume = volume;
-            state.Boombox = boombox;
+            state.Track = selected.Track;
+            state.StartTime = selected.StartTime;
+            state.Volume = selected.Volume;
+            state.Boombox = selected.Boombox;
             Dirty(tank, state);
         }
 
@@ -92,7 +124,7 @@ public sealed partial class DutyTankBoomboxSystem : EntitySystem
         var states = EntityQueryEnumerator<DutyTankBoomboxStateComponent>();
         while (states.MoveNext(out var uid, out _))
         {
-            if (!_playing.Contains(uid))
+            if (!_selected.ContainsKey(uid))
                 _stale.Add(uid);
         }
 

@@ -6,6 +6,8 @@ using Content.Shared._RMC14.Marines.Skills;
 using Content.Shared.Buckle;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.GameTicking;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.UserInterface;
 using Content.Shared.Weapons.Ranged.Components;
@@ -14,6 +16,7 @@ using Content.Shared.Movement.Systems;
 using Content.Shared._RMC14.Weapons.Ranged;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.GameStates;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -36,6 +39,7 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
     [Dependency] private readonly SharedEyeSystem _eye = default!;
     [Dependency] private readonly VehicleHardpointAmmoSystem _hardpointAmmo = default!;
     [Dependency] private readonly MetaDataSystem _meta = default!;
+    [Dependency] private readonly MobStateSystem _mobState = default!;
     [Dependency] private readonly INetManager _net = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SkillsSystem _skills = default!;
@@ -56,6 +60,7 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
         SubscribeLocalEvent<VehicleWeaponsSeatComponent, BoundUIOpenedEvent>(OnWeaponsUiOpened);
         SubscribeLocalEvent<VehicleWeaponsSeatComponent, BoundUIClosedEvent>(OnWeaponsUiClosed);
         SubscribeLocalEvent<VehicleWeaponsSeatComponent, VehicleWeaponsSelectMessage>(OnWeaponsSelect);
+        SubscribeLocalEvent<VehicleWeaponsSeatComponent, VehicleWeaponsOrderMessage>(OnWeaponsOrder); // _Duty
         SubscribeLocalEvent<VehicleWeaponsSeatComponent, VehicleWeaponsStabilizationMessage>(OnWeaponsStabilization);
         SubscribeLocalEvent<VehicleWeaponsSeatComponent, VehicleWeaponsAutoModeMessage>(OnWeaponsAutoMode);
         SubscribeLocalEvent<VehicleWeaponsOperatorComponent, ComponentShutdown>(OnOperatorShutdown);
@@ -120,6 +125,9 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
         RefreshOperatorSelectedWeapons(vehicleUid, weapons);
         RefreshHardpointActions(args.Buckle.Owner, vehicleUid, weapons, operatorComp);
 
+        // _Duty: при посадке на место наводчика выбираем БОПС (или сохраняем реальный снаряд/цикл АЗ).
+        TrySelectDefaultGunnerWeapon(ent.Owner, args.Buckle.Owner, vehicleUid, weapons, ent.Comp);
+
         if (HasComp<VehicleEnterComponent>(vehicleUid))
         {
             _eye.SetTarget(args.Buckle.Owner, vehicleUid);
@@ -162,6 +170,7 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
             weapons.Operator = null;
 
         ClearOperatorSelections(weapons, args.Buckle.Owner);
+        HandleSeatUnstrappedForCommanderOrder(vehicleUid, args.Buckle.Owner, ent.Comp); // _Duty
 
         RecalculateSelectedWeapon(vehicleUid, weapons);
         Dirty(vehicleUid, weapons);
@@ -320,6 +329,9 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
             if (keepSelected)
             {
                 // _Duty: повторный клик в боевом селекторе оставляет текущее оружие выбранным.
+                if (seatComp.IsPrimaryOperatorSeat)
+                    ClearCommanderOrderIfMatches(vehicleUid, mountedWeapon.Value);
+
                 UpdateWeaponsUiForAllOperators(vehicleUid, weapons, hardpoints, itemSlots);
                 return true;
             }
@@ -345,12 +357,24 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
             if (!sharedSelection)
                 weapons.HardpointOperators[mountedWeapon.Value] = actor;
 
+            // _Duty: при выборе наводчиком заказанного оружия сразу снимаем красную подсветку приказа.
+            if (seatComp.IsPrimaryOperatorSeat)
+                ClearCommanderOrderIfMatches(vehicleUid, mountedWeapon.Value);
+
             // _Duty: звук выбора у RMC висит на GunSpinupComponent, которого у нас нет.
         }
 
         RecalculateSelectedWeapon(vehicleUid, weapons, itemSlots);
         RefreshOperatorSelectedWeapons(vehicleUid, weapons, itemSlots);
         Dirty(vehicleUid, weapons);
+
+        // _Duty: синхронно уведомляем автомат заряжания (первичное заряжание БОПС без задержки и запуск цикла).
+        if (weapons.OperatorSelections.TryGetValue(actor, out var activeSelection) && activeSelection == mountedWeapon.Value)
+        {
+            var selectedEv = new DutyTankWeaponSelectedEvent(vehicleUid, actor, mountedWeapon.Value, SuppressUiRefresh: true);
+            RaiseLocalEvent(ref selectedEv);
+        }
+
         UpdateHardpointActionStates(actor, weapons, operatorComp);
         UpdateWeaponsUiForAllOperators(vehicleUid, weapons, hardpoints, itemSlots);
         return true;
@@ -377,6 +401,7 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
         }
 
         PruneHardpointOperators(vehicle, weapons, hardpoints, itemSlots);
+        PruneCommanderOrderForSlots(vehicle, hardpoints, itemSlots); // _Duty
         RecalculateSelectedWeapon(vehicle, weapons, itemSlots);
         RefreshOperatorSelectedWeapons(vehicle, weapons, itemSlots);
         RefreshSeatGunnerViews(vehicle);
@@ -483,6 +508,8 @@ public sealed partial class VehicleWeaponsSystem : EntitySystem
     {
         if (_net.IsClient)
             return;
+
+        ClearCommanderOrderState(ent.Owner); // _Duty
 
         var query = EntityQueryEnumerator<VehicleWeaponsOperatorComponent>();
         while (query.MoveNext(out var operatorUid, out var operatorComp))

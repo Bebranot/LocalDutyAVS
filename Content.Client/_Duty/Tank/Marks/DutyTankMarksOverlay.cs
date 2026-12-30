@@ -5,6 +5,7 @@
 using System.Globalization;
 using System.Numerics;
 using Content.Client.Stylesheets;
+using Content.Shared._Duty.Tank.Crew;
 using Content.Shared._Duty.Tank.Marks;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
@@ -16,9 +17,9 @@ using Robust.Shared.Timing;
 namespace Content.Client._Duty.Tank.Marks;
 
 /// <summary>
-/// Поверх мира рисуем постоянные метки командира (янтарный ромб 1–3) и его временную указку Shift+СКМ
-/// (бирюзовая стрелка во внешнем виде или компактный компас-индикатор вверху экрана внутри салона,
-/// чтобы внешние координаты никогда не попадали на карту интерьера).
+/// Поверх мира рисуем постоянные метки командира (янтарный ромб 1–3) и временные указки экипажа Shift+СКМ
+/// (разные цвета и короткие метки по роли, с аккуратным разнесением при совпадении координат;
+/// внутри салона — стопка компактных компас-индикаторов вверху экрана без проекции внешних координат).
 /// </summary>
 public sealed class DutyTankMarksOverlay : Overlay
 {
@@ -32,12 +33,18 @@ public sealed class DutyTankMarksOverlay : Overlay
     private const float PointerSize = 13f;
 
     private static readonly Color MarkColor = Color.FromHex("#ffb020");
-    private static readonly Color PointerColor = Color.FromHex("#38e8ff");
+    private static readonly Color CommanderPointerColor = Color.FromHex("#38e8ff");
+    private static readonly Color GunnerPointerColor = Color.FromHex("#5cff7a");
+    private static readonly Color DriverPointerColor = Color.FromHex("#9c8cff");
+    private static readonly Color PassengerPointerColor = Color.FromHex("#f2f5f7");
     private static readonly Color HudBgColor = Color.FromHex("#0d1b22");
     private static readonly Color ShadowColor = Color.Black;
 
     private readonly DutyTankMarksSystem _system;
     private readonly Font _font;
+    private readonly List<DutyTankPointerData> _sortedPointers = new();
+    private readonly List<Vector2> _drawnWorldPoints = new();
+    private readonly List<Vector2> _drawnEdgePoints = new();
 
     public override OverlaySpace Space => OverlaySpace.ScreenSpace;
 
@@ -87,66 +94,154 @@ public sealed class DutyTankMarksOverlay : Overlay
             }
         }
 
-        if (_system.GetVisiblePointer() is { } pointer)
-            DrawPointer(handle, args, pointer, now, scale);
+        if (_system.GetVisiblePointers() is { Count: > 0 } pointers)
+            DrawPointers(handle, args, pointers, now, scale);
     }
 
-    private void DrawPointer(
+    private void DrawPointers(
         DrawingHandleScreen handle,
         in OverlayDrawArgs args,
-        DutyTankPointerData pointer,
+        List<DutyTankPointerData> pointers,
         TimeSpan now,
         float scale)
     {
-        var left = (float) (pointer.ExpiresAt - now).TotalSeconds;
-        if (left <= 0f)
-            return;
-
-        var alpha = Math.Clamp(left / PointerFadeSeconds, 0f, 1f);
-        var elapsed = (float) Math.Max(0.0, (now - pointer.StartedAt).TotalSeconds);
-        var color = PointerColor.WithAlpha(alpha);
-        var shadow = ShadowColor.WithAlpha(alpha * 0.85f);
-
-        // Внешний вид на той же карте, что и цель: рисуем стрелку прямо в мировой точке или у края экрана.
-        if (_system.TryGetPointerMapCoordinates(pointer, out var coords) && coords.MapId == args.MapId)
+        _sortedPointers.Clear();
+        foreach (var pointer in pointers)
         {
-            if (args.WorldAABB.Contains(coords.Position))
-            {
-                var center = _eye.WorldToScreen(coords.Position);
-                var bounce = MathF.Abs(MathF.Sin(elapsed * 6.5f)) * 7f * scale;
-                var size = PointerSize * scale;
-
-                DrawPointerWorld(handle, center + new Vector2(1f, 1f), size, bounce, shadow);
-                DrawPointerWorld(handle, center, size, bounce, color);
-
-                if (!string.IsNullOrWhiteSpace(pointer.TargetName))
-                {
-                    var labelPos = center + new Vector2(size * 0.7f, -size * 1.8f - bounce);
-                    handle.DrawString(_font, labelPos + new Vector2(1f, 1f), pointer.TargetName, shadow);
-                    handle.DrawString(_font, labelPos, pointer.TargetName, color);
-                }
-            }
-            else
-            {
-                DrawOffscreenPointer(handle, args.ViewportBounds, coords.Position, color, shadow, scale);
-            }
-
-            return;
+            if (pointer.ExpiresAt > now)
+                _sortedPointers.Add(pointer);
         }
 
-        // Вид интерьера (или внешняя карта недоступна в PVS): только экранный HUD-индикатор по предвычисленному курсу.
-        DrawInteriorPointerHud(handle, args.ViewportBounds, pointer, color, shadow, alpha, scale);
+        if (_sortedPointers.Count == 0)
+            return;
+
+        _sortedPointers.Sort(ComparePointers);
+        _drawnWorldPoints.Clear();
+        _drawnEdgePoints.Clear();
+
+        var hudY = args.ViewportBounds.Top + 68f * scale;
+        var hudGap = 4f * scale;
+
+        foreach (var pointer in _sortedPointers)
+        {
+            var left = (float) (pointer.ExpiresAt - now).TotalSeconds;
+            if (left <= 0f)
+                continue;
+
+            var alpha = Math.Clamp(left / PointerFadeSeconds, 0f, 1f);
+            var elapsed = (float) Math.Max(0.0, (now - pointer.StartedAt).TotalSeconds);
+            var baseColor = GetRoleColor(pointer.SenderRole);
+            var color = baseColor.WithAlpha(alpha);
+            var shadow = ShadowColor.WithAlpha(alpha * 0.85f);
+            var badge = GetRoleBadge(pointer.SenderRole);
+
+            // Внешний вид на той же карте, что и цель: рисуем стрелку прямо в мировой точке или у края экрана.
+            if (_system.TryGetPointerMapCoordinates(pointer, out var coords) && coords.MapId == args.MapId)
+            {
+                if (args.WorldAABB.Contains(coords.Position))
+                {
+                    var center = _eye.WorldToScreen(coords.Position);
+                    var stackIndex = CountNearby(_drawnWorldPoints, center, 24f * scale);
+                    _drawnWorldPoints.Add(center);
+
+                    var bounce = MathF.Abs(MathF.Sin(elapsed * 6.5f)) * 7f * scale;
+                    var size = PointerSize * scale;
+                    var staggerY = stackIndex * 18f * scale;
+
+                    DrawPointerWorld(handle, center + new Vector2(1f, 1f), size, bounce, staggerY, shadow);
+                    DrawPointerWorld(handle, center, size, bounce, staggerY, color);
+
+                    var label = string.IsNullOrWhiteSpace(pointer.TargetName)
+                        ? badge
+                        : $"{badge}: {pointer.TargetName}";
+                    var labelPos = center + new Vector2(size * 0.7f, -size * 1.8f - bounce - staggerY);
+                    handle.DrawString(_font, labelPos + new Vector2(1f, 1f), label, shadow);
+                    handle.DrawString(_font, labelPos, label, color);
+                }
+                else
+                {
+                    DrawOffscreenPointer(handle, args.ViewportBounds, coords.Position, badge, color, shadow, scale);
+                }
+
+                continue;
+            }
+
+            // Вид интерьера (или внешняя карта недоступна в PVS): стопка HUD-баннеров по предвычисленному курсу.
+            var boxHeight = DrawInteriorPointerHud(handle, args.ViewportBounds, hudY, pointer, color, shadow, alpha, scale);
+            hudY += boxHeight + hudGap;
+        }
     }
 
-    private static void DrawPointerWorld(DrawingHandleScreen handle, Vector2 c, float s, float bounce, Color color)
+    private static int ComparePointers(DutyTankPointerData a, DutyTankPointerData b)
+    {
+        var roleOrder = RolePriority(a.SenderRole).CompareTo(RolePriority(b.SenderRole));
+        if (roleOrder != 0)
+            return roleOrder;
+
+        return b.StartedAt.CompareTo(a.StartedAt);
+    }
+
+    private static int RolePriority(DutyTankCrewRole role)
+    {
+        return role switch
+        {
+            DutyTankCrewRole.Commander => 0,
+            DutyTankCrewRole.Gunner => 1,
+            DutyTankCrewRole.Driver => 2,
+            _ => 3,
+        };
+    }
+
+    private static Color GetRoleColor(DutyTankCrewRole role)
+    {
+        return role switch
+        {
+            DutyTankCrewRole.Commander => CommanderPointerColor,
+            DutyTankCrewRole.Gunner => GunnerPointerColor,
+            DutyTankCrewRole.Driver => DriverPointerColor,
+            _ => PassengerPointerColor,
+        };
+    }
+
+    private static string GetRoleBadge(DutyTankCrewRole role)
+    {
+        return role switch
+        {
+            DutyTankCrewRole.Commander => "К",
+            DutyTankCrewRole.Gunner => "Н",
+            DutyTankCrewRole.Driver => "М",
+            _ => "П",
+        };
+    }
+
+    private static int CountNearby(List<Vector2> existing, Vector2 candidate, float radius)
+    {
+        var radiusSq = radius * radius;
+        var count = 0;
+        foreach (var point in existing)
+        {
+            if (Vector2.DistanceSquared(point, candidate) <= radiusSq)
+                count++;
+        }
+
+        return count;
+    }
+
+    private static void DrawPointerWorld(
+        DrawingHandleScreen handle,
+        Vector2 c,
+        float s,
+        float bounce,
+        float staggerY,
+        Color color)
     {
         // Точка/крестик ровно на цели.
         var tick = s * 0.35f;
         handle.DrawLine(c + new Vector2(-tick, 0f), c + new Vector2(tick, 0f), color);
         handle.DrawLine(c + new Vector2(0f, -tick), c + new Vector2(0f, tick), color);
 
-        // Подпрыгивающий вниз указатель над целью — визуально отличается от янтарного ромба метки.
-        var tip = c + new Vector2(0f, -s * 0.45f - bounce);
+        // Подпрыгивающий вниз указатель над целью — при совпадении целей сдвигаем стрелку вверх.
+        var tip = c + new Vector2(0f, -s * 0.45f - bounce - staggerY);
         var topLeft = tip + new Vector2(-s * 0.65f, -s * 0.95f);
         var topRight = tip + new Vector2(s * 0.65f, -s * 0.95f);
         var shaftTop = tip + new Vector2(0f, -s * 1.55f);
@@ -161,6 +256,7 @@ public sealed class DutyTankMarksOverlay : Overlay
         DrawingHandleScreen handle,
         UIBox2i viewport,
         Vector2 worldPos,
+        string badge,
         Color color,
         Color shadow,
         float scale)
@@ -180,28 +276,59 @@ public sealed class DutyTankMarksOverlay : Overlay
         var tY = MathF.Abs(dir.Y) > 1e-4f ? halfH / MathF.Abs(dir.Y) : float.MaxValue;
         var edgePos = screenCenter + dir * MathF.Min(tX, tY);
 
+        var stackIndex = CountNearby(_drawnEdgePoints, edgePos, 24f * scale);
+        _drawnEdgePoints.Add(edgePos);
+
+        if (stackIndex > 0)
+        {
+            var tangent = new Vector2(-dir.Y, dir.X);
+            var side = stackIndex % 2 == 1 ? 1f : -1f;
+            var step = (stackIndex + 1) / 2;
+            edgePos += tangent * (side * step * 22f * scale);
+            edgePos = new Vector2(
+                Math.Clamp(edgePos.X, viewport.Left + margin * 0.5f, viewport.Right - margin * 0.5f),
+                Math.Clamp(edgePos.Y, viewport.Top + margin * 0.5f, viewport.Bottom - margin * 0.5f));
+        }
+
         var s = PointerSize * 0.9f * scale;
         DrawDirectionalChevron(handle, edgePos + new Vector2(1f, 1f), dir, s, shadow);
         DrawDirectionalChevron(handle, edgePos, dir, s, color);
+
+        var badgeDims = handle.GetDimensions(_font, badge, 1f);
+        var badgePos = edgePos - dir * (s * 1.45f) - badgeDims * 0.5f;
+        handle.DrawString(_font, badgePos + new Vector2(1f, 1f), badge, shadow);
+        handle.DrawString(_font, badgePos, badge, color);
     }
 
-    private void DrawInteriorPointerHud(
+    private float DrawInteriorPointerHud(
         DrawingHandleScreen handle,
         UIBox2i viewport,
+        float topY,
         DutyTankPointerData pointer,
         Color color,
         Color shadow,
         float alpha,
         float scale)
     {
-        var text = string.IsNullOrWhiteSpace(pointer.TargetName)
-            ? Loc.GetString("duty-tank-pointer-interior-hud",
-                ("hour", pointer.Hour),
-                ("distance", pointer.DistanceMeters))
-            : Loc.GetString("duty-tank-pointer-interior-hud-target",
-                ("target", pointer.TargetName),
-                ("hour", pointer.Hour),
-                ("distance", pointer.DistanceMeters));
+        string text;
+        if (pointer.SenderRole == DutyTankCrewRole.Commander)
+        {
+            text = string.IsNullOrWhiteSpace(pointer.TargetName)
+                ? Loc.GetString("duty-tank-pointer-interior-hud",
+                    ("hour", pointer.Hour),
+                    ("distance", pointer.DistanceMeters))
+                : Loc.GetString("duty-tank-pointer-interior-hud-target",
+                    ("target", pointer.TargetName),
+                    ("hour", pointer.Hour),
+                    ("distance", pointer.DistanceMeters));
+        }
+        else
+        {
+            var sender = string.IsNullOrWhiteSpace(pointer.SenderName) ? "Экипаж" : pointer.SenderName;
+            text = string.IsNullOrWhiteSpace(pointer.TargetName)
+                ? $"{sender} указывает: на {pointer.Hour} ч, {pointer.DistanceMeters} м"
+                : $"{sender} указывает ({pointer.TargetName}): на {pointer.Hour} ч, {pointer.DistanceMeters} м";
+        }
 
         var textDims = handle.GetDimensions(_font, text, 1f);
         var padX = 10f * scale;
@@ -212,7 +339,6 @@ public sealed class DutyTankMarksOverlay : Overlay
 
         // Сверху по центру — не пересекается с прицелом (50%), QTE (64%) и селектором оружия (снизу).
         var centerX = viewport.Left + viewport.Width * 0.5f;
-        var topY = viewport.Top + 68f * scale;
         var box = new UIBox2(centerX - totalW * 0.5f, topY, centerX + totalW * 0.5f, topY + totalH);
 
         handle.DrawRect(box, HudBgColor.WithAlpha(alpha * 0.78f));
@@ -227,6 +353,8 @@ public sealed class DutyTankMarksOverlay : Overlay
         var textPos = new Vector2(box.Left + padX + chevronSpace, box.Top + (totalH - textDims.Y) * 0.5f);
         handle.DrawString(_font, textPos + new Vector2(1f, 1f), text, shadow);
         handle.DrawString(_font, textPos, text, color);
+
+        return totalH;
     }
 
     private static void DrawDirectionalChevron(DrawingHandleScreen handle, Vector2 center, Vector2 dir, float size, Color color)

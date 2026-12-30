@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using Content.Shared._Duty.Tank.Crew;
 using Content.Shared._Duty.Tank.Marks;
 using Content.Shared.GameTicking;
 using Content.Shared.Input;
@@ -28,7 +27,6 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
     private const float MinVisibleStealth = 0.5f;
 
     [Dependency] private SharedContainerSystem _container = default!;
-    [Dependency] private SharedDutyTankCrewSystem _crew = default!;
     [Dependency] private IOverlayManager _overlays = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private SharedStealthSystem _stealth = default!;
@@ -36,7 +34,7 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
     [Dependency] private SharedTransformSystem _transform = default!;
 
     private readonly Dictionary<NetEntity, List<DutyTankMarkData>> _marks = new();
-    private readonly Dictionary<NetEntity, DutyTankPointerData> _pointers = new();
+    private readonly Dictionary<NetEntity, List<DutyTankPointerData>> _pointers = new();
     private readonly List<NetEntity> _stale = new();
 
     public override void Initialize()
@@ -82,10 +80,10 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
 
     private void OnPointerUpdate(DutyTankPointerUpdateEvent ev)
     {
-        if (ev.Pointer is { } pointer)
-            _pointers[ev.Tank] = pointer;
-        else
+        if (ev.Pointers.Count == 0)
             _pointers.Remove(ev.Tank);
+        else
+            _pointers[ev.Tank] = ev.Pointers;
     }
 
     /// <summary>
@@ -134,9 +132,21 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
             _marks.Remove(tank);
 
         _stale.Clear();
-        foreach (var (tank, pointer) in _pointers)
+        foreach (var (tank, list) in _pointers)
         {
-            if (tank != inside || now >= pointer.ExpiresAt)
+            if (tank != inside)
+            {
+                _stale.Add(tank);
+                continue;
+            }
+
+            for (var i = list.Count - 1; i >= 0; i--)
+            {
+                if (now >= list[i].ExpiresAt)
+                    list.RemoveAt(i);
+            }
+
+            if (list.Count == 0)
                 _stale.Add(tank);
         }
 
@@ -148,7 +158,7 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
     private NetEntity? CurrentTankNet()
     {
         if (_player.LocalEntity is not { } local ||
-            !_crew.TryGetCrewTank(local, out var vehicle))
+            !Crew.TryGetCrewTank(local, out var vehicle))
         {
             return null;
         }
@@ -165,22 +175,29 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
         return _marks.TryGetValue(tank, out var list) ? list : null;
     }
 
-    /// <summary>Активная временная указка командира для текущего танка локального игрока.</summary>
-    public DutyTankPointerData? GetVisiblePointer()
+    /// <summary>Активные временные указки экипажа для текущего танка локального игрока.</summary>
+    public List<DutyTankPointerData>? GetVisiblePointers()
     {
         if (CurrentTankNet() is not { } tank)
             return null;
 
-        if (!_pointers.TryGetValue(tank, out var pointer))
+        if (!_pointers.TryGetValue(tank, out var list))
             return null;
 
-        if (_timing.CurTime >= pointer.ExpiresAt)
+        var now = _timing.CurTime;
+        for (var i = list.Count - 1; i >= 0; i--)
+        {
+            if (now >= list[i].ExpiresAt)
+                list.RemoveAt(i);
+        }
+
+        if (list.Count == 0)
         {
             _pointers.Remove(tank);
             return null;
         }
 
-        return pointer;
+        return list;
     }
 
     /// <summary>

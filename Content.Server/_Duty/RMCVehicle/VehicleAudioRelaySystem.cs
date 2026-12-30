@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Content.Server._Duty.Tank.Crew; // _Duty
+using Content.Shared._Duty.Tank.Boombox; // _Duty
 using Content.Shared._Duty.Tank.Crew; // _Duty
 using Content.Shared._Duty.Tank.Hatch; // _Duty
 using Content.Shared._RMC14.Vehicle;
@@ -101,6 +102,10 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
             return;
 
         if (!_relayed.Add(ent.Owner))
+            return;
+
+        // _Duty: потоки бумбокса/джукбокса не дублируем ни наружу, ни внутрь салона.
+        if (IsBoomboxAudio(ent.Owner))
             return;
 
         // _Duty: звук на карте интерьера — выпустить наружу, если люк открыт
@@ -226,7 +231,7 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
             return true;
 
         // Поток джукбокса: снаружи его играет клиентская копия бумбокса.
-        if (HasComp<JukeboxComponent>(Transform(ent).ParentUid))
+        if (IsBoomboxAudio(ent.Owner))
             return true;
 
         var specifier = new ResolvedPathSpecifier(ent.Comp.FileName);
@@ -250,6 +255,12 @@ public sealed class VehicleAudioRelaySystem : EntitySystem
         }
 
         return true;
+    }
+
+    private bool IsBoomboxAudio(EntityUid audioEntity)
+    {
+        var parent = Transform(audioEntity).ParentUid;
+        return HasComp<JukeboxComponent>(parent) || HasComp<DutyTankBoomboxComponent>(parent);
     }
 
     private static bool IsCabinOnlySound(string fileName)

@@ -19,11 +19,11 @@ namespace Content.Shared._Duty.Tank.Optics;
 /// </summary>
 public abstract class SharedDutyTankCommanderOpticsSystem : EntitySystem
 {
-    public const float MinZoomMultiplier = 1.0f;
-    public const float MaxZoomMultiplier = 1.5f;
-    public const float MaxAllowedZoom = 1.5f;
-    public const float MaxExtraPvsScale = 1.0f;
-    public const float MaxExtraCursorOffset = 8.0f;
+    public const float MinZoomMultiplier = DutyTankOpticsShared.MinZoomMultiplier;
+    public const float MaxZoomMultiplier = DutyTankOpticsShared.MaxZoomMultiplier;
+    public const float MaxAllowedZoom = DutyTankOpticsShared.MaxAllowedZoom;
+    public const float MaxExtraPvsScale = DutyTankOpticsShared.MaxCommanderExtraPvsScale;
+    public const float MaxExtraCursorOffset = DutyTankOpticsShared.MaxCommanderExtraCursorOffset;
 
     [Dependency] protected readonly SharedContentEyeSystem ContentEye = default!;
     [Dependency] protected readonly MobStateSystem MobState = default!;
@@ -45,7 +45,7 @@ public abstract class SharedDutyTankCommanderOpticsSystem : EntitySystem
         if (!ent.Comp.Active || !IsOutsideView(ent.Owner))
             return;
 
-        if (ent.Comp.Tank is { } tank && (TerminatingOrDeleted(tank) || !Modules.IsWorking(tank, DutyTankModule.Optics)))
+        if (ent.Comp.Tank is { } tank && !DutyTankOpticsShared.IsOpticsUsable(tank, EntityManager, Modules))
             return;
 
         args.Scale += Math.Clamp(ent.Comp.ExtraPvsScale, 0f, MaxExtraPvsScale);
@@ -82,13 +82,7 @@ public abstract class SharedDutyTankCommanderOpticsSystem : EntitySystem
     /// <summary>Смотрит ли игрок сейчас наружу (а не внутрь интерьера танка).</summary>
     public bool IsOutsideView(EntityUid user)
     {
-        if (TryComp<VehicleViewToggleComponent>(user, out var toggle))
-            return toggle.IsOutside;
-
-        if (!TryComp<EyeComponent>(user, out var eye) || eye.Target is not { } target || TerminatingOrDeleted(target))
-            return false;
-
-        return Transform(target).MapID != Transform(user).MapID;
+        return DutyTankOpticsShared.IsOutsideView(user, EntityManager);
     }
 
     /// <summary>Может ли игрок сейчас пользоваться командирской оптикой.</summary>
@@ -107,7 +101,7 @@ public abstract class SharedDutyTankCommanderOpticsSystem : EntitySystem
 
         if (!TryComp<VehicleWeaponsOperatorComponent>(user, out var op) ||
             op.Vehicle is not { } vehicle ||
-            TerminatingOrDeleted(vehicle) ||
+            !DutyTankOpticsShared.IsTankOperational(vehicle, EntityManager) ||
             !HasComp<VehicleEnterComponent>(vehicle))
         {
             return false;

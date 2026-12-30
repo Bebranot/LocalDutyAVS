@@ -250,6 +250,13 @@ public sealed partial class VehicleWeaponsSystem
                                 _turretPower.GetFraction(vehicle, DutyTankModule.Autoloader) < 0.5f;
         var loadMode = (byte) (!autoloaderPowered ? 0 : autoloaderDamaged ? 2 : 1);
 
+        // _Duty: сведения о роли командира и активном приказе по вооружению/боеприпасам.
+        var canIssueCommanderOrders = CanSeatIssueCommanderOrders(seat, seatComp);
+        var hasActiveOrder = TryGetActiveCommanderOrder(vehicle, out var activeOrder);
+        VehicleWeaponsSeatComponent? gunnerSeatComp = null;
+        if (canIssueCommanderOrders && TryGetPrimaryGunner(vehicle, out _, out _, out var resolvedGunnerSeat))
+            gunnerSeatComp = resolvedGunnerSeat;
+
         EntityUid? chamberedEntity = hasAutoloader ? autoloader!.ChamberedSlot : null;
         if (chamberedEntity is { } c && !Exists(c))
             chamberedEntity = null;
@@ -262,6 +269,15 @@ public sealed partial class VehicleWeaponsSystem
         {
             if (!IsWeaponHardpointCandidate(mountedSlot))
                 continue;
+
+            var canCommanderOrder = canIssueCommanderOrders &&
+                                    !hullDestroyed &&
+                                    mountedSlot.Item != null &&
+                                    !IsHardpointTypeAllowed(seatComp, mountedSlot.HardpointType) &&
+                                    (gunnerSeatComp == null || IsHardpointTypeAllowed(gunnerSeatComp, mountedSlot.HardpointType));
+            var isCommanderOrdered = hasActiveOrder &&
+                                     mountedSlot.Item != null &&
+                                     mountedSlot.Item.Value == activeOrder.MountedWeapon;
 
             entries.Add(CreateMountedSlotUiEntry(
                 mountedSlot,
@@ -277,7 +293,9 @@ public sealed partial class VehicleWeaponsSystem
                 loadMode,
                 chamberedEntity,
                 loadingTargetEntity,
-                autoloader));
+                autoloader,
+                canCommanderOrder,
+                isCommanderOrdered));
         }
 
         var canToggleStabilization = false;
@@ -316,7 +334,13 @@ public sealed partial class VehicleWeaponsSystem
             loadingTargetWeapon: loadingTargetEntity != null ? GetNetEntity(loadingTargetEntity.Value) : null,
             loadStart: hasAutoloader ? autoloader!.LoadStart : TimeSpan.Zero,
             loadEnd: hasAutoloader ? autoloader!.LoadEnd : TimeSpan.Zero,
-            loadMode: loadMode);
+            loadMode: loadMode,
+            canIssueCommanderOrders: canIssueCommanderOrders,
+            commanderOrderId: hasActiveOrder ? activeOrder.OrderId : 0,
+            commanderOrderWeapon: hasActiveOrder ? GetNetEntity(activeOrder.MountedWeapon) : null,
+            commanderOrderSlotId: hasActiveOrder ? activeOrder.SlotId : null,
+            commanderOrderStart: hasActiveOrder ? activeOrder.StartTime : TimeSpan.Zero,
+            commanderOrderEnd: hasActiveOrder ? activeOrder.EndTime : TimeSpan.Zero);
         Dirty(seat, seatComp);
     }
 
@@ -387,7 +411,9 @@ public sealed partial class VehicleWeaponsSystem
         byte loadMode,
         EntityUid? chamberedEntity,
         EntityUid? loadingTargetEntity,
-        DutyTankAutoloaderComponent? autoloader)
+        DutyTankAutoloaderComponent? autoloader,
+        bool canCommanderOrder,
+        bool isCommanderOrdered)
     {
         var slotAllowed = operatorSeatComp == null || IsHardpointTypeAllowed(operatorSeatComp, mountedSlot.HardpointType);
         var sharedSelection = IsSharedHardpointType(mountedSlot.HardpointType);
@@ -539,7 +565,9 @@ public sealed partial class VehicleWeaponsSystem
             isChambered,
             isLoadingTarget,
             loadState,
-            usesAutoloader ? loadMode : (byte) 1);
+            usesAutoloader ? loadMode : (byte) 1,
+            canCommanderOrder,
+            isCommanderOrdered);
     }
 
     private (string? ShortName, string? IconPath, string? IconState, VehicleWeaponRole Role) ResolveWeaponPresentation(

@@ -62,7 +62,23 @@ public sealed partial class DutyTankAutoloaderSystem : EntitySystem
         SubscribeLocalEvent<DutyTankAutoloaderComponent, ComponentShutdown>(OnLoaderShutdown);
         SubscribeLocalEvent<DutyTankAutoloaderComponent, EntityTerminatingEvent>(OnLoaderTerminating);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        SubscribeLocalEvent<DutyTankWeaponSelectedEvent>(OnWeaponSelectedEvent);
         SubscribeNetworkEvent<DutyTankAutoloaderQteAttemptEvent>(OnQteAttempt);
+    }
+
+    private void OnWeaponSelectedEvent(ref DutyTankWeaponSelectedEvent ev)
+    {
+        if (_net.IsClient)
+            return;
+
+        _lastSelectedWeapons[ev.Operator] = ev.MountedWeapon;
+        if (!HasComp<DutyTankCannonComponent>(ev.MountedWeapon))
+            return;
+
+        if (!TryGetLoader(ev.MountedWeapon, out var turretUid, out var auto, out var tank))
+            return;
+
+        OnSelected((turretUid, auto), tank, ev.MountedWeapon, suppressUiRefresh: ev.SuppressUiRefresh);
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
@@ -212,7 +228,7 @@ public sealed partial class DutyTankAutoloaderSystem : EntitySystem
         }
     }
 
-    private void OnSelected(Entity<DutyTankAutoloaderComponent> loader, EntityUid tank, EntityUid cannon)
+    private void OnSelected(Entity<DutyTankAutoloaderComponent> loader, EntityUid tank, EntityUid cannon, bool suppressUiRefresh = false)
     {
         var auto = loader.Comp;
         if (auto.ChamberedSlot == cannon || auto.LoadingTarget == cannon)
@@ -221,10 +237,10 @@ public sealed partial class DutyTankAutoloaderSystem : EntitySystem
         if (GetAmmo(cannon) <= 0)
             return;
 
-        if (TryChamberInitially(loader, cannon, tank))
+        if (TryChamberInitially(loader, cannon, tank, suppressUiRefresh))
             return;
 
-        StartLoading(loader, tank, cannon);
+        StartLoading(loader, tank, cannon, suppressUiRefresh);
     }
 
     private void OnAttemptShoot(Entity<DutyTankCannonComponent> ent, ref AttemptShootEvent args)
@@ -450,7 +466,7 @@ public sealed partial class DutyTankAutoloaderSystem : EntitySystem
     /// Первый раз (в стволе ничего не было и не заряжалось) считаем снаряд заряженным сразу: экипаж зарядил до боя.
     /// События Loading/Loaded при этом не поднимаются.
     /// </summary>
-    private bool TryChamberInitially(Entity<DutyTankAutoloaderComponent> loader, EntityUid cannon, EntityUid tank)
+    private bool TryChamberInitially(Entity<DutyTankAutoloaderComponent> loader, EntityUid cannon, EntityUid tank, bool suppressUiRefresh = false)
     {
         var auto = loader.Comp;
 
@@ -470,11 +486,12 @@ public sealed partial class DutyTankAutoloaderSystem : EntitySystem
         ResetQteFields(auto);
         if (!TerminatingOrDeleted(loader.Owner))
             Dirty(loader.Owner, auto);
-        _weapons.RefreshVehicleWeaponsUi(tank);
+        if (!suppressUiRefresh)
+            _weapons.RefreshVehicleWeaponsUi(tank);
         return true;
     }
 
-    private void StartLoading(Entity<DutyTankAutoloaderComponent> loader, EntityUid tank, EntityUid cannon)
+    private void StartLoading(Entity<DutyTankAutoloaderComponent> loader, EntityUid tank, EntityUid cannon, bool suppressUiRefresh = false)
     {
         var auto = loader.Comp;
 
@@ -516,7 +533,8 @@ public sealed partial class DutyTankAutoloaderSystem : EntitySystem
             RaiseLocalEvent(ref loading);
         }
 
-        _weapons.RefreshVehicleWeaponsUi(tank);
+        if (!suppressUiRefresh)
+            _weapons.RefreshVehicleWeaponsUi(tank);
     }
 
     private void CancelIfLoading(Entity<DutyTankAutoloaderComponent> loader, DutyTankLoadCancelReason reason, bool notifyUi)

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using Content.Shared._Duty.Tank.Crew;
 using Robust.Shared.Map;
 using Robust.Shared.Serialization;
 
@@ -44,29 +45,32 @@ public sealed class DutyTankMarksUpdateEvent : EntityEventArgs
 public readonly record struct DutyTankMarkData(int Number, NetCoordinates Coordinates, TimeSpan ExpiresAt);
 
 /// <summary>
-/// Временная указка командира (Shift+СКМ) для текущего экипажа танка.
-/// Передаётся только сессиям экипажа без спавна сетевой сущности в общем PVS.
+/// Активные временные указки экипажа (Shift+СКМ) для текущего экипажа танка.
+/// Передаются только сессиям экипажа без спавна сетевой сущности в общем PVS.
 /// </summary>
 [Serializable, NetSerializable]
 public sealed class DutyTankPointerUpdateEvent : EntityEventArgs
 {
     public NetEntity Tank;
-    public DutyTankPointerData? Pointer;
+    public List<DutyTankPointerData> Pointers;
 
-    public DutyTankPointerUpdateEvent(NetEntity tank, DutyTankPointerData? pointer)
+    public DutyTankPointerUpdateEvent(NetEntity tank, List<DutyTankPointerData> pointers)
     {
         Tank = tank;
-        Pointer = pointer;
+        Pointers = pointers;
     }
 }
 
 /// <summary>
-/// Данные временной указки командира.
+/// Данные одной временной указки члена экипажа.
 /// Для внутреннего вида передаются предвычисленные относительный угол, час и дистанция,
 /// чтобы клиент никогда не проецировал внешние мировые координаты на карту интерьера.
 /// </summary>
 [Serializable, NetSerializable]
 public readonly record struct DutyTankPointerData(
+    NetEntity Sender,
+    DutyTankCrewRole SenderRole,
+    string SenderName,
     NetCoordinates Coordinates,
     NetEntity? TargetEntity,
     int Hour,

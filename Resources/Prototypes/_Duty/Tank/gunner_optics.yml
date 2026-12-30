@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Действие «Прицел наводчика» (дальнобойная оптика Сосна-У) для места наводчика Т-90М.
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionTankGunnerOptics
+  name: Gunner Sight
+  description: Toggle the gunner's long-range stabilized sight (Sosna-U) tied to the selected turret weapon.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    useDelay: 0.35
+    priority: 11
+  - type: Sprite
+    sprite: _Duty/Tank/gunner_optics.rsi
+    layers:
+    - state: off
+      map: ["enum.ActionVisuals.Icon"]
+    - state: on
+      map: ["enum.ActionVisuals.IconToggled"]
+      visible: false
+  - type: InstantAction
+    event: !type:DutyTankGunnerOpticsActionEvent

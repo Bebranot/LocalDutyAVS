@@ -84,7 +84,27 @@ SPDX-License-Identifier: MIT
                               Orientation="Vertical"
                               SeparationOverride="2"
                               Visible="False">
+                    <Label Name="OtherGroupLabel"
+                           Access="Public"
+                           Text=""
+                           FontColorOverride="#9EA792"/>
                     <BoxContainer Name="OtherRow"
+                                  Access="Public"
+                                  Orientation="Horizontal"
+                                  SeparationOverride="5"/>
+                </BoxContainer>
+
+                <!-- _Duty: отдельная секция собственного оружия командира (не путать с приказами наводчику) -->
+                <BoxContainer Name="OwnWeaponGroup"
+                              Access="Public"
+                              Orientation="Vertical"
+                              SeparationOverride="2"
+                              Visible="False">
+                    <Label Name="OwnWeaponGroupLabel"
+                           Access="Public"
+                           Text=""
+                           FontColorOverride="#F0A81E"/>
+                    <BoxContainer Name="OwnWeaponRow"
                                   Access="Public"
                                   Orientation="Horizontal"
                                   SeparationOverride="5"/>
@@ -92,12 +112,85 @@ SPDX-License-Identifier: MIT
             </BoxContainer>
         </PanelContainer>
 
-        <!-- Компактная боевая плашка состояния (всегда видна над хотбаром у наводчика/командира) -->
-        <PanelContainer Name="CompactBar"
+        <!-- _Duty: плашка ответа сервера командиру (принято / уже выбрано / отказ) -->
+        <PanelContainer Name="OrderFeedbackPanel"
                         Access="Public"
-                        MouseFilter="Stop"
-                        MinSize="372 52"
+                        Visible="False"
+                        MouseFilter="Ignore"
                         HorizontalAlignment="Center">
+            <Label Name="OrderFeedbackLabel"
+                   Access="Public"
+                   Margin="8 3 8 3"
+                   Text=""
+                   FontColorOverride="#FFD6D2"
+                   HorizontalAlignment="Center"
+                   MouseFilter="Ignore"/>
+        </PanelContainer>
+
+        <!-- _Duty: индикатор активного приказа командира (читаем даже при закрытом отсеке вооружения) -->
+        <PanelContainer Name="OrderBannerOuter"
+                        Access="Public"
+                        Visible="False"
+                        MouseFilter="Ignore"
+                        HorizontalAlignment="Center">
+            <PanelContainer Name="OrderBannerInner"
+                            Access="Public"
+                            Margin="2 2 2 2"
+                            MinSize="248 0"
+                            MouseFilter="Ignore">
+                <BoxContainer Orientation="Vertical"
+                              SeparationOverride="2"
+                              MouseFilter="Ignore">
+                    <BoxContainer Orientation="Horizontal"
+                                  Margin="8 3 8 1"
+                                  SeparationOverride="6"
+                                  VerticalAlignment="Center"
+                                  MouseFilter="Ignore">
+                        <PanelContainer Name="OrderBannerLamp"
+                                        Access="Public"
+                                        MinSize="8 8"
+                                        MaxSize="8 8"
+                                        VerticalAlignment="Center"
+                                        MouseFilter="Ignore"/>
+                        <Label Name="OrderBannerLabel"
+                               Access="Public"
+                               Text=""
+                               FontColorOverride="#FFF5F3"
+                               HorizontalExpand="True"
+                               VerticalAlignment="Center"
+                               MouseFilter="Ignore"/>
+                        <Label Name="OrderBannerTimerLabel"
+                               Access="Public"
+                               Text=""
+                               FontColorOverride="#FFD6D2"
+                               VerticalAlignment="Center"
+                               MouseFilter="Ignore"/>
+                    </BoxContainer>
+                    <ProgressBar Name="OrderBannerProgress"
+                                 Access="Public"
+                                 MinValue="0"
+                                 MaxValue="1"
+                                 Value="1"
+                                 MinSize="0 3"
+                                 MaxSize="9999 3"
+                                 HorizontalExpand="True"
+                                 MouseFilter="Ignore"/>
+                </BoxContainer>
+            </PanelContainer>
+        </PanelContainer>
+
+        <!-- Компактная боевая плашка состояния (всегда видна над хотбаром у наводчика/командира) -->
+        <!-- _Duty: постоянный прозрачный ореол исключает сдвиг плашки при появлении красного свечения приказа -->
+        <PanelContainer Name="CompactBarGlowFrame"
+                        Access="Public"
+                        MouseFilter="Ignore"
+                        HorizontalAlignment="Center">
+            <PanelContainer Name="CompactBar"
+                            Access="Public"
+                            Margin="2 2 2 2"
+                            MouseFilter="Stop"
+                            MinSize="372 52"
+                            HorizontalAlignment="Center">
             <BoxContainer Orientation="Horizontal"
                           Margin="6 5 6 5"
                           SeparationOverride="7"
@@ -203,6 +296,7 @@ SPDX-License-Identifier: MIT
                         VerticalAlignment="Center"
                         MouseFilter="Stop"/>
             </BoxContainer>
+            </PanelContainer>
         </PanelContainer>
     </BoxContainer>
 </controls:VehicleWeaponsMenu>

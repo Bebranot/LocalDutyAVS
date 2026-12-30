@@ -4,13 +4,13 @@
 
 using System.Numerics;
 using Content.Client.Movement.Systems;
-using Content.Shared._Duty.Tank.Modules;
 using Content.Shared._Duty.Tank.Optics;
 using Content.Shared.Camera;
+using Content.Shared.GameTicking;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.Player;
-using Robust.Shared.Map;
+using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
 namespace Content.Client._Duty.Tank.Optics;
@@ -21,6 +21,8 @@ namespace Content.Client._Duty.Tank.Optics;
 /// </summary>
 public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOpticsSystem
 {
+    private const float MaxDisturbanceDurationSeconds = 1.5f;
+
     [Dependency] private readonly IClyde _clyde = default!;
     [Dependency] private readonly ContentEyeSystem _contentEye = default!;
     [Dependency] private readonly IEyeManager _eyeManager = default!;
@@ -29,19 +31,22 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
     [Dependency] private readonly IPlayerManager _player = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
 
-    private const float ReferenceRate = 60f;
-    private const float MaxStepSeconds = 0.1f;
-    private const float EdgeOffset = 0.9f;
-
     private Vector2 _currentOffset;
     private TimeSpan _lastSampleTime;
     private EntityUid? _trackedUser;
+    private TimeSpan _disturbanceStart;
+    private TimeSpan _disturbanceEnd;
+    private float _disturbanceIntensity;
 
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<DutyTankCommanderOpticsUserComponent, GetEyeOffsetEvent>(OnGetEyeOffset);
+        SubscribeLocalEvent<DutyTankCommanderOpticsUserComponent, DutyTankOpticsDisturbanceEvent>(OnDisturbanceUser);
+        SubscribeLocalEvent<DutyTankOpticsDisturbanceEvent>(OnDisturbanceBroadcast);
+        SubscribeLocalEvent<LocalPlayerDetachedEvent>(OnLocalPlayerDetached);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         _overlays.AddOverlay(new DutyTankCommanderOpticsOverlay(this));
     }
 
@@ -53,11 +58,57 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
         ResetOffset();
     }
 
+    private void OnLocalPlayerDetached(LocalPlayerDetachedEvent args)
+    {
+        var prev = _trackedUser;
+        ResetOffset();
+        if (prev is { } prevUid && TryComp<EyeComponent>(prevUid, out var prevEye))
+            _contentEye.UpdateEyeOffset((prevUid, prevEye));
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent ev)
+    {
+        ResetOffset();
+    }
+
+    private void OnDisturbanceUser(Entity<DutyTankCommanderOpticsUserComponent> ent, ref DutyTankOpticsDisturbanceEvent args)
+    {
+        if (_player.LocalEntity != ent.Owner || !ent.Comp.Active || ent.Comp.Tank != args.Tank)
+            return;
+
+        TriggerDisturbance(args.Intensity, args.Duration);
+    }
+
+    private void OnDisturbanceBroadcast(ref DutyTankOpticsDisturbanceEvent args)
+    {
+        if (!TryGetActiveOptics(out _, out var comp) || comp.Tank != args.Tank)
+            return;
+
+        TriggerDisturbance(args.Intensity, args.Duration);
+    }
+
+    private void TriggerDisturbance(float intensity, float duration)
+    {
+        var clampedIntensity = Math.Clamp(intensity, 0f, 1f);
+        var clampedDuration = Math.Clamp(duration, 0.05f, MaxDisturbanceDurationSeconds);
+        if (clampedIntensity <= 0.01f)
+            return;
+
+        var now = _timing.RealTime;
+        var current = DutyTankOpticsClientHelper.EvaluateDisturbance(now, _disturbanceStart, _disturbanceEnd, _disturbanceIntensity);
+        if (clampedIntensity < current && now < _disturbanceEnd)
+            return;
+
+        _disturbanceStart = now;
+        _disturbanceEnd = now + TimeSpan.FromSeconds(clampedDuration);
+        _disturbanceIntensity = clampedIntensity;
+    }
+
     public override void Update(float frameTime)
     {
         if (!TryGetActiveOptics(out var user, out _))
         {
-            if (_trackedUser != null || _currentOffset != Vector2.Zero)
+            if (_trackedUser != null || _currentOffset != Vector2.Zero || _disturbanceIntensity > 0f)
             {
                 var prev = _trackedUser;
                 ResetOffset();
@@ -81,57 +132,36 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
             return;
         }
 
-        if (ent.Comp.Tank is { } tank && (TerminatingOrDeleted(tank) || !Modules.IsWorking(tank, DutyTankModule.Optics)))
+        if (ent.Comp.Tank is { } tank && !DutyTankOpticsShared.IsOpticsUsable(tank, EntityManager, Modules))
         {
             ResetOffset();
             return;
         }
 
-        args.Offset += ComputeCursorOffset(ent.Comp);
-    }
+        var maxOffset = Math.Clamp(ent.Comp.ExtraCursorOffset, 0f, MaxExtraCursorOffset);
+        var target = DutyTankOpticsClientHelper.ComputeCursorTargetOffset(
+            _clyde,
+            _eyeManager,
+            _inputManager,
+            maxOffset,
+            _currentOffset);
+        _currentOffset = DutyTankOpticsClientHelper.StepTowards(
+            _currentOffset,
+            target,
+            ent.Comp.CursorOffsetSpeed,
+            ref _lastSampleTime,
+            _timing.RealTime);
 
-    private Vector2 ComputeCursorOffset(DutyTankCommanderOpticsUserComponent comp)
-    {
-        var maxOffset = Math.Clamp(comp.ExtraCursorOffset, 0f, MaxExtraCursorOffset);
-        var mousePos = _inputManager.MouseScreenPosition;
-        if (mousePos.Window == WindowId.Invalid)
-            return _currentOffset;
+        var disturbance = DutyTankOpticsClientHelper.EvaluateDisturbance(
+            _timing.RealTime,
+            _disturbanceStart,
+            _disturbanceEnd,
+            _disturbanceIntensity);
+        var disturbanceOffset = DutyTankOpticsClientHelper.ComputeDisturbanceWave(
+            _timing.RealTime,
+            disturbance * DutyTankOpticsClientHelper.MaxDisturbanceWorldOffset);
 
-        var screenSize = _clyde.MainWindow.Size;
-        var minValue = MathF.Min(screenSize.X / 2f, screenSize.Y / 2f) * EdgeOffset;
-        if (minValue <= 0f)
-            return _currentOffset;
-
-        var normalized = new Vector2(
-            -(mousePos.X - screenSize.X / 2f) / minValue,
-            (mousePos.Y - screenSize.Y / 2f) / minValue);
-
-        var eyeRotation = _eyeManager.CurrentEye.Rotation;
-        var target = Vector2.Transform(
-            normalized,
-            System.Numerics.Quaternion.CreateFromAxisAngle(-Vector3.UnitZ, (float) eyeRotation.Opposite().Theta));
-
-        target *= maxOffset;
-        if (target.Length() > maxOffset)
-            target = target.Normalized() * maxOffset;
-
-        var now = _timing.RealTime;
-        var dt = _lastSampleTime != TimeSpan.Zero
-            ? Math.Clamp((float) (now - _lastSampleTime).TotalSeconds, 0f, MaxStepSeconds)
-            : 1f / ReferenceRate;
-        _lastSampleTime = now;
-
-        if (_currentOffset != target)
-        {
-            var maxStep = Math.Max(0.05f, comp.CursorOffsetSpeed) * ReferenceRate * dt;
-            var delta = target - _currentOffset;
-            if (delta.Length() > maxStep)
-                delta = delta.Normalized() * maxStep;
-
-            _currentOffset += delta;
-        }
-
-        return _currentOffset;
+        args.Offset += _currentOffset + disturbanceOffset;
     }
 
     private void ResetOffset()
@@ -139,6 +169,9 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
         _currentOffset = Vector2.Zero;
         _lastSampleTime = TimeSpan.Zero;
         _trackedUser = null;
+        _disturbanceStart = TimeSpan.Zero;
+        _disturbanceEnd = TimeSpan.Zero;
+        _disturbanceIntensity = 0f;
     }
 
     /// <summary>Возвращает активного командира и параметры оптики, если она сейчас реально работает на внешний обзор.</summary>
@@ -158,7 +191,7 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
             return false;
         }
 
-        if (found.Tank is { } tank && (TerminatingOrDeleted(tank) || !Modules.IsWorking(tank, DutyTankModule.Optics)))
+        if (found.Tank is { } tank && !DutyTankOpticsShared.IsOpticsUsable(tank, EntityManager, Modules))
             return false;
 
         user = local;

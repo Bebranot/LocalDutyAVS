@@ -4,6 +4,7 @@
 
 using Content.Server._Duty.Tank.Crew;
 using Content.Shared._Duty.Tank.Audio;
+using Content.Shared._Duty.Tank.Damage;
 using Content.Shared._Duty.Tank.Engine;
 using Content.Shared._Duty.Tank.Turret;
 using Content.Shared._RMC14.Vehicle;
@@ -279,7 +280,10 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
         }
         else if (big)
         {
-            exterior = cfg.HitNoPenBig;
+            if (TryComp<DutyTankDamageComponent>(tank, out var dmgCfg) && dmgCfg.ArmorClangHeavySounds.Count > 0)
+                exterior = _random.Pick(dmgCfg.ArmorClangHeavySounds);
+            else
+                exterior = cfg.HitNoPenBig;
         }
         else if (!explosive)
         {
@@ -298,12 +302,16 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
             PlayCrew(tank, cfg.HitInsideBig, 0f, duckable: true, duckWeight: 0.25f);
             if (cfg.ArmorPenInt.Count > 0)
                 PlayCrew(tank, _random.Pick(cfg.ArmorPenInt), -1f, duckable: true, duckWeight: 0.25f);
+            if (TryComp<DutyTankDamageComponent>(tank, out var ripCfg) && ripCfg.ArmorPenRipSounds.Count > 0)
+                PlayCrew(tank, _random.Pick(ripCfg.ArmorPenRipSounds), -2f, duckable: true, duckWeight: 0.35f);
             PlayCrew(tank, cfg.ArmorPenBell, -3f, duckable: true, duckWeight: 0.25f);
             _pending.Add(new Pending(now + SparksDelay, tank, cfg.SparksInside, -4f, Duckable: true, DuckWeight: 0.6f));
         }
         else
         {
             PlayCrew(tank, cfg.HitInside, big ? -2f : -8f, duckable: true, duckWeight: 0.6f);
+            if (big && TryComp<DutyTankDamageComponent>(tank, out var clangCfg) && clangCfg.ArmorClangHeavySounds.Count > 0)
+                PlayCrew(tank, _random.Pick(clangCfg.ArmorClangHeavySounds), -7f, duckable: true, duckWeight: 0.55f);
         }
     }
 
@@ -359,6 +367,15 @@ public sealed partial class DutyTankCombatAudioSystem : EntitySystem
             .WithMaxDistance(HitRange + 15f)
             .WithReferenceDistance(6f));
         PlayCrew(tank, sound, 0f, duckable: false, duckWeight: 0f);
+    }
+
+    /// <summary>Короткое искрение при выводе из строя оптики или электроники.</summary>
+    public void PlayModuleSparks(EntityUid tank)
+    {
+        if (TerminatingOrDeleted(tank) || !TryComp(tank, out DutyTankAudioComponent? cfg))
+            return;
+
+        PlayCrew(tank, cfg.SparksInside, -3f, duckable: true, duckWeight: 0.7f);
     }
 
     /// <summary>Залп дымовых гранат: щелчок пусковых в башне и хлопок для дальних слушателей.</summary>

@@ -46,12 +46,47 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
     private static readonly Color LampRed = Color.FromHex("#E03A2E");
     private static readonly Color LampFlash = Color.FromHex("#FF6E5C");
     private static readonly Color BarBg = Color.FromHex("#0B0E0A");
+    private static readonly Color OrderGlowOuter = Color.FromHex("#FF2B20");
+    private static readonly Color OrderGlowInner = Color.FromHex("#FF4A3D");
+    private static readonly Color OrderRibbonBg = Color.FromHex("#C92018");
+    private static readonly Color OrderBannerBg = Color.FromHex("#2A0E0DF2");
+    private static readonly Color OrderFeedbackRejectBg = Color.FromHex("#3A1513F0");
+    private static readonly Color OrderFeedbackOkBg = Color.FromHex("#1B2E19F0");
+    private static readonly Color OrderTextBright = Color.FromHex("#FFF5F3");
+    private static readonly Color OrderTextSoft = Color.FromHex("#FFD6D2");
+    private static readonly Color OrderProgressTrack = Color.FromHex("#1B0908");
+    private static readonly Color OwnWeaponBg = Color.FromHex("#262218F0");
+    private static readonly Color OwnWeaponBorder = Color.FromHex("#C9962E");
 
     // Отступ нижней кромки плашки от нижнего края экрана (над хотбаром SS14 в виртуальных DIP).
     private const float BottomHotbarClearance = 84f;
     private const float ScreenEdgePadding = 8f;
     private const float DrawerAutoCloseDelaySeconds = 3.0f;
     private const float DrawerFadeDurationSeconds = 0.22f;
+    private const float OrderFeedbackDurationSeconds = 3.5f;
+
+    private sealed class OrderedTileVisual
+    {
+        public readonly StyleBoxFlat OuterGlow;
+        public readonly StyleBoxFlat InnerGlow;
+        public readonly StyleBoxFlat RibbonStyle;
+        public readonly Label RibbonLabel;
+        public readonly ProgressBar ProgressBar;
+
+        public OrderedTileVisual(
+            StyleBoxFlat outerGlow,
+            StyleBoxFlat innerGlow,
+            StyleBoxFlat ribbonStyle,
+            Label ribbonLabel,
+            ProgressBar progressBar)
+        {
+            OuterGlow = outerGlow;
+            InnerGlow = innerGlow;
+            RibbonStyle = ribbonStyle;
+            RibbonLabel = ribbonLabel;
+            ProgressBar = progressBar;
+        }
+    }
 
     private enum DrawerVisualState : byte
     {
@@ -61,6 +96,7 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
     }
 
     public event Action<NetEntity?, bool>? OnSelect;
+    public event Action<NetEntity?>? OnOrder;
     public event Action<bool>? OnToggleStabilization;
     public event Action<bool>? OnToggleAutoTurret;
 
@@ -71,6 +107,7 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
     private readonly SpriteSystem _sprites;
     private readonly List<VehicleWeaponsUiEntry> _hardpoints = new();
     private readonly List<ContainerButton> _tileButtons = new();
+    private readonly List<OrderedTileVisual> _orderedTileVisuals = new();
 
     // Кэшированные StyleBoxFlat — никаких лишних аллокаций в FrameUpdate.
     private readonly StyleBoxFlat _barFgStyle = new();
@@ -99,6 +136,38 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         BorderColor = BorderSteel,
         BorderThickness = new Thickness(1f),
     };
+    private readonly StyleBoxFlat _compactGlowStyle = new()
+    {
+        BackgroundColor = Color.Transparent,
+        BorderColor = Color.Transparent,
+        BorderThickness = new Thickness(2f),
+    };
+    private readonly StyleBoxFlat _orderBannerOuterStyle = new()
+    {
+        BackgroundColor = Color.Transparent,
+        BorderColor = Color.Transparent,
+        BorderThickness = new Thickness(2f),
+    };
+    private readonly StyleBoxFlat _orderBannerInnerStyle = new()
+    {
+        BackgroundColor = OrderBannerBg,
+        BorderColor = OrderGlowInner,
+        BorderThickness = new Thickness(1.5f),
+    };
+    private readonly StyleBoxFlat _orderBannerLampStyle = new()
+    {
+        BackgroundColor = OrderGlowInner,
+        BorderColor = Color.Transparent,
+        BorderThickness = new Thickness(0f),
+    };
+    private readonly StyleBoxFlat _orderBannerProgressBg = new() { BackgroundColor = OrderProgressTrack };
+    private readonly StyleBoxFlat _orderBannerProgressFg = new() { BackgroundColor = OrderGlowInner };
+    private readonly StyleBoxFlat _orderFeedbackStyle = new()
+    {
+        BackgroundColor = OrderFeedbackRejectBg,
+        BorderColor = OrderGlowInner,
+        BorderThickness = new Thickness(1.5f),
+    };
 
     private bool _suppressStabilization;
     private DrawerVisualState _drawerState = DrawerVisualState.Closed;
@@ -118,6 +187,18 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
     private TimeSpan _loadStart;
     private TimeSpan _loadEnd;
     private byte _loadMode = 1;
+
+    // _Duty: состояние активного приказа командира (авторитетное время сервера, не перезапускается на клиенте).
+    private bool _canIssueCommanderOrders;
+    private uint _commanderOrderId;
+    private NetEntity? _commanderOrderWeapon;
+    private string? _commanderOrderSlotId;
+    private TimeSpan _commanderOrderStart;
+    private TimeSpan _commanderOrderEnd;
+    private bool _wasCommanderOrderActive;
+    private string? _orderFeedbackText;
+    private VehicleWeaponOrderFeedbackKind _orderFeedbackKind;
+    private TimeSpan _orderFeedbackUntil;
 
     private NetEntity? _selectedMountedEntity;
     private NetEntity? _pendingSelectEntity;
@@ -139,6 +220,13 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         _sprites = _entManager.System<SpriteSystem>();
 
         CompactBar.PanelOverride = _panelStyle;
+        CompactBarGlowFrame.PanelOverride = _compactGlowStyle;
+        OrderBannerOuter.PanelOverride = _orderBannerOuterStyle;
+        OrderBannerInner.PanelOverride = _orderBannerInnerStyle;
+        OrderBannerLamp.PanelOverride = _orderBannerLampStyle;
+        OrderBannerProgress.BackgroundStyleBoxOverride = _orderBannerProgressBg;
+        OrderBannerProgress.ForegroundStyleBoxOverride = _orderBannerProgressFg;
+        OrderFeedbackPanel.PanelOverride = _orderFeedbackStyle;
         DrawerPanel.PanelOverride = _panelStyle;
         ActiveIconWell.PanelOverride = _iconWellStyle;
         DrawerBreechChip.PanelOverride = _breechChipStyle;
@@ -148,6 +236,8 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         DrawerTitleLabel.Text = Loc.GetString("duty-tank-weapons-drawer-title");
         MainGunGroupLabel.Text = Loc.GetString("duty-tank-weapons-group-main");
         SecondaryGroupLabel.Text = Loc.GetString("duty-tank-weapons-group-mg");
+        OtherGroupLabel.Text = string.Empty;
+        OwnWeaponGroupLabel.Text = "СВОЁ ОРУЖИЕ (ВЫБОР)";
         ExpandToggle.ToolTip = Loc.GetString("duty-tank-weapons-tooltip-toggle");
         StabilizationToggle.ToolTip = Loc.GetString("duty-tank-weapons-tooltip-stab");
         StabilizationToggle.Text = Loc.GetString("duty-tank-weapons-toggle-stab");
@@ -173,6 +263,7 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
 
     protected override void Dispose(bool disposing)
     {
+        ClearCommanderOrderState(clearFeedback: true);
         CollapseDrawerImmediate();
         UnsubscribeInput();
         UnregisterInputGuard();
@@ -181,6 +272,7 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
 
     public override void Close()
     {
+        ClearCommanderOrderState(clearFeedback: true);
         CollapseDrawerImmediate();
         UnsubscribeInput();
         UnregisterInputGuard();
@@ -447,6 +539,7 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         {
             _lastVehicle = state.Vehicle;
             _pendingSelectEntity = null;
+            ClearCommanderOrderState(clearFeedback: true);
             CollapseDrawerImmediate();
         }
 
@@ -462,6 +555,25 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         _loadStart = state.LoadStart;
         _loadEnd = state.LoadEnd;
         _loadMode = state.LoadMode;
+
+        // _Duty: строго принимаем авторитетное состояние приказа сервера (сброс при null или истечении).
+        _canIssueCommanderOrders = state.CanIssueCommanderOrders;
+        if (state.CommanderOrderWeapon != null &&
+            state.CommanderOrderEnd > TimeSpan.Zero &&
+            _timing.CurTime < state.CommanderOrderEnd)
+        {
+            _commanderOrderId = state.CommanderOrderId;
+            _commanderOrderWeapon = state.CommanderOrderWeapon;
+            _commanderOrderSlotId = state.CommanderOrderSlotId;
+            _commanderOrderStart = state.CommanderOrderStart;
+            _commanderOrderEnd = state.CommanderOrderEnd;
+        }
+        else
+        {
+            ClearCommanderOrderState(clearFeedback: false);
+        }
+
+        UpdateDrawerHeaderLabels();
 
         _suppressStabilization = true;
         StabilizationToggle.Visible = state.CanToggleStabilization;
@@ -491,15 +603,117 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
 
         // Показываем интерфейс вооружения только местам с правом доступа к UI (наводчик/командир).
         Visible = _allowUiSelection;
+        if (!_allowUiSelection)
+            ClearCommanderOrderState(clearFeedback: true);
 
         if (!CanExpandDrawer())
             CollapseDrawerImmediate();
         else
             UpdateExpandToggleVisual();
 
+        _wasCommanderOrderActive = IsCommanderOrderActive(out _, out _);
         RebuildDrawerTiles();
         UpdateLiveDisplay();
         ReanchorToBottomCenter(force: false);
+    }
+
+    public void ShowOrderFeedback(VehicleWeaponOrderFeedbackKind kind, string message, NetEntity? mountedEntity)
+    {
+        _ = mountedEntity;
+
+        if (!Visible || !_allowUiSelection || string.IsNullOrWhiteSpace(message))
+            return;
+
+        _orderFeedbackKind = kind;
+        _orderFeedbackText = message.Trim();
+        _orderFeedbackUntil = _timing.CurTime + TimeSpan.FromSeconds(OrderFeedbackDurationSeconds);
+        UpdateOrderIndicators();
+        ReanchorToBottomCenter(force: false);
+    }
+
+    private void ClearCommanderOrderState(bool clearFeedback)
+    {
+        _commanderOrderId = 0;
+        _commanderOrderWeapon = null;
+        _commanderOrderSlotId = null;
+        _commanderOrderStart = TimeSpan.Zero;
+        _commanderOrderEnd = TimeSpan.Zero;
+        _wasCommanderOrderActive = false;
+        _orderedTileVisuals.Clear();
+
+        if (clearFeedback)
+        {
+            _orderFeedbackText = null;
+            _orderFeedbackUntil = TimeSpan.Zero;
+        }
+    }
+
+    private void UpdateDrawerHeaderLabels()
+    {
+        if (_canIssueCommanderOrders)
+        {
+            DrawerTitleLabel.Text = "КОМАНДИР · ПРИКАЗ / ОРУЖИЕ";
+            MainGunGroupLabel.Text = $"{Loc.GetString("duty-tank-weapons-group-main")} · ПРИКАЗ НАВОДЧИКУ";
+            SecondaryGroupLabel.Text = "СПАРЕННЫЙ · ПРИКАЗ НАВОДЧИКУ";
+            OtherGroupLabel.Text = "ПРОЧЕЕ · ПРИКАЗ НАВОДЧИКУ";
+            OwnWeaponGroupLabel.Text = "СВОЁ ОРУЖИЕ (ВЫБОР И ОГОНЬ)";
+            return;
+        }
+
+        DrawerTitleLabel.Text = Loc.GetString("duty-tank-weapons-drawer-title");
+        MainGunGroupLabel.Text = Loc.GetString("duty-tank-weapons-group-main");
+        SecondaryGroupLabel.Text = Loc.GetString("duty-tank-weapons-group-mg");
+        OtherGroupLabel.Text = string.Empty;
+    }
+
+    private bool IsCommanderOrderActive(out float remainingSeconds, out float progress)
+    {
+        remainingSeconds = 0f;
+        progress = 0f;
+
+        if (_commanderOrderWeapon == null || _commanderOrderEnd <= TimeSpan.Zero)
+            return false;
+
+        var now = _timing.CurTime;
+        if (now >= _commanderOrderEnd)
+            return false;
+
+        var rem = (_commanderOrderEnd - now).TotalSeconds;
+        var total = _commanderOrderEnd > _commanderOrderStart
+            ? (_commanderOrderEnd - _commanderOrderStart).TotalSeconds
+            : VehicleWeaponsOrderDefaults.Duration.TotalSeconds;
+        total = Math.Max(0.1, total);
+
+        remainingSeconds = (float) Math.Max(0.0, rem);
+        progress = (float) Math.Clamp(rem / total, 0.0, 1.0);
+        return true;
+    }
+
+    private bool IsCommanderOrderTarget(VehicleWeaponsUiEntry entry)
+    {
+        if (!IsCommanderOrderActive(out _, out _))
+            return false;
+
+        if (entry.MountedEntity != null && _commanderOrderWeapon != null)
+            return entry.MountedEntity == _commanderOrderWeapon;
+
+        return !string.IsNullOrEmpty(_commanderOrderSlotId) &&
+               string.Equals(entry.SlotId, _commanderOrderSlotId, StringComparison.Ordinal);
+    }
+
+    private VehicleWeaponsUiEntry? ResolveOrderedEntry()
+    {
+        if (_commanderOrderWeapon == null)
+            return null;
+
+        var byEntity = _hardpoints.FirstOrDefault(h => h.MountedEntity == _commanderOrderWeapon);
+        if (byEntity != null)
+            return byEntity;
+
+        if (!string.IsNullOrEmpty(_commanderOrderSlotId))
+            return _hardpoints.FirstOrDefault(h => string.Equals(h.SlotId, _commanderOrderSlotId, StringComparison.Ordinal));
+
+        return null;
     }
 
     public void FlashCooldownFeedback(float remainingSeconds)
@@ -525,11 +739,29 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
             if (_drawerState != DrawerVisualState.Closed)
                 CollapseDrawerImmediate();
 
+            if (_commanderOrderWeapon != null || _orderFeedbackText != null)
+            {
+                ClearCommanderOrderState(clearFeedback: true);
+                UpdateOrderIndicators();
+            }
+
             return;
         }
 
         var dt = Math.Clamp(args.DeltaSeconds, 0f, 0.1f);
         UpdateDrawerLifecycle(dt);
+
+        var orderActive = IsCommanderOrderActive(out _, out _);
+        if (_wasCommanderOrderActive && !orderActive)
+        {
+            ClearCommanderOrderState(clearFeedback: false);
+            RebuildDrawerTiles();
+        }
+        else
+        {
+            _wasCommanderOrderActive = orderActive;
+        }
+
         UpdateLiveDisplay();
         ReanchorToBottomCenter(force: false);
     }
@@ -593,16 +825,26 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
     private void RebuildDrawerTiles()
     {
         _tileButtons.Clear();
+        _orderedTileVisuals.Clear();
         MainGunRow.RemoveAllChildren();
         SecondaryRow.RemoveAllChildren();
         OtherRow.RemoveAllChildren();
+        OwnWeaponRow.RemoveAllChildren();
 
         var mainGun = new List<VehicleWeaponsUiEntry>();
         var secondary = new List<VehicleWeaponsUiEntry>();
         var other = new List<VehicleWeaponsUiEntry>();
+        var ownWeapons = new List<VehicleWeaponsUiEntry>();
 
         foreach (var hp in _hardpoints)
         {
+            // _Duty: для командира отделяем его собственное оружие (например Корд) от слотов приказа наводчику.
+            if (_canIssueCommanderOrders && !hp.CanCommanderOrder && hp.Selectable)
+            {
+                ownWeapons.Add(hp);
+                continue;
+            }
+
             switch (hp.Role)
             {
                 case VehicleWeaponRole.MainGun:
@@ -622,6 +864,7 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         mainGun.Sort((a, b) => string.CompareOrdinal(a.SlotId, b.SlotId));
         secondary.Sort((a, b) => a.Role.CompareTo(b.Role));
         other.Sort((a, b) => string.CompareOrdinal(a.SlotId, b.SlotId));
+        ownWeapons.Sort((a, b) => string.CompareOrdinal(a.SlotId, b.SlotId));
 
         MainGunGroup.Visible = mainGun.Count > 0;
         foreach (var entry in mainGun)
@@ -632,14 +875,22 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
             SecondaryRow.AddChild(CreateWeaponTile(entry));
 
         OtherGroup.Visible = other.Count > 0;
+        OtherGroupLabel.Visible = _canIssueCommanderOrders && other.Count > 0;
         foreach (var entry in other)
             OtherRow.AddChild(CreateWeaponTile(entry));
+
+        OwnWeaponGroup.Visible = ownWeapons.Count > 0;
+        foreach (var entry in ownWeapons)
+            OwnWeaponRow.AddChild(CreateWeaponTile(entry));
     }
 
     private Control CreateWeaponTile(VehicleWeaponsUiEntry entry)
     {
+        var isCommanderOrderAction = _canIssueCommanderOrders && entry.CanCommanderOrder;
+        var isOwnCommanderWeapon = _canIssueCommanderOrders && !entry.CanCommanderOrder && entry.Selectable;
+        var isOrdered = IsCommanderOrderTarget(entry);
         var isSelected = entry.Selected;
-        var isPending = _pendingSelectEntity != null && entry.MountedEntity == _pendingSelectEntity && !isSelected;
+        var isPending = !isCommanderOrderAction && _pendingSelectEntity != null && entry.MountedEntity == _pendingSelectEntity && !isSelected;
         var isChambered = entry.IsChambered;
         var isLoading = entry.IsLoadingTarget;
         var totalAmmo = Math.Max(0, entry.AmmoCount) + Math.Max(0, entry.StoredMagazines);
@@ -649,10 +900,17 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         Color borderColor;
         float borderWidth;
 
-        if (!entry.Selectable || entry.LoadState is VehicleWeaponLoadState.Destroyed or VehicleWeaponLoadState.Occupied)
+        if (!isCommanderOrderAction &&
+            (!entry.Selectable || entry.LoadState is VehicleWeaponLoadState.Destroyed or VehicleWeaponLoadState.Occupied))
         {
             bgColor = BgSlotDisabled;
             borderColor = entry.LoadState == VehicleWeaponLoadState.Destroyed ? BorderDanger : BorderSteel.WithAlpha(0.6f);
+            borderWidth = 1f;
+        }
+        else if (isCommanderOrderAction && entry.LoadState == VehicleWeaponLoadState.Destroyed)
+        {
+            bgColor = BgSlotDisabled;
+            borderColor = BorderDanger.WithAlpha(0.8f);
             borderWidth = 1f;
         }
         else if (isLoading)
@@ -679,6 +937,12 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
             borderColor = BorderDanger.WithAlpha(0.65f);
             borderWidth = 1f;
         }
+        else if (isOwnCommanderWeapon)
+        {
+            bgColor = OwnWeaponBg;
+            borderColor = OwnWeaponBorder;
+            borderWidth = 1.5f;
+        }
         else
         {
             bgColor = BgSlot;
@@ -686,12 +950,40 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
             borderWidth = 1f;
         }
 
+        // _Duty: двойной внешний ореол сохраняет постоянную толщину (без сдвига раскладки)
+        // и даёт отчётливое красное свечение приказа даже поверх выбранного/заряженного/повреждённого слота.
+        var outerGlowStyle = new StyleBoxFlat
+        {
+            BackgroundColor = Color.Transparent,
+            BorderColor = Color.Transparent,
+            BorderThickness = new Thickness(2f),
+        };
+        var innerGlowStyle = new StyleBoxFlat
+        {
+            BackgroundColor = Color.Transparent,
+            BorderColor = Color.Transparent,
+            BorderThickness = new Thickness(2f),
+        };
+
+        var outerGlow = new PanelContainer
+        {
+            MouseFilter = MouseFilterMode.Ignore,
+            PanelOverride = outerGlowStyle,
+        };
+        var innerGlow = new PanelContainer
+        {
+            Margin = new Thickness(2f, 2f, 2f, 2f),
+            MouseFilter = MouseFilterMode.Ignore,
+            PanelOverride = innerGlowStyle,
+        };
+
         var button = new ContainerButton
         {
-            MinSize = new Vector2(106f, 52f),
-            MaxSize = new Vector2(128f, 56f),
+            Margin = new Thickness(2f, 2f, 2f, 2f),
+            MinSize = new Vector2(108f, isOrdered ? 66f : 52f),
+            MaxSize = new Vector2(132f, isOrdered ? 74f : 58f),
             MouseFilter = _drawerInteractive ? MouseFilterMode.Stop : MouseFilterMode.Ignore,
-            ToolTip = BuildTileTooltip(entry),
+            ToolTip = BuildTileTooltip(entry, isCommanderOrderAction, isOwnCommanderWeapon, isOrdered),
             StyleBoxOverride = new StyleBoxFlat
             {
                 BackgroundColor = bgColor,
@@ -704,10 +996,20 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
 
         button.OnPressed += _ =>
         {
-            if (!_drawerInteractive || !entry.Selectable || entry.MountedEntity == null || _hullDestroyed || !_isLookingOutside)
+            if (!_drawerInteractive || entry.MountedEntity == null || _hullDestroyed || !_isLookingOutside)
                 return;
 
             _autoCloseTimer = DrawerAutoCloseDelaySeconds;
+
+            if (isCommanderOrderAction)
+            {
+                // Один валидируемый запрос на сервер; авторитетный таймер и красное свечение придут из состояния сервера.
+                OnOrder?.Invoke(entry.MountedEntity);
+                return;
+            }
+
+            if (!entry.Selectable)
+                return;
 
             // Не помечаем снаряд как заряженный на клиенте — только как запрошенный.
             if (!entry.Selected)
@@ -723,12 +1025,54 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         var rootCol = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
-            Margin = new Thickness(5f, 4f, 5f, 3f),
+            Margin = new Thickness(5f, isOrdered ? 2f : 4f, 5f, 3f),
             SeparationOverride = 2,
             HorizontalExpand = true,
             VerticalExpand = true,
             MouseFilter = MouseFilterMode.Ignore,
         };
+
+        if (isOrdered)
+        {
+            var ribbonStyle = new StyleBoxFlat
+            {
+                BackgroundColor = OrderRibbonBg,
+                BorderColor = Color.Transparent,
+                BorderThickness = new Thickness(0f),
+            };
+            var ribbonLabel = new Label
+            {
+                Text = _canIssueCommanderOrders ? "ЗАПРОС" : "ПРИКАЗ",
+                FontColorOverride = OrderTextBright,
+                HorizontalAlignment = HAlignment.Center,
+                Margin = new Thickness(2f, 0f, 2f, 0f),
+                ClipText = true,
+                MouseFilter = MouseFilterMode.Ignore,
+            };
+            var ribbon = new PanelContainer
+            {
+                HorizontalExpand = true,
+                MouseFilter = MouseFilterMode.Ignore,
+                PanelOverride = ribbonStyle,
+                Children = { ribbonLabel },
+            };
+            var orderBar = new ProgressBar
+            {
+                MinValue = 0f,
+                MaxValue = 1f,
+                Value = 1f,
+                MinSize = new Vector2(0f, 2f),
+                MaxSize = new Vector2(9999f, 2f),
+                HorizontalExpand = true,
+                MouseFilter = MouseFilterMode.Ignore,
+                BackgroundStyleBoxOverride = _orderBannerProgressBg,
+                ForegroundStyleBoxOverride = _orderBannerProgressFg,
+            };
+
+            rootCol.AddChild(ribbon);
+            rootCol.AddChild(orderBar);
+            _orderedTileVisuals.Add(new OrderedTileVisual(outerGlowStyle, innerGlowStyle, ribbonStyle, ribbonLabel, orderBar));
+        }
 
         var topRow = new BoxContainer
         {
@@ -753,7 +1097,7 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         var nameLabel = new Label
         {
             Text = GetShortName(entry),
-            FontColorOverride = entry.Selectable ? TextPrimary : TextMuted,
+            FontColorOverride = entry.Selectable || isCommanderOrderAction ? TextPrimary : TextMuted,
             ClipText = true,
             MouseFilter = MouseFilterMode.Ignore,
         };
@@ -835,7 +1179,9 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         }
 
         button.AddChild(rootCol);
-        return button;
+        innerGlow.AddChild(button);
+        outerGlow.AddChild(innerGlow);
+        return outerGlow;
     }
 
     private Control CreateEntryIcon(VehicleWeaponsUiEntry entry, float size)
@@ -910,6 +1256,7 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
     private void UpdateLiveDisplay()
     {
         var flashing = _timing.CurTime < _cooldownFlashUntil;
+        UpdateOrderIndicators();
         var selected = _hardpoints.FirstOrDefault(h => h.Selected);
         var chambered = _chamberedWeapon != null
             ? _hardpoints.FirstOrDefault(h => h.MountedEntity == _chamberedWeapon)
@@ -1134,6 +1481,96 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         SetStatusBar(gunText, gunColor, BuildStockText(selected), condTag, gunColor, gunRatio, gunColor);
     }
 
+    private void UpdateOrderIndicators()
+    {
+        var hasOrder = IsCommanderOrderActive(out var remainingSeconds, out var progress);
+        var hasFeedback = !string.IsNullOrWhiteSpace(_orderFeedbackText) && _timing.CurTime < _orderFeedbackUntil;
+
+        if (!hasFeedback && _orderFeedbackText != null)
+            _orderFeedbackText = null;
+
+        if (hasFeedback)
+        {
+            OrderFeedbackPanel.Visible = true;
+            OrderFeedbackLabel.Text = _orderFeedbackText!;
+
+            switch (_orderFeedbackKind)
+            {
+                case VehicleWeaponOrderFeedbackKind.AlreadySelected:
+                    _orderFeedbackStyle.BackgroundColor = OrderFeedbackOkBg;
+                    _orderFeedbackStyle.BorderColor = LampGreen;
+                    OrderFeedbackLabel.FontColorOverride = Color.FromHex("#DDF5D6");
+                    break;
+                case VehicleWeaponOrderFeedbackKind.Accepted:
+                    _orderFeedbackStyle.BackgroundColor = OrderBannerBg;
+                    _orderFeedbackStyle.BorderColor = OrderGlowInner;
+                    OrderFeedbackLabel.FontColorOverride = OrderTextBright;
+                    break;
+                default:
+                    _orderFeedbackStyle.BackgroundColor = OrderFeedbackRejectBg;
+                    _orderFeedbackStyle.BorderColor = OrderGlowInner;
+                    OrderFeedbackLabel.FontColorOverride = OrderTextSoft;
+                    break;
+            }
+        }
+        else
+        {
+            OrderFeedbackPanel.Visible = false;
+        }
+
+        if (!hasOrder || _hullDestroyed)
+        {
+            OrderBannerOuter.Visible = false;
+            _compactGlowStyle.BackgroundColor = Color.Transparent;
+            _compactGlowStyle.BorderColor = Color.Transparent;
+            return;
+        }
+
+        var phase = (float) (_timing.CurTime.TotalSeconds * 6.0);
+        var pulse = 0.5f + 0.5f * MathF.Sin(phase);
+        var outerBorder = OrderGlowOuter.WithAlpha(0.35f + 0.45f * pulse);
+        var outerFill = Color.FromHex("#B8140E").WithAlpha(0.16f + 0.22f * pulse);
+        var innerBorder = OrderGlowInner.WithAlpha(0.78f + 0.22f * pulse);
+        var innerFill = OrderGlowOuter.WithAlpha(0.10f + 0.14f * pulse);
+        var ribbonFill = OrderRibbonBg.WithAlpha(0.88f + 0.12f * pulse);
+
+        // Свечение вокруг компактной плашки (читается при закрытом отсеке вооружения).
+        _compactGlowStyle.BorderColor = outerBorder;
+        _compactGlowStyle.BackgroundColor = outerFill;
+
+        // Верхняя красная плашка активного приказа с обратным отсчётом по серверному таймеру.
+        var orderedEntry = ResolveOrderedEntry();
+        var targetName = orderedEntry != null
+            ? GetShortName(orderedEntry)
+            : !string.IsNullOrWhiteSpace(_commanderOrderSlotId)
+                ? _commanderOrderSlotId
+                : "ОРУЖИЕ";
+        var prefix = _canIssueCommanderOrders ? "ЗАПРОС" : "ПРИКАЗ";
+
+        OrderBannerOuter.Visible = true;
+        _orderBannerOuterStyle.BorderColor = outerBorder;
+        _orderBannerOuterStyle.BackgroundColor = outerFill;
+        _orderBannerInnerStyle.BorderColor = innerBorder;
+        _orderBannerLampStyle.BackgroundColor = Color.FromHex("#FF4A3D").WithAlpha(0.55f + 0.45f * pulse);
+        OrderBannerLabel.Text = $"{prefix}: {targetName}";
+        OrderBannerTimerLabel.Text = $"{remainingSeconds:0.0} с";
+        OrderBannerProgress.Value = progress;
+
+        // Синхронизируем пульсацию всех подсвеченных плиток в открытом отсеке без пересборки дерева контролов.
+        var secText = $"{prefix} · {remainingSeconds:0.0} с";
+        for (var i = 0; i < _orderedTileVisuals.Count; i++)
+        {
+            var visual = _orderedTileVisuals[i];
+            visual.OuterGlow.BorderColor = outerBorder;
+            visual.OuterGlow.BackgroundColor = outerFill;
+            visual.InnerGlow.BorderColor = innerBorder;
+            visual.InnerGlow.BackgroundColor = innerFill;
+            visual.RibbonStyle.BackgroundColor = ribbonFill;
+            visual.RibbonLabel.Text = secText;
+            visual.ProgressBar.Value = progress;
+        }
+    }
+
     private void UpdateDrawerBreechChip(
         VehicleWeaponsUiEntry? chambered,
         VehicleWeaponsUiEntry? loadingTarget,
@@ -1285,7 +1722,11 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         return Loc.GetString("duty-tank-weapons-stock-single", ("current", entry.AmmoCount));
     }
 
-    private static string BuildTileTooltip(VehicleWeaponsUiEntry entry)
+    private static string BuildTileTooltip(
+        VehicleWeaponsUiEntry entry,
+        bool isCommanderOrderAction,
+        bool isOwnCommanderWeapon,
+        bool isOrdered)
     {
         var lines = new List<string>
         {
@@ -1306,10 +1747,29 @@ public sealed partial class VehicleWeaponsMenu : BaseWindow
         else if (entry.IsLoadingTarget)
             lines.Add(Loc.GetString("duty-tank-weapons-tooltip-loading"));
 
-        if (!string.IsNullOrWhiteSpace(entry.OperatorName) && !entry.OperatorIsSelf)
+        if (isOrdered)
+        {
+            lines.Add(isCommanderOrderAction
+                ? "Активный приказ наводчику (подсветка 5 с)."
+                : "Приказ командира: переключитесь на это вооружение.");
+        }
+
+        if (isCommanderOrderAction)
+        {
+            lines.Add("Нажмите, чтобы отдать приказ наводчику (5 с).");
+        }
+        else if (isOwnCommanderWeapon)
+        {
+            lines.Add("Своё оружие командира. Нажмите, чтобы выбрать для стрельбы.");
+        }
+        else if (!string.IsNullOrWhiteSpace(entry.OperatorName) && !entry.OperatorIsSelf)
+        {
             lines.Add(Loc.GetString("duty-tank-weapons-tooltip-occupied", ("operator", entry.OperatorName)));
+        }
         else if (entry.Selectable)
+        {
             lines.Add(Loc.GetString("duty-tank-weapons-tooltip-hint-select"));
+        }
 
         return string.Join("\n", lines);
     }

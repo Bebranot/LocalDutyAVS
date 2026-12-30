@@ -18,6 +18,16 @@
   copyright: "Gaijin Entertainment, War Thunder (extracted for private use)"
   source: "War Thunder game files"
 
+- files: ["armor_clang_heavy_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_Autocannon/Ghpc_Sx_Projectile_Impacts_Autocannon_Armor_Thick_Tonal_Layer_01.wav"
+
+- files: ["armor_clang_heavy_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_Autocannon/Ghpc_Sx_Projectile_Impacts_Autocannon_Armor_Thick_Tonal_Layer_02.wav"
+
 - files: ["armor_pen_bell.ogg"]
   license: "Custom"
   copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
@@ -32,6 +42,16 @@
   license: "Custom"
   copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
   source: "GHPC_Audio/04_Impacts/Armor_Penetration_Int/Ghpc_Sx_Projectile_Penetration_Interior_Perspective_Layer_C_01.wav"
+
+- files: ["armor_pen_rip_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_Penetration_Int/Ghpc_Sx_Projectiles_Penetration_Interior_Perspective_Rip_And_Tear_01.wav"
+
+- files: ["armor_pen_rip_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/04_Impacts/Armor_Penetration_Int/Ghpc_Sx_Projectiles_Penetration_Interior_Perspective_Rip_And_Tear_03.wav"
 
 - files: ["bullet_hit_armor.ogg"]
   license: "Custom"

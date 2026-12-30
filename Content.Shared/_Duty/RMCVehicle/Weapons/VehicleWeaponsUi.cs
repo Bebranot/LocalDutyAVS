@@ -38,6 +38,22 @@ public enum VehicleWeaponLoadState : byte
     Unavailable = 12,
 }
 
+[Serializable, NetSerializable]
+public enum VehicleWeaponOrderFeedbackKind : byte
+{
+    Accepted = 0,
+    AlreadySelected = 1,
+    Rejected = 2,
+}
+
+/// <summary>
+/// _Duty: общие константы приказов командира на выбор вооружения/боеприпасов.
+/// </summary>
+public static class VehicleWeaponsOrderDefaults
+{
+    public static readonly TimeSpan Duration = TimeSpan.FromSeconds(5);
+}
+
 [Serializable, NetSerializable, DataDefinition]
 public sealed partial class VehicleWeaponsUiEntry
 {
@@ -138,6 +154,12 @@ public sealed partial class VehicleWeaponsUiEntry
     [DataField]
     public byte LoadMode;
 
+    [DataField]
+    public bool CanCommanderOrder;
+
+    [DataField]
+    public bool IsCommanderOrdered;
+
     public VehicleWeaponsUiEntry()
     {
         SlotId = string.Empty;
@@ -176,7 +198,9 @@ public sealed partial class VehicleWeaponsUiEntry
         bool isChambered = false,
         bool isLoadingTarget = false,
         VehicleWeaponLoadState loadState = VehicleWeaponLoadState.None,
-        byte loadMode = 1)
+        byte loadMode = 1,
+        bool canCommanderOrder = false,
+        bool isCommanderOrdered = false)
     {
         SlotId = slotId;
         HardpointType = hardpointType;
@@ -210,6 +234,8 @@ public sealed partial class VehicleWeaponsUiEntry
         IsLoadingTarget = isLoadingTarget;
         LoadState = loadState;
         LoadMode = loadMode;
+        CanCommanderOrder = canCommanderOrder;
+        IsCommanderOrdered = isCommanderOrdered;
     }
 }
 
@@ -271,6 +297,25 @@ public sealed partial class VehicleWeaponsUiState
     [DataField]
     public byte LoadMode = 1;
 
+    // _Duty: активный приказ командира на выбор вооружения/снаряда наводчиком (авторитетный срок сервера 5 с).
+    [DataField]
+    public bool CanIssueCommanderOrders;
+
+    [DataField]
+    public uint CommanderOrderId;
+
+    [DataField]
+    public NetEntity? CommanderOrderWeapon;
+
+    [DataField]
+    public string? CommanderOrderSlotId;
+
+    [DataField]
+    public TimeSpan CommanderOrderStart;
+
+    [DataField]
+    public TimeSpan CommanderOrderEnd;
+
     public VehicleWeaponsUiState()
     {
         Hardpoints = new List<VehicleWeaponsUiEntry>();
@@ -294,7 +339,13 @@ public sealed partial class VehicleWeaponsUiState
         NetEntity? loadingTargetWeapon = null,
         TimeSpan loadStart = default,
         TimeSpan loadEnd = default,
-        byte loadMode = 1)
+        byte loadMode = 1,
+        bool canIssueCommanderOrders = false,
+        uint commanderOrderId = 0,
+        NetEntity? commanderOrderWeapon = null,
+        string? commanderOrderSlotId = null,
+        TimeSpan commanderOrderStart = default,
+        TimeSpan commanderOrderEnd = default)
     {
         Vehicle = vehicle;
         Hardpoints = hardpoints;
@@ -314,6 +365,12 @@ public sealed partial class VehicleWeaponsUiState
         LoadStart = loadStart;
         LoadEnd = loadEnd;
         LoadMode = loadMode;
+        CanIssueCommanderOrders = canIssueCommanderOrders;
+        CommanderOrderId = commanderOrderId;
+        CommanderOrderWeapon = commanderOrderWeapon;
+        CommanderOrderSlotId = commanderOrderSlotId;
+        CommanderOrderStart = commanderOrderStart;
+        CommanderOrderEnd = commanderOrderEnd;
     }
 }
 
@@ -366,3 +423,61 @@ public sealed class VehicleWeaponsCooldownFeedbackMessage : BoundUserInterfaceMe
         RemainingSeconds = remainingSeconds;
     }
 }
+
+/// <summary>
+/// _Duty: запрос командира на выбор указанного вооружения/снаряда наводчиком.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class VehicleWeaponsOrderMessage : BoundUserInterfaceMessage
+{
+    public readonly NetEntity? MountedEntity;
+
+    public VehicleWeaponsOrderMessage(NetEntity? mountedEntity)
+    {
+        MountedEntity = mountedEntity;
+    }
+}
+
+/// <summary>
+/// _Duty: авторитетный ответ сервера командиру по результату запроса вооружения/снаряда.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class VehicleWeaponsOrderFeedbackMessage : BoundUserInterfaceMessage
+{
+    public readonly VehicleWeaponOrderFeedbackKind Kind;
+    public readonly string Message;
+    public readonly NetEntity? MountedEntity;
+
+    public VehicleWeaponsOrderFeedbackMessage(
+        VehicleWeaponOrderFeedbackKind kind,
+        string message,
+        NetEntity? mountedEntity = null)
+    {
+        Kind = kind;
+        Message = message;
+        MountedEntity = mountedEntity;
+    }
+}
+
+/// <summary>
+/// _Duty: локальное серверное событие о принятом приказе командира (для озвучки и чата экипажа).
+/// </summary>
+[ByRefEvent]
+public readonly record struct DutyTankCommanderWeaponOrderAcceptedEvent(
+    EntityUid Tank,
+    EntityUid Commander,
+    EntityUid Gunner,
+    EntityUid MountedWeapon,
+    string? WeaponProtoId,
+    VehicleWeaponRole Role,
+    uint OrderId);
+
+/// <summary>
+/// _Duty: локальное серверное событие после авторитетного выбора оружия оператором (синхронизация с АЗ).
+/// </summary>
+[ByRefEvent]
+public readonly record struct DutyTankWeaponSelectedEvent(
+    EntityUid Tank,
+    EntityUid Operator,
+    EntityUid MountedWeapon,
+    bool SuppressUiRefresh = false);

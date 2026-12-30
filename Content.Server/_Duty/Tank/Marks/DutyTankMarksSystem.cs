@@ -70,6 +70,7 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
     private EntityQuery<VisibilityComponent> _visibilityQuery;
 
     private readonly HashSet<EntityUid> _crewMembers = new();
+    private readonly List<EntityUid> _staleSenders = new();
     private readonly List<ICommonSession> _crew = new();
     private readonly List<ICommonSession> _departed = new();
     private readonly HashSet<NetUserId> _hinted = new();
@@ -131,11 +132,13 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
     }
 
     /// <summary>
-    /// Перехватывает Shift+СКМ (и глагол «Указать») командира, если цель находится на внешней карте танка.
+    /// Перехватывает Shift+СКМ (и глагол «Указать») любого допустимого члена экипажа Т-90М
+    /// (командир, наводчик, мехвод, стоящий пассажир) и проверяет его фактическую точку обзора.
+    /// Не занимает слоты постоянных меток командира и не запускает голосовые доклады дальности.
     /// Возвращает <c>true</c>, если попытка обработана логикой танка (принята или отклонена с попапом),
-    /// чтобы обычное «Указать» не спавнило дубль стрелки и не отказывало из-за карты интерьера.
+    /// чтобы обычное «Указать» не спавнило дубль стрелки и не проецировало координаты между картами.
     /// </summary>
-    public bool TryCommanderPoint(
+    public bool TryCrewPoint(
         ICommonSession session,
         EntityCoordinates coordsPointed,
         EntityUid pointed,
@@ -143,22 +146,48 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
     {
         succeeded = false;
 
-        if (session.AttachedEntity is not { } user || !TryGetCommanderTank(user, out var tank))
+        if (session.AttachedEntity is not { } user || !TryGetCrewPointerTank(user, out var tank, out var role))
             return false;
 
         if (!coordsPointed.IsValid(EntityManager))
+            return false;
+
+        _crewMembers.Clear();
+        _crewMembership.GetCrewMembers(tank, _crewMembers);
+        if (!_crewMembers.Contains(user) || !_mobState.IsAlive(user))
             return false;
 
         var target = _transform.ToMapCoordinates(coordsPointed);
         var origin = _transform.GetMapCoordinates(tank);
         var userMapId = _transform.GetMapId(user);
 
-        // Клик по интерьеру (или по чужой карте) оставляем стандартной системе указания.
-        if (target.MapId == MapId.Nullspace || target.MapId != origin.MapId || target.MapId == userMapId)
-            return false;
+        if (target.MapId == MapId.Nullspace || origin.MapId == MapId.Nullspace)
+        {
+            _popup.PopupEntity(Loc.GetString("pointing-system-try-point-cannot-reach"), user, user);
+            return true;
+        }
+
+        var isViewingTankExterior = IsViewingTankExterior(user, tank, userMapId, origin.MapId);
+
+        // Клик по интерьеру: при виде из салона оставляем стандартному «Указать»; при внешнем обзоре не смешиваем карты.
+        if (target.MapId == userMapId)
+        {
+            if (!isViewingTankExterior)
+                return false;
+
+            _popup.PopupEntity(Loc.GetString("pointing-system-try-point-cannot-reach"), user, user);
+            return true;
+        }
+
+        // Запрещаем проецировать внешние координаты из салона или с чужой карты/наблюдения.
+        if (target.MapId != origin.MapId || !isViewingTankExterior)
+        {
+            _popup.PopupEntity(Loc.GetString("pointing-system-try-point-cannot-reach"), user, user);
+            return true;
+        }
 
         if (Transform(tank).MapUid is not { } map)
-            return false;
+            return true;
 
         EntityUid? targetEntity = null;
         string? targetName = null;
@@ -167,6 +196,7 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
         if (hasPointedEntity)
         {
             if (TerminatingOrDeleted(pointed) ||
+                pointed == tank ||
                 HasComp<PointingArrowComponent>(pointed) ||
                 HasComp<HallucinationComponent>(pointed) ||
                 _container.IsEntityInContainer(pointed))
@@ -204,9 +234,6 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
             return true;
         }
 
-        _crewMembers.Clear();
-        _crewMembership.GetCrewMembers(tank, _crewMembers);
-
         var ignorePointed = hasPointedEntity ? pointed : EntityUid.Invalid;
         if (!_examine.InRangeUnOccluded(
                 origin,
@@ -226,7 +253,13 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
 
         var comp = EnsureComp<DutyTankPointerComponent>(tank);
         comp.TankMap = map;
-        comp.Pointer = new DutyTankPointer(
+        PrunePointers(comp, now);
+
+        // Повторный Shift+СКМ от того же игрока заменяет его предыдущую указку, не создавая дублей.
+        comp.Pointers[user] = new DutyTankPointer(
+            user,
+            role,
+            GetSenderLabel(user, role),
             map,
             target.Position,
             targetEntity,
@@ -237,9 +270,103 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
             now + PointerLifetime,
             targetName);
 
-        SendPointerToCrew(tank, comp);
+        EnforcePointerLimit(comp);
+        SendPointersToCrew(tank, comp);
         succeeded = true;
         return true;
+    }
+
+    /// <summary>
+    /// Проверяет, что глаз игрока сейчас реально направлен на внешнюю карту своего танка
+    /// (через место экипажа, оптику или иллюминатор), а не остаётся внутри салона или на другой технике.
+    /// </summary>
+    private bool IsViewingTankExterior(EntityUid user, EntityUid tank, MapId userMapId, MapId tankMapId)
+    {
+        if (tankMapId == MapId.Nullspace || tankMapId == userMapId)
+            return false;
+
+        if (!_eyeQuery.TryComp(user, out var eye))
+            return false;
+
+        if (TryComp<VehicleViewToggleComponent>(user, out var toggle) && !toggle.IsOutside)
+            return false;
+
+        if (eye.Target is not { } eyeTarget || !eyeTarget.Valid || TerminatingOrDeleted(eyeTarget))
+            return false;
+
+        if (HasComp<VehicleEnterComponent>(eyeTarget) && eyeTarget != tank)
+            return false;
+
+        return _transform.GetMapId(eyeTarget) == tankMapId;
+    }
+
+    private string GetSenderLabel(EntityUid user, DutyTankCrewRole role)
+    {
+        switch (role)
+        {
+            case DutyTankCrewRole.Commander:
+                return "Командир";
+            case DutyTankCrewRole.Gunner:
+                return "Наводчик";
+            case DutyTankCrewRole.Driver:
+                return "Мехвод";
+            default:
+                var name = Identity.Name(user, EntityManager).Trim();
+                if (string.IsNullOrEmpty(name))
+                    return "Пассажир";
+
+                return name.Length > 20 ? name[..20].TrimEnd() : name;
+        }
+    }
+
+    private static void EnforcePointerLimit(DutyTankPointerComponent comp)
+    {
+        while (comp.Pointers.Count > MaxPointers)
+        {
+            EntityUid? oldest = null;
+            var oldestTime = TimeSpan.MaxValue;
+            var oldestIsCommander = true;
+
+            foreach (var (sender, pointer) in comp.Pointers)
+            {
+                var isCommander = pointer.SenderRole == DutyTankCrewRole.Commander;
+                // При переполнении сначала вытесняем самую старую не-командирскую указку.
+                if (oldest == null ||
+                    (oldestIsCommander && !isCommander) ||
+                    (oldestIsCommander == isCommander && pointer.StartedAt < oldestTime))
+                {
+                    oldest = sender;
+                    oldestTime = pointer.StartedAt;
+                    oldestIsCommander = isCommander;
+                }
+            }
+
+            if (oldest == null)
+                break;
+
+            comp.Pointers.Remove(oldest.Value);
+        }
+    }
+
+    private bool PrunePointers(DutyTankPointerComponent comp, TimeSpan now)
+    {
+        _staleSenders.Clear();
+        foreach (var (sender, pointer) in comp.Pointers)
+        {
+            if (now >= pointer.ExpiresAt ||
+                !Exists(sender) ||
+                TerminatingOrDeleted(sender) ||
+                !_crewMembers.Contains(sender) ||
+                !_mobState.IsAlive(sender))
+            {
+                _staleSenders.Add(sender);
+            }
+        }
+
+        foreach (var sender in _staleSenders)
+            comp.Pointers.Remove(sender);
+
+        return _staleSenders.Count > 0;
     }
 
     private void OnRequest(RequestDutyTankMarkEvent ev, EntitySessionEventArgs args)
@@ -535,9 +662,9 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
         return false;
     }
 
-    private void SendPointerToCrew(EntityUid tank, DutyTankPointerComponent comp)
+    private void SendPointersToCrew(EntityUid tank, DutyTankPointerComponent comp)
     {
-        if (comp.Pointer is not { } pointer)
+        if (comp.Pointers.Count == 0)
         {
             ClearPointer(tank, comp);
             return;
@@ -562,22 +689,29 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
         if (_crew.Count == 0)
             return;
 
-        var data = new DutyTankPointerData(
-            GetNetCoordinates(new EntityCoordinates(pointer.Map, pointer.Position)),
-            pointer.TargetEntity is { } target ? GetNetEntity(target) : null,
-            pointer.Hour,
-            pointer.DistanceMeters,
-            pointer.RelativeAngleRad,
-            pointer.StartedAt,
-            pointer.ExpiresAt,
-            pointer.TargetName);
+        var data = new List<DutyTankPointerData>(comp.Pointers.Count);
+        foreach (var pointer in comp.Pointers.Values)
+        {
+            data.Add(new DutyTankPointerData(
+                GetNetEntity(pointer.Sender),
+                pointer.SenderRole,
+                pointer.SenderName,
+                GetNetCoordinates(new EntityCoordinates(pointer.Map, pointer.Position)),
+                pointer.TargetEntity is { } target ? GetNetEntity(target) : null,
+                pointer.Hour,
+                pointer.DistanceMeters,
+                pointer.RelativeAngleRad,
+                pointer.StartedAt,
+                pointer.ExpiresAt,
+                pointer.TargetName));
+        }
 
         RaiseNetworkEvent(new DutyTankPointerUpdateEvent(GetNetEntity(tank), data), Filter.Empty().AddPlayers(_crew));
     }
 
     private void ClearPointer(EntityUid tank, DutyTankPointerComponent comp)
     {
-        comp.Pointer = null;
+        comp.Pointers.Clear();
         if (comp.Recipients.Count > 0)
             BroadcastPointerClear(tank, comp.Recipients);
 
@@ -590,7 +724,7 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
         if (filter.Count == 0)
             return;
 
-        RaiseNetworkEvent(new DutyTankPointerUpdateEvent(GetNetEntity(tank), null), filter);
+        RaiseNetworkEvent(new DutyTankPointerUpdateEvent(GetNetEntity(tank), new List<DutyTankPointerData>()), filter);
     }
 
     private bool PointerCrewChanged(DutyTankPointerComponent comp)
@@ -636,20 +770,25 @@ public sealed class DutyTankMarksSystem : SharedDutyTankMarksSystem
         while (pointerQuery.MoveNext(out var uid, out var pointerComp))
         {
             var currentMap = Transform(uid).MapUid ?? EntityUid.Invalid;
-            if (pointerComp.Pointer is not { } pointer ||
-                now >= pointer.ExpiresAt ||
-                currentMap != pointerComp.TankMap ||
-                TerminatingOrDeleted(uid))
+            if (currentMap != pointerComp.TankMap || TerminatingOrDeleted(uid))
             {
                 ClearPointer(uid, pointerComp);
                 RemCompDeferred<DutyTankPointerComponent>(uid);
                 continue;
             }
 
-            // Ушедшему из экипажа шлём явную очистку, вошедшему — текущую указку.
+            // Ушедшему из экипажа шлём явную очистку, вошедшему — актуальные указки; указки ушедших/погибших снимаем.
             CollectCrew(uid);
-            if (PointerCrewChanged(pointerComp))
-                SendPointerToCrew(uid, pointerComp);
+            var pruned = PrunePointers(pointerComp, now);
+            if (pointerComp.Pointers.Count == 0)
+            {
+                ClearPointer(uid, pointerComp);
+                RemCompDeferred<DutyTankPointerComponent>(uid);
+                continue;
+            }
+
+            if (pruned || PointerCrewChanged(pointerComp))
+                SendPointersToCrew(uid, pointerComp);
         }
 
         UpdateHints();

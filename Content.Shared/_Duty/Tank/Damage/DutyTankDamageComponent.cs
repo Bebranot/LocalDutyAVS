@@ -284,6 +284,20 @@ public sealed partial class DutyTankDamageComponent : Component
     [DataField]
     public SoundSpecifier CookOffWarningSound = new SoundPathSpecifier("/Audio/_Duty/T90M/Impacts/armor_pen_bell.ogg");
 
+    [DataField]
+    public List<SoundSpecifier> ArmorPenRipSounds = new()
+    {
+        new SoundPathSpecifier("/Audio/_Duty/T90M/Impacts/armor_pen_rip_1.ogg"),
+        new SoundPathSpecifier("/Audio/_Duty/T90M/Impacts/armor_pen_rip_2.ogg"),
+    };
+
+    [DataField]
+    public List<SoundSpecifier> ArmorClangHeavySounds = new()
+    {
+        new SoundPathSpecifier("/Audio/_Duty/T90M/Impacts/armor_clang_heavy_1.ogg"),
+        new SoundPathSpecifier("/Audio/_Duty/T90M/Impacts/armor_clang_heavy_2.ogg"),
+    };
+
     // --- Только сервер ---
 
     [ViewVariables]

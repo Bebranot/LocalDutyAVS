@@ -156,8 +156,8 @@ namespace Content.Server.Pointing.EntitySystems
                 return false;
             }
 
-            // _Duty: командир танка при внешнем обзоре показывает временную указку только своему экипажу (без отказа по карте интерьера и утечки в PVS)
-            if (_dutyTankMarks.TryCommanderPoint(session, coordsPointed, pointed, out var tankPointSucceeded))
+            // _Duty: экипаж танка при внешнем обзоре показывает временную указку только своему экипажу (без отказа по карте интерьера и утечки в PVS)
+            if (_dutyTankMarks.TryCrewPoint(session, coordsPointed, pointed, out var tankPointSucceeded))
             {
                 if (tankPointSucceeded)
                     _pointers[session] = _gameTiming.CurTime;

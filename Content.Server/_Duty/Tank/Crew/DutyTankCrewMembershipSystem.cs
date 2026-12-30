@@ -38,14 +38,23 @@ public sealed class DutyTankCrewMembershipSystem : EntitySystem
         if (!TryComp<VehicleInteriorComponent>(tank, out var interior))
             return;
 
-        foreach (var passenger in interior.Passengers)
-        {
-            if (passenger.Valid && !TerminatingOrDeleted(passenger))
-                outMembers.Add(passenger);
-        }
-
         if (!interior.Map.Valid || TerminatingOrDeleted(interior.Map))
             return;
+
+        foreach (var passenger in interior.Passengers)
+        {
+            if (!passenger.Valid || TerminatingOrDeleted(passenger))
+                continue;
+
+            // Исключаем устаревшие записи о пассажирах, физически уже покинувших карту интерьера, и враждебных ксеносов.
+            if (Transform(passenger).MapUid != interior.Map)
+                continue;
+
+            if (TryComp<VehicleInteriorOccupantComponent>(passenger, out var occupant) && occupant.IsXeno)
+                continue;
+
+            outMembers.Add(passenger);
+        }
 
         var straps = EntityQueryEnumerator<StrapComponent, TransformComponent>();
         while (straps.MoveNext(out _, out var strap, out var xform))
@@ -55,8 +64,13 @@ public sealed class DutyTankCrewMembershipSystem : EntitySystem
 
             foreach (var buckled in strap.BuckledEntities)
             {
-                if (buckled.Valid && !TerminatingOrDeleted(buckled))
-                    outMembers.Add(buckled);
+                if (!buckled.Valid || TerminatingOrDeleted(buckled))
+                    continue;
+
+                if (TryComp<VehicleInteriorOccupantComponent>(buckled, out var occupant) && occupant.IsXeno)
+                    continue;
+
+                outMembers.Add(buckled);
             }
         }
     }

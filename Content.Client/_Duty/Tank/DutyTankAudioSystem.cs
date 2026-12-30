@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Shared._Duty.Tank.Audio;
+using Content.Shared._Duty.Tank.CombatFeedback;
 using Content.Shared._Duty.Tank.Drive;
 using Content.Shared._Duty.Tank.Engine;
 using Content.Shared._Duty.Tank.Interior;
@@ -116,8 +117,10 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
     private float _duckAmount;
     private float _duckDb;
     private float _mechDuckDb;
+    private float _shockSuppressDb;
     private const float DuckAttackRate = 8.5f;   // ~118 мс до полного приглушения
     private const float DuckReleaseRate = 2.8f;  // ~357 мс плавного восстановления
+    private const float MaxShockSuppressDb = -9f; // только механика/двигатель, не речь и не бумбокс
 
     /// <summary>Настройки по умолчанию для интерьера, когда самого танка в PVS нет.</summary>
     private readonly DutyTankAudioComponent _defaultConfig = new();
@@ -167,6 +170,7 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
         _duckAmount = 0f;
         _duckDb = 0f;
         _mechDuckDb = 0f;
+        _shockSuppressDb = 0f;
     }
 
     private void OnCabinOneShot(DutyTankCabinOneShotEvent ev, EntitySessionEventArgs args)
@@ -175,7 +179,8 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
             return;
 
         var weight = ev.Duckable ? Math.Clamp(ev.DuckWeight, 0f, 1f) : 0f;
-        var initialVolume = ev.VolumeDb + (_mechDuckDb * weight);
+        var suppressOffset = ev.Duckable ? _shockSuppressDb * weight : 0f;
+        var initialVolume = ev.VolumeDb + (_mechDuckDb * weight) + suppressOffset;
         var played = _audio.PlayGlobal(
             ev.Sound!,
             Filter.Local(),
@@ -228,6 +233,19 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
 
         var player = _player.LocalEntity;
         var mapUid = player is { } p ? Transform(p).MapUid : null;
+
+        // Приглушение механических шумов при контузии/ударе (не затрагивает речь и бумбокс).
+        var targetShockDb = 0f;
+        if (player is { } shockEnt &&
+            TryComp<DutyTankCrewShockComponent>(shockEnt, out var shock) &&
+            _timing.CurTime < shock.HearingSuppressionUntil)
+        {
+            var left = (float) (shock.HearingSuppressionUntil - _timing.CurTime).TotalSeconds;
+            var ramp = Math.Clamp(left / 1.5f, 0f, 1f);
+            targetShockDb = MaxShockSuppressDb * Math.Clamp(shock.SuppressionStrength * ramp, 0f, 1f);
+        }
+
+        _shockSuppressDb = targetShockDb;
 
         // --- Режим интерьера ---
         EntityUid? ownTank = null;
@@ -375,7 +393,7 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
                 continue;
             }
 
-            _audio.SetVolume(shot.Stream, shot.BaseVolumeDb + (_mechDuckDb * shot.DuckWeight), shot.Comp);
+            _audio.SetVolume(shot.Stream, shot.BaseVolumeDb + (_mechDuckDb * shot.DuckWeight) + (_shockSuppressDb * shot.DuckWeight), shot.Comp);
         }
     }
 
@@ -557,7 +575,7 @@ public sealed partial class DutyTankAudioSystem : EntitySystem
 
     private AudioParams BaseParams(DutyTankAudioComponent cfg, bool interior)
     {
-        var volume = cfg.LoopVolume + (interior ? cfg.InteriorMuffleDb + _duckDb : 0f);
+        var volume = cfg.LoopVolume + (interior ? cfg.InteriorMuffleDb + _duckDb : 0f) + _shockSuppressDb;
         return AudioParams.Default
             .WithVolume(volume)
             .WithMaxDistance(cfg.MaxDistance)

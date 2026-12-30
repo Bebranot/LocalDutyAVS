@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Numerics;
 using Content.Shared._Duty.Tank.Modules;
 using Content.Shared._Duty.Tank.Optics;
 using Content.Shared._RMC14.Vehicle;
@@ -10,10 +9,10 @@ using Content.Shared.Actions;
 using Content.Shared.Buckle.Components;
 using Content.Shared.GameTicking;
 using Content.Shared.Mobs;
-using Content.Shared.Movement.Components;
-using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._Duty.Tank.Optics;
 
@@ -23,8 +22,11 @@ namespace Content.Server._Duty.Tank.Optics;
 /// </summary>
 public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOpticsSystem
 {
+    private static readonly EntProtoId DefaultActionId = "DutyActionTankCommanderOptics";
+
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private DutyTankGunnerOpticsSystem _gunnerOptics = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private VehicleSystem _vehicle = default!;
 
@@ -39,6 +41,7 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
 
         SubscribeLocalEvent<DutyTankCommanderOpticsUserComponent, DutyTankCommanderOpticsActionEvent>(OnToggleAction);
         SubscribeLocalEvent<DutyTankCommanderOpticsUserComponent, MobStateChangedEvent>(OnMobStateChanged);
+        SubscribeLocalEvent<DutyTankCommanderOpticsUserComponent, PlayerDetachedEvent>(OnPlayerDetached);
 
         SubscribeLocalEvent<DutyTankModuleChangedEvent>(OnModuleChanged);
         SubscribeLocalEvent<VehicleEnterComponent, EntityTerminatingEvent>(OnVehicleTerminating);
@@ -55,33 +58,33 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
 
         // На случай пересадки без сработавшего Shutdown.
         RestoreZoom(user, comp);
-        RemoveAction(user, comp);
 
         comp.Tank = tankUid;
         comp.Active = false;
         comp.ZoomMultiplier = Math.Clamp(ent.Comp.ZoomMultiplier, MinZoomMultiplier, MaxZoomMultiplier);
         comp.ExtraPvsScale = Math.Clamp(ent.Comp.ExtraPvsScale, 0f, MaxExtraPvsScale);
         comp.ExtraCursorOffset = Math.Clamp(ent.Comp.ExtraCursorOffset, 0f, MaxExtraCursorOffset);
-        comp.CursorOffsetSpeed = Math.Max(0.05f, ent.Comp.CursorOffsetSpeed);
-        comp.Action = _actions.AddAction(user, ent.Comp.Action);
-        if (comp.Action is { } action)
-            _actions.SetToggled(action, false);
+        comp.CursorOffsetSpeed = Math.Max(DutyTankOpticsShared.MinCursorOffsetSpeed, ent.Comp.CursorOffsetSpeed);
+        comp.Action = DutyTankOpticsServerHelper.ReplaceAction(user, comp.Action, ent.Comp.Action, EntityManager, _actions);
 
         Dirty(user, comp);
+        RefreshPvsScale(user);
     }
 
     private void OnUnstrapped(Entity<DutyTankCommanderOpticsSeatComponent> ent, ref UnstrappedEvent args)
     {
         var user = args.Buckle.Owner;
         if (TryComp<DutyTankCommanderOpticsUserComponent>(user, out var comp))
-            DeactivateAndCleanup(user, comp);
+            DeactivateAndCleanup(user, comp, ent.Comp.Action);
+        else
+            DutyTankOpticsServerHelper.RemoveActionAndDuplicates(user, null, ent.Comp.Action, EntityManager, _actions);
 
         RemCompDeferred<DutyTankCommanderOpticsUserComponent>(user);
     }
 
     protected override void OnShutdown(Entity<DutyTankCommanderOpticsUserComponent> ent, ref ComponentShutdown args)
     {
-        DeactivateAndCleanup(ent.Owner, ent.Comp);
+        DeactivateAndCleanup(ent.Owner, ent.Comp, DefaultActionId);
         base.OnShutdown(ent, ref args);
     }
 
@@ -91,6 +94,14 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
             return;
 
         if (!ent.Comp.Active)
+            return;
+
+        SetActive(ent.Owner, ent.Comp, false, playSound: false);
+    }
+
+    private void OnPlayerDetached(Entity<DutyTankCommanderOpticsUserComponent> ent, ref PlayerDetachedEvent args)
+    {
+        if (!ent.Comp.Active && !ent.Comp.HasSavedZoom)
             return;
 
         SetActive(ent.Owner, ent.Comp, false, playSound: false);
@@ -107,6 +118,8 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
     private void OnVehicleTerminating(Entity<VehicleEnterComponent> ent, ref EntityTerminatingEvent args)
     {
         DeactivateForTank(ent.Owner, notifyKey: null, removeComp: true);
+        // Единственная подписка на (VehicleEnterComponent, EntityTerminatingEvent) — чистим и прицел наводчика.
+        _gunnerOptics.HandleTankTerminating(ent.Owner);
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
@@ -198,65 +211,33 @@ public sealed class DutyTankCommanderOpticsSystem : SharedDutyTankCommanderOptic
 
     private void ApplyZoomBoost(EntityUid user, DutyTankCommanderOpticsUserComponent comp)
     {
-        if (!TryComp<ContentEyeComponent>(user, out var contentEye))
-            return;
-
-        if (!comp.HasSavedZoom)
-        {
-            comp.SavedTargetZoom = contentEye.TargetZoom;
-            comp.SavedMaxZoom = contentEye.MaxZoom;
-            comp.HasSavedZoom = true;
-        }
-
-        var factor = Math.Clamp(comp.ZoomMultiplier, MinZoomMultiplier, MaxZoomMultiplier);
-        var desiredZoom = comp.SavedTargetZoom * factor;
-        var maxAllowed = new Vector2(
-            MathF.Max(comp.SavedMaxZoom.X, MaxAllowedZoom),
-            MathF.Max(comp.SavedMaxZoom.Y, MaxAllowedZoom));
-        var clampedZoom = Vector2.Clamp(desiredZoom, SharedContentEyeSystem.MinZoom, maxAllowed);
-
-        var requiredMax = new Vector2(
-            MathF.Max(comp.SavedMaxZoom.X, clampedZoom.X),
-            MathF.Max(comp.SavedMaxZoom.Y, clampedZoom.Y));
-        if (requiredMax != contentEye.MaxZoom)
-            ContentEye.SetMaxZoom(user, requiredMax, contentEye);
-
-        ContentEye.SetZoom(user, clampedZoom, eye: contentEye);
+        DutyTankOpticsServerHelper.ApplyZoomBoost(
+            user,
+            comp.ZoomMultiplier,
+            ref comp.SavedTargetZoom,
+            ref comp.SavedMaxZoom,
+            ref comp.HasSavedZoom,
+            EntityManager,
+            ContentEye);
     }
 
     private void RestoreZoom(EntityUid user, DutyTankCommanderOpticsUserComponent comp)
     {
-        if (!comp.HasSavedZoom)
-            return;
-
-        if (TryComp<ContentEyeComponent>(user, out var contentEye))
-        {
-            ContentEye.SetMaxZoom(user, comp.SavedMaxZoom, contentEye);
-            ContentEye.SetZoom(user, comp.SavedTargetZoom, eye: contentEye);
-        }
-
-        comp.HasSavedZoom = false;
+        DutyTankOpticsServerHelper.RestoreZoom(
+            user,
+            ref comp.SavedTargetZoom,
+            ref comp.SavedMaxZoom,
+            ref comp.HasSavedZoom,
+            EntityManager,
+            ContentEye);
     }
 
-    private void RemoveAction(EntityUid user, DutyTankCommanderOpticsUserComponent comp)
-    {
-        if (comp.Action is not { } action)
-            return;
-
-        if (!TerminatingOrDeleted(action))
-        {
-            _actions.RemoveAction(user, action);
-            QueueDel(action);
-        }
-
-        comp.Action = null;
-    }
-
-    private void DeactivateAndCleanup(EntityUid user, DutyTankCommanderOpticsUserComponent comp)
+    private void DeactivateAndCleanup(EntityUid user, DutyTankCommanderOpticsUserComponent comp, EntProtoId? actionId = null)
     {
         comp.Active = false;
         RestoreZoom(user, comp);
-        RemoveAction(user, comp);
+        DutyTankOpticsServerHelper.RemoveActionAndDuplicates(user, comp.Action, actionId ?? DefaultActionId, EntityManager, _actions);
+        comp.Action = null;
         comp.Tank = null;
         RefreshPvsScale(user);
     }

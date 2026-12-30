@@ -6,6 +6,7 @@ using Content.Server.Chat.Managers;
 using Content.Server.Examine;
 using Content.Shared._Duty.Tank.Crew;
 using Content.Shared._Duty.Tank.Hatch;
+using Content.Shared._RMC14.Vehicle;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Chat;
 using Content.Shared.GameTicking;
@@ -53,7 +54,89 @@ public sealed class DutyTankPhraseServerSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeNetworkEvent<DutyTankPhraseRequestEvent>(OnPhraseRequest);
+        SubscribeLocalEvent<DutyTankCommanderWeaponOrderAcceptedEvent>(OnCommanderWeaponOrderAccepted);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+    }
+
+    private void OnCommanderWeaponOrderAccepted(ref DutyTankCommanderWeaponOrderAcceptedEvent ev)
+    {
+        var speaker = ev.Commander;
+        var tank = ev.Tank;
+        if (TerminatingOrDeleted(speaker) || TerminatingOrDeleted(tank))
+            return;
+
+        if (!_crew.TryGetCrewTank(speaker, out var crewTank) || crewTank != tank)
+            return;
+
+        var role = _crew.GetCrewRole(speaker, tank);
+        if (role != DutyTankCrewRole.Commander)
+            return;
+
+        var phraseId = ResolveWeaponOrderPhraseId(ev.WeaponProtoId, ev.Role);
+        if (phraseId == null || !_prototypes.TryIndex<DutyTankPhrasePrototype>(phraseId, out var proto))
+            return;
+
+        if (!proto.IsAllowedFor(role) || !proto.HasAnyClips)
+            return;
+
+        if (!_mobState.IsAlive(speaker) || !_actionBlocker.CanSpeak(speaker) || HasComp<HushedComponent>(speaker))
+            return;
+
+        if (!TryComp(speaker, out ActorComponent? actor))
+            return;
+
+        var now = _timing.CurTime;
+        var userId = actor.PlayerSession.UserId;
+        if (_playerCooldowns.TryGetValue(userId, out var cooldownEnd) && now < cooldownEnd)
+            return;
+
+        var nextAllowed = now + PlayerPhraseCooldown;
+        _playerCooldowns[userId] = nextAllowed;
+
+        RaiseNetworkEvent(new DutyTankPhraseCooldownEvent { CooldownEnd = nextAllowed }, actor.PlayerSession);
+
+        var tankTone = _combatState.EvaluateState(tank, now);
+        var selectedClips = _crewVoice.SelectPhraseClips(tank, proto, tankTone, out _);
+        if (selectedClips.Count == 0)
+            return;
+
+        var text = Loc.GetString(proto.ChatKey);
+
+        _crewVoice.TryPlayManualPhrase(
+            speaker,
+            tank,
+            proto.ID,
+            text,
+            selectedClips,
+            proto.IsShout,
+            role,
+            proto.Priority);
+
+        SendCrewChat(speaker, tank, role, text, proto.IsShout);
+    }
+
+    private static string? ResolveWeaponOrderPhraseId(string? weaponProtoId, VehicleWeaponRole role)
+    {
+        if (weaponProtoId != null)
+        {
+            if (weaponProtoId.StartsWith("DutyHardpointT90CannonAPFSDS", StringComparison.Ordinal))
+                return "phrase_cmd_load_ap";
+            if (weaponProtoId.StartsWith("DutyHardpointT90CannonHEFrag", StringComparison.Ordinal))
+                return "phrase_cmd_load_he";
+            if (weaponProtoId.StartsWith("DutyHardpointT90CannonHEAT", StringComparison.Ordinal))
+                return "phrase_cmd_load_heat";
+            if (weaponProtoId.StartsWith("DutyHardpointT90PKT", StringComparison.Ordinal))
+                return "phrase_cmd_target_infantry";
+            if (weaponProtoId.StartsWith("DutyHardpointT90Kord", StringComparison.Ordinal))
+                return "phrase_cmd_fire";
+        }
+
+        return role switch
+        {
+            VehicleWeaponRole.Coaxial => "phrase_cmd_target_infantry",
+            VehicleWeaponRole.Remote => "phrase_cmd_fire",
+            _ => null,
+        };
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)

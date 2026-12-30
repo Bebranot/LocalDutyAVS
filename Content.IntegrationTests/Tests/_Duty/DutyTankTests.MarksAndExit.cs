@@ -9,6 +9,7 @@ using Content.Server._Duty.Tank;
 using Content.Server._Duty.Tank.Crew;
 using Content.Server._Duty.Tank.Marks;
 using Content.Server.Pointing.Components;
+using Content.Shared._Duty.Tank.Crew;
 using Content.Shared._Duty.Tank.Hatch;
 using Content.Shared._Duty.Tank.Marks;
 using Content.Shared._RMC14.Vehicle;
@@ -95,7 +96,7 @@ public sealed partial class DutyTankTests
             var initialUtterance = voice.UtteranceId;
 
             // Валидная указка по открытой точке снаружи.
-            var handled = _marks.TryCommanderPoint(commanderSession, targetCoords, EntityUid.Invalid, out var succeeded);
+            var handled = _marks.TryCrewPoint(commanderSession, targetCoords, EntityUid.Invalid, out var succeeded);
             Assert.That(handled, Is.True);
             Assert.That(succeeded, Is.True);
 
@@ -108,39 +109,94 @@ public sealed partial class DutyTankTests
                 "Shift+СКМ не должна запускать голосовой доклад дальности.");
 
             var ptr = SEntMan.GetComponent<DutyTankPointerComponent>(_tank);
-            Assert.That(ptr.Pointer, Is.Not.Null);
+            Assert.That(ptr.Pointers.Count, Is.EqualTo(1));
+            Assert.That(ptr.Pointers.TryGetValue(_crew, out var commanderPtr), Is.True);
             Assert.That(ptr.Recipients, Contains.Item(commanderSession));
             Assert.That(ptr.Recipients, Contains.Item(gunnerSession));
             Assert.That(ptr.Recipients, Does.Not.Contain(outsiderSession));
             Assert.That(ptr.Recipients, Does.Not.Contain(otherTankSession));
-            Assert.That(float.IsFinite(ptr.Pointer!.Value.RelativeAngleRad), Is.True);
+            Assert.That(float.IsFinite(commanderPtr.RelativeAngleRad), Is.True);
+            Assert.That(commanderPtr.SenderRole, Is.EqualTo(DutyTankCrewRole.Commander));
 
             // Повторная указка по видимой сущности заменяет предыдущую без дублирования.
             var visibleCoords = SEntMan.GetComponent<TransformComponent>(visibleTarget).Coordinates;
-            Assert.That(_marks.TryCommanderPoint(commanderSession, visibleCoords, visibleTarget, out var entityOk), Is.True);
+            Assert.That(_marks.TryCrewPoint(commanderSession, visibleCoords, visibleTarget, out var entityOk), Is.True);
             Assert.That(entityOk, Is.True);
-            Assert.That(ptr.Pointer!.Value.TargetEntity, Is.EqualTo(visibleTarget));
-            Assert.That(ptr.Pointer!.Value.TargetName, Is.Not.Null.And.Not.Empty);
+            Assert.That(ptr.Pointers.Count, Is.EqualTo(1));
+            Assert.That(ptr.Pointers[_crew].TargetEntity, Is.EqualTo(visibleTarget));
+            Assert.That(ptr.Pointers[_crew].TargetName, Is.Not.Null.And.Not.Empty);
 
             // Указка на замаскированную цель отклоняется без утечки имени/сущности.
             var stealthCoords = SEntMan.GetComponent<TransformComponent>(stealthTarget).Coordinates;
-            Assert.That(_marks.TryCommanderPoint(commanderSession, stealthCoords, stealthTarget, out var stealthOk), Is.True);
+            Assert.That(_marks.TryCrewPoint(commanderSession, stealthCoords, stealthTarget, out var stealthOk), Is.True);
             Assert.That(stealthOk, Is.False);
-            Assert.That(ptr.Pointer!.Value.TargetEntity, Is.EqualTo(visibleTarget));
+            Assert.That(ptr.Pointers[_crew].TargetEntity, Is.EqualTo(visibleTarget));
 
             // Указка за стеной или вне дальности отклоняется.
             var behindWall = new EntityCoordinates(_grid, 0.5f, 10.5f);
-            Assert.That(_marks.TryCommanderPoint(commanderSession, behindWall, EntityUid.Invalid, out var occludedOk), Is.True);
+            Assert.That(_marks.TryCrewPoint(commanderSession, behindWall, EntityUid.Invalid, out var occludedOk), Is.True);
             Assert.That(occludedOk, Is.False);
             var tooFar = new EntityCoordinates(_grid, 80f, 80f);
-            Assert.That(_marks.TryCommanderPoint(commanderSession, tooFar, EntityUid.Invalid, out var farOk), Is.True);
+            Assert.That(_marks.TryCrewPoint(commanderSession, tooFar, EntityUid.Invalid, out var farOk), Is.True);
             Assert.That(farOk, Is.False);
 
-            // Клик внутри интерьера оставляется стандартной системе указания.
+            // При внешнем обзоре клик по интерьеру отклоняется (без смешивания карт).
             var interiorCoords = SEntMan.GetComponent<TransformComponent>(_crew).Coordinates;
-            Assert.That(_marks.TryCommanderPoint(commanderSession, interiorCoords, EntityUid.Invalid, out _), Is.False);
+            Assert.That(_marks.TryCrewPoint(commanderSession, interiorCoords, EntityUid.Invalid, out var interiorWhileOutsideOk), Is.True);
+            Assert.That(interiorWhileOutsideOk, Is.False);
 
-            // Обычная метка СКМ продолжает работать независимо.
+            // При виде из салона клик по интерьеру оставляется стандартной системе указания,
+            // а поддельный клик по внешней карте отклоняется без проекции.
+            var eyeSys = SEntMan.System<SharedEyeSystem>();
+            var eye = SEntMan.GetComponent<EyeComponent>(_crew);
+            var prevTarget = eye.Target;
+            var hasToggle = SEntMan.TryGetComponent<VehicleViewToggleComponent>(_crew, out var toggle);
+            var toggledViaEvent = false;
+            try
+            {
+                if (hasToggle && toggle!.IsOutside)
+                {
+                    var toggleEv = new VehicleToggleViewActionEvent { Performer = _crew };
+                    SEntMan.EventBus.RaiseLocalEvent(_crew, toggleEv);
+                    toggledViaEvent = true;
+                }
+                else
+                {
+                    eyeSys.SetTarget(_crew, null, eye);
+                }
+
+                Assert.That(_marks.TryCrewPoint(commanderSession, interiorCoords, EntityUid.Invalid, out _), Is.False);
+                Assert.That(_marks.TryCrewPoint(commanderSession, targetCoords, EntityUid.Invalid, out var exteriorWhileInsideOk), Is.True);
+                Assert.That(exteriorWhileInsideOk, Is.False);
+            }
+            finally
+            {
+                if (toggledViaEvent)
+                {
+                    var restoreEv = new VehicleToggleViewActionEvent { Performer = _crew };
+                    SEntMan.EventBus.RaiseLocalEvent(_crew, restoreEv);
+                }
+                else
+                {
+                    eyeSys.SetTarget(_crew, prevTarget, eye);
+                }
+            }
+
+            // Одновременная указка наводчика не затирает указку командира и не запускает озвучку дальности.
+            Assert.That(_marks.TryCrewPoint(gunnerSession, targetCoords, EntityUid.Invalid, out var gunnerOk), Is.True);
+            Assert.That(gunnerOk, Is.True);
+            Assert.That(ptr.Pointers.Count, Is.EqualTo(2));
+            Assert.That(ptr.Pointers[_crew].TargetEntity, Is.EqualTo(visibleTarget));
+            Assert.That(ptr.Pointers[gunner].SenderRole, Is.EqualTo(DutyTankCrewRole.Gunner));
+            Assert.That(voice.UtteranceId, Is.EqualTo(initialUtterance),
+                "Shift+СКМ наводчика не должна запускать голосовой доклад дальности.");
+
+            // Постоянные метки СКМ остаются строго командирскими.
+            SendMarkRequest(gunnerSession, targetCoords);
+            Assert.That(SEntMan.HasComponent<DutyTankMarksComponent>(_tank), Is.False,
+                "Наводчик не должен ставить постоянную метку СКМ.");
+
+            // Обычная метка СКМ командира продолжает работать независимо.
             SendMarkRequest(commanderSession, targetCoords);
             Assert.That(SEntMan.GetComponent<DutyTankMarksComponent>(_tank).Marks.Count, Is.EqualTo(1));
         });
@@ -158,7 +214,7 @@ public sealed partial class DutyTankTests
         // Повторная указка корректно чистится при удалении танка.
         await Server.WaitPost(() =>
         {
-            _marks.TryCommanderPoint(commanderSession, new EntityCoordinates(_grid, 5.5f, 0.5f), EntityUid.Invalid, out _);
+            _marks.TryCrewPoint(commanderSession, new EntityCoordinates(_grid, 5.5f, 0.5f), EntityUid.Invalid, out _);
             Assert.That(SEntMan.HasComponent<DutyTankPointerComponent>(_tank), Is.True);
             SEntMan.DeleteEntity(_tank);
         });

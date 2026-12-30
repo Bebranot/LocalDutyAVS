@@ -157,6 +157,7 @@
     allowUiSelection: true
     allowHotbarSelection: false
   - type: DutyTankSmokeSeat
+  - type: DutyTankGunnerOpticsSeat
   - type: UserInterface
     interfaces:
       enum.VehicleWeaponsUiKey.Key:

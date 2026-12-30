@@ -32,6 +32,8 @@ public sealed class VehicleWeaponsBoundUserInterface : BoundUserInterface, IRefr
         // _Duty: KeepSelected = true защищает от случайного снятия оружия повторным кликом в бою.
         _menu.OnSelect += (mountedEntity, keepSelected) =>
             SendMessage(new VehicleWeaponsSelectMessage(mountedEntity, keepSelected));
+        _menu.OnOrder += mountedEntity =>
+            SendMessage(new VehicleWeaponsOrderMessage(mountedEntity));
         _menu.OnToggleStabilization += enabled =>
             SendMessage(new VehicleWeaponsStabilizationMessage(enabled));
         _menu.OnToggleAutoTurret += enabled =>
@@ -115,5 +117,7 @@ public sealed class VehicleWeaponsBoundUserInterface : BoundUserInterface, IRefr
 
         if (message is VehicleWeaponsCooldownFeedbackMessage cooldown)
             _menu?.FlashCooldownFeedback(cooldown.RemainingSeconds);
+        else if (message is VehicleWeaponsOrderFeedbackMessage orderFeedback)
+            _menu?.ShowOrderFeedback(orderFeedback.Kind, orderFeedback.Message, orderFeedback.MountedEntity);
     }
 }

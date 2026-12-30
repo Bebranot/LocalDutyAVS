@@ -53,9 +53,11 @@ public sealed class VehicleGunnerCursorOffsetSystem : EntitySystem
 
         if (!TryComp<VehicleGunnerViewUserComponent>(user, out var gunner) ||
             gunner.CursorMaxOffset <= 0f ||
-            !TryComp<EyeComponent>(user, out var eye))
+            !TryComp<EyeComponent>(user, out var eye) ||
+            (TryComp<VehicleViewToggleComponent>(user, out var toggle) && !toggle.IsOutside))
         {
-            ForgetEntity(user);
+            if (ForgetEntity(user) && TryComp<EyeComponent>(user, out var resetEye))
+                _contentEye.UpdateEyeOffset((user, resetEye));
             return;
         }
 
@@ -64,7 +66,8 @@ public sealed class VehicleGunnerCursorOffsetSystem : EntitySystem
 
     private void OnGetEyeOffset(Entity<VehicleGunnerViewUserComponent> ent, ref GetEyeOffsetEvent args)
     {
-        if (ent.Comp.CursorMaxOffset <= 0f)
+        if (ent.Comp.CursorMaxOffset <= 0f ||
+            (TryComp<VehicleViewToggleComponent>(ent.Owner, out var toggle) && !toggle.IsOutside))
         {
             ForgetEntity(ent.Owner);
             return;
@@ -77,10 +80,11 @@ public sealed class VehicleGunnerCursorOffsetSystem : EntitySystem
         args.Offset += offset.Value;
     }
 
-    private void ForgetEntity(EntityUid uid)
+    private bool ForgetEntity(EntityUid uid)
     {
-        _currentPositions.Remove(uid);
-        _lastSampleTimes.Remove(uid);
+        var removedPos = _currentPositions.Remove(uid);
+        var removedTime = _lastSampleTimes.Remove(uid);
+        return removedPos || removedTime;
     }
 
     /// <summary>Убирает записи всех сущностей, кроме локального игрока (сменил тело, сущность удалена).</summary>

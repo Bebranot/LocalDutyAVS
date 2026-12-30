@@ -4,6 +4,7 @@
 
 using System.Numerics;
 using Content.Server._Duty.Tank.Audio;
+using Content.Server._Duty.Tank.CombatFeedback;
 using Content.Server.Explosion.EntitySystems;
 using Content.Server.Fluids.EntitySystems;
 using Content.Shared._Duty.Tank.Damage;
@@ -49,6 +50,7 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
 {
     [Dependency] private DutyTankModulesSystem _modules = default!;
     [Dependency] private DutyTankCombatAudioSystem _combatAudio = default!;
+    [Dependency] private DutyTankCombatFeedbackSystem _combatFeedback = default!;
     [Dependency] private HardpointSystem _hardpoints = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -176,6 +178,9 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
             Filter.Pvs(projXform.Coordinates, entityMan: EntityManager));
 
         _combatAudio.PlayRicochet(ent.Owner, projXform.Coordinates, originalDamage);
+        var localPos = GetTankLocalPoint(Transform(ent.Owner), projXform);
+        var sector = ClassifyLocalPointSector(ent.Owner, localPos);
+        _combatFeedback.EmitRicochet(ent.Owner, localPos, sector, originalDamage);
 
         // Если повторный рикошет небезопасен (нет физики, почти нулевая скорость, уже был отскок) —
         // чисто гасим пулю с нулевым уроном.
@@ -575,8 +580,29 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
 
         _combatAudio.PlayHit(ent.Owner, total, penetrated, explosive);
 
+        var localDir = comp.LastImpactProjectile != null && _timing.CurTime - comp.LastImpactTime <= ImpactMatchWindow
+            ? comp.LastImpactLocalPos
+            : SectorToLocalDirection(sector);
+
         if (!penetrated)
+        {
+            if (total >= comp.SmallArmsDamageThreshold || penetrating >= comp.SmallArmsDamageThreshold)
+            {
+                _combatFeedback.EmitImpact(
+                    ent.Owner,
+                    total,
+                    effectivePen,
+                    penetrated: false,
+                    explosive,
+                    hasShrapnel: false,
+                    isTurretZone,
+                    sector,
+                    localDir,
+                    eraPenMult);
+            }
+
             return;
+        }
 
         BuildWeights(sector, isTurretZone, explosive);
 
@@ -612,8 +638,33 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
             StartCookOff(ent, modules);
         }
 
+        var shrapnelDealt = false;
         if (_random.Prob(comp.ShrapnelChance))
-            Shrapnel(ent, sector, isTurretZone, explosive, hits, origin);
+            shrapnelDealt = Shrapnel(ent, sector, isTurretZone, explosive, hits, origin);
+
+        _combatFeedback.EmitImpact(
+            ent.Owner,
+            total,
+            effectivePen,
+            penetrated: true,
+            explosive,
+            hasShrapnel: shrapnelDealt,
+            isTurretZone,
+            sector,
+            localDir,
+            eraPenMult);
+    }
+
+    private static Vector2 SectorToLocalDirection(DutyTankArmorSector sector)
+    {
+        return sector switch
+        {
+            DutyTankArmorSector.Front => -Vector2.UnitY,
+            DutyTankArmorSector.Rear => Vector2.UnitY,
+            DutyTankArmorSector.Left => Vector2.UnitX,
+            DutyTankArmorSector.Right => -Vector2.UnitX,
+            _ => Vector2.Zero,
+        };
     }
 
     private float GetSectorArmorMultiplier(DutyTankDamageComponent comp, DutyTankArmorSector sector)
@@ -759,7 +810,7 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
     }
 
     /// <summary>Осколки брони: пробитие ранит членов экипажа с учётом направления удара и их места в машине.</summary>
-    private void Shrapnel(
+    private bool Shrapnel(
         Entity<DutyTankDamageComponent> ent,
         DutyTankArmorSector sector,
         bool isTurretZone,
@@ -768,6 +819,7 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
         EntityUid? origin)
     {
         FillPassengers(ent);
+        var dealt = false;
         var victims = hits >= 2 ? 2 : 1;
         for (var i = 0; i < victims && _passengerBuffer.Count > 0; i++)
         {
@@ -784,9 +836,11 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
             // Урон может убить: попап раньше, пока сущность точно жива.
             _popup.PopupEntity(Loc.GetString("duty-tank-damage-shrapnel"), victim, victim, PopupType.MediumCaution);
             _damage.TryChangeDamage(victim, damage, origin: origin);
+            dealt = true;
         }
 
         _passengerBuffer.Clear();
+        return dealt;
     }
 
     private EntityUid PickCrewByExposure(DutyTankArmorSector sector, bool isTurretZone)
@@ -906,6 +960,7 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
         _modules.SetFire(ent, true, modules);
         _hardpoints.DamageHardpoint(ent, ent, comp.AmmoDetonationHullDamage);
         _combatAudio.PlayCookoffBang(ent.Owner);
+        _combatFeedback.EmitDestroyed(ent.Owner, isAmmoDetonation: true);
 
         // Последним: взрыв идёт в очередь и сам попадёт по танку (DamageModifyEvent), а узлы уже выбиты.
         _explosion.QueueExplosion(
@@ -1106,8 +1161,14 @@ public sealed partial class DutyTankDamageSystem : EntitySystem
                 NotifyCrew(tank, Loc.GetString("duty-tank-damage-track-dropped-right"), PopupType.LargeCaution);
                 PlayTrackDrop(tank);
                 break;
+            case DutyTankModule.Optics:
+                NotifyCrew(tank, Loc.GetString("duty-tank-fx-optics-damaged"), PopupType.LargeCaution);
+                _combatAudio.PlayModuleSparks(tank);
+                break;
             default:
                 NotifyCrew(tank, Loc.GetString("duty-tank-damage-module-failed", ("module", ModuleName(args.Module))));
+                if (args.Module is DutyTankModule.Battery or DutyTankModule.TurretDrive or DutyTankModule.Autoloader)
+                    _combatAudio.PlayModuleSparks(tank);
                 break;
         }
     }
