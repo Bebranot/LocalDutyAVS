@@ -1,0 +1,227 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Стены, окна, заборы, ворота и двери для карт СВО.
+# Переиспользуют проверенные спрайты из _Duty/Ported и импортированные заборы RMC-14.
+
+# === Стены (с IconSmooth) ===
+
+- type: entity
+  parent: DutyWallStalkerConcretePortedSlPc
+  id: DutySVOWallConcrete
+  name: бетонная стена
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: WallStalkerBrickPortedDuty
+  id: DutySVOWallBrick
+  name: кирпичная стена
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: DutyWallYellowBrickPortedSlPc
+  id: DutySVOWallYellowBrick
+  name: стена из жёлтого кирпича
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: DutyWallStoneBrickPortedSlPc
+  id: DutySVOWallStoneBrick
+  name: каменная стена
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: WallStalkerBunkerPortedDuty
+  id: DutySVOWallBunker
+  name: бункерная стена
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: WallStalkerWoodPortedDuty
+  id: DutySVOWallWood
+  name: деревянная стена
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: WallStalkerSidingPortedDuty
+  id: DutySVOWallSiding
+  name: стена (сайдинг)
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: WallStalkerMetalPortedDuty
+  id: DutySVOWallIndustrialMetal
+  name: промышленная металлическая стена
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: WallStalkerRustMetalPortedDuty
+  id: DutySVOWallRustMetal
+  name: ржавая металлическая стена
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: WallStalkerScrapPortedDuty
+  id: DutySVOWallScrap
+  name: стена из металлолома
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: WallStalkerConcretePortedDuty
+  id: DutySVOWallConcreteAlt
+  name: монолитная бетонная стена
+  suffix: Duty, СВО, Стены
+
+# === Окна ===
+
+- type: entity
+  parent: WindowStalkerConcretePortedDuty
+  id: DutySVOWindowConcrete
+  name: окно (бетон)
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: WindowStalkerBrickPortedDuty
+  id: DutySVOWindowBrick
+  name: окно (кирпич)
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: WindowStalkerBunkerPortedDuty
+  id: DutySVOWindowBunker
+  name: бойница (бункер)
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: WindowStalkerSidingPortedDuty
+  id: DutySVOWindowSiding
+  name: окно (сайдинг)
+  suffix: Duty, СВО, Стены
+
+- type: entity
+  parent: WindowStalkerMetalPortedDuty
+  id: DutySVOWindowMetal
+  name: окно (металл)
+  suffix: Duty, СВО, Стены
+
+# === Сетчатые заборы (IconSmooth, CardinalFlags) ===
+
+- type: entity
+  parent: BaseStructure
+  id: DutySVOFenceChainlink
+  name: сетчатый забор
+  description: Прочный металлический забор из сетки-рабицы. Просматривается насквозь.
+  suffix: Duty, СВО, Заборы
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/fences.rsi
+    state: fence0
+  - type: Icon
+    sprite: _Duty/SVO/Mapping/Structures/fences.rsi
+    state: fence0
+  - type: IconSmooth
+    key: fences
+    base: fence
+    mode: CardinalFlags
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        mask:
+        - FullTileMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+        density: 1000
+  - type: Damageable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 250
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          path: /Audio/Items/wirecutter.ogg
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          DutySVOFenceChainlinkBroken:
+            min: 1
+            max: 1
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Clickable
+  - type: InteractionOutline
+
+- type: entity
+  parent: BaseStructure
+  id: DutySVOFenceChainlinkBroken
+  name: проломленный сетчатый забор
+  description: Порванная сетка-рабица, через которую можно пройти.
+  suffix: Duty, СВО, Заборы
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/fences.rsi
+    state: brokenfence0
+  - type: Icon
+    sprite: _Duty/SVO/Mapping/Structures/fences.rsi
+    state: brokenfence0
+  - type: IconSmooth
+    key: fences
+    base: brokenfence
+    mode: CardinalFlags
+  - type: Physics
+    canCollide: false
+  - type: Clickable
+  - type: InteractionOutline
+
+- type: entity
+  parent: DutySVOFenceChainlink
+  id: DutySVOFenceOvergrown
+  name: заросший сетчатый забор
+  suffix: Duty, СВО, Заборы
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/fences_overgrown.rsi
+    state: fence0
+  - type: Icon
+    sprite: _Duty/SVO/Mapping/Structures/fences_overgrown.rsi
+    state: fence0
+
+# === Двери и ворота ===
+
+- type: entity
+  parent: WoodDoor
+  id: DutySVODoorWood
+  name: деревянная дверь
+  suffix: Duty, СВО, Двери
+
+- type: entity
+  parent: MetalDoor
+  id: DutySVODoorMetal
+  name: металлическая дверь
+  suffix: Duty, СВО, Двери
+
+- type: entity
+  parent: ShuttersNormal
+  id: DutySVOGateShutter
+  name: складские ворота (рольставни)
+  suffix: Duty, СВО, Двери
+
+- type: entity
+  parent: ShuttersNormalOpen
+  id: DutySVOGateShutterOpen
+  name: складские ворота (открыты)
+  suffix: Duty, СВО, Двери

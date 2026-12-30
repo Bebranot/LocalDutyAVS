@@ -1,0 +1,86 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Природа: деревья, пни, камни и валуны для карт СВО.
+# Переиспользуют нативные 32x32/мультитайловые спрайты SS14.
+
+- type: entity
+  parent: FloraTree
+  id: DutySVOTree
+  name: лиственное дерево
+  suffix: Duty, СВО, Природа
+
+- type: entity
+  parent: FloraTreeLarge
+  id: DutySVOTreeLarge
+  name: большое дерево
+  suffix: Duty, СВО, Природа
+
+- type: entity
+  parent: FloraTree
+  id: DutySVOTreeConifer
+  name: зелёное лесное дерево
+  suffix: Duty, СВО, Природа
+  components:
+  - type: Sprite
+    sprite: Objects/Decoration/Flora/flora_trees.rsi
+    layers:
+    - state: tree03
+      map: ["random"]
+  - type: RandomSprite
+    available:
+    - random:
+        tree03: ""
+        tree06: ""
+
+- type: entity
+  parent: FloraTreeStump
+  id: DutySVOTreeStump
+  name: пень
+  suffix: Duty, СВО, Природа
+
+- type: entity
+  parent: FloraRockSolid
+  id: DutySVORockSolid
+  name: валун
+  suffix: Duty, СВО, Природа
+
+- type: entity
+  id: DutySVOWaterCreek
+  name: вода (ручей)
+  description: Неглубокая проточная вода ручья.
+  suffix: Duty, СВО, Природа
+  placement:
+    mode: SnapgridCenter
+    snap:
+    - Wall
+  components:
+  - type: FloorOccluder
+  - type: Transform
+    anchored: true
+  - type: SyncSprite
+  - type: Sprite
+    sprite: Tiles/Planet/water.rsi
+    drawdepth: BelowFloor
+    layers:
+    - state: shoreline_water
+  - type: SpeedModifierContacts
+    walkSpeedModifier: 0.85
+    sprintSpeedModifier: 0.85
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        layer:
+        - SlipLayer
+        mask:
+        - ItemMask
+        density: 1000
+        hard: false
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: FootstepWater

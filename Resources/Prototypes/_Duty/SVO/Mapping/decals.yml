@@ -1,0 +1,372 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Декали для карт СВО (дороги, следы шин, воронки/гарь, масло, камни, кромки).
+# ID начинаются с DutySVODecal для быстрого поиска в DecalPlacerWindow.
+
+# === Дорожные кромки, стоп-линии, следы шин (road.rsi) ===
+
+- type: decal
+  id: DutySVODecalRoadEdge1
+  tags: ["Duty", "СВО", "road"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: road_edge_decal1
+
+- type: decal
+  id: DutySVODecalRoadEdge2
+  tags: ["Duty", "СВО", "road"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: road_edge_decal2
+
+- type: decal
+  id: DutySVODecalRoadEdge3
+  tags: ["Duty", "СВО", "road"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: road_edge_decal3
+
+- type: decal
+  id: DutySVODecalRoadEdge4
+  tags: ["Duty", "СВО", "road"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: road_edge_decal4
+
+- type: decal
+  id: DutySVODecalRoadEdge5
+  tags: ["Duty", "СВО", "road"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: road_edge_decal5
+
+- type: decal
+  id: DutySVODecalRoadEdge6
+  tags: ["Duty", "СВО", "road"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: road_edge_decal6
+
+- type: decal
+  id: DutySVODecalRoadEdge7
+  tags: ["Duty", "СВО", "road"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: road_edge_decal7
+
+- type: decal
+  id: DutySVODecalRoadEdge8
+  tags: ["Duty", "СВО", "road"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: road_edge_decal8
+
+- type: decal
+  id: DutySVODecalRoadEdge9
+  tags: ["Duty", "СВО", "road"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: road_edge_decal9
+
+- type: decal
+  id: DutySVODecalRoadEdge10
+  tags: ["Duty", "СВО", "road"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: road_edge_decal10
+
+- type: decal
+  id: DutySVODecalRoadEdge11
+  tags: ["Duty", "СВО", "road"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: road_edge_decal11
+
+- type: decal
+  id: DutySVODecalRoadEdge12
+  tags: ["Duty", "СВО", "road"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: road_edge_decal12
+
+- type: decal
+  id: DutySVODecalRoadStop1
+  tags: ["Duty", "СВО", "road", "markings"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: stop_decal1
+
+- type: decal
+  id: DutySVODecalRoadStop2
+  tags: ["Duty", "СВО", "road", "markings"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: stop_decal2
+
+- type: decal
+  id: DutySVODecalRoadStop3
+  tags: ["Duty", "СВО", "road", "markings"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: stop_decal3
+
+- type: decal
+  id: DutySVODecalRoadStop4
+  tags: ["Duty", "СВО", "road", "markings"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: stop_decal4
+
+- type: decal
+  id: DutySVODecalRoadStop5
+  tags: ["Duty", "СВО", "road", "markings"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: stop_decal5
+
+- type: decal
+  id: DutySVODecalTireMarks1
+  tags: ["Duty", "СВО", "road"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: tiremarks_1
+
+- type: decal
+  id: DutySVODecalTireMarks2
+  tags: ["Duty", "СВО", "road"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: tiremarks_2
+
+- type: decal
+  id: DutySVODecalTireMarks3
+  tags: ["Duty", "СВО", "road"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: tiremarks_3
+
+- type: decal
+  id: DutySVODecalTireMarks4
+  tags: ["Duty", "СВО", "road"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: tiremarks_4
+
+- type: decal
+  id: DutySVODecalTireMarks5
+  tags: ["Duty", "СВО", "road"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: tiremarks_5
+
+- type: decal
+  id: DutySVODecalTireMarks6
+  tags: ["Duty", "СВО", "road"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: tiremarks_6
+
+- type: decal
+  id: DutySVODecalTireMarks7
+  tags: ["Duty", "СВО", "road"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: tiremarks_7
+
+- type: decal
+  id: DutySVODecalTireMarks8
+  tags: ["Duty", "СВО", "road"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/road.rsi
+    state: tiremarks_8
+
+# === Гарь и следы взрывов (scorch.rsi) ===
+
+- type: decal
+  id: DutySVODecalScorch1
+  tags: ["Duty", "СВО", "damage"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/scorch.rsi
+    state: scorch1
+
+- type: decal
+  id: DutySVODecalScorch2
+  tags: ["Duty", "СВО", "damage"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/scorch.rsi
+    state: scorch2
+
+- type: decal
+  id: DutySVODecalScorch3
+  tags: ["Duty", "СВО", "damage"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/scorch.rsi
+    state: scorch3
+
+- type: decal
+  id: DutySVODecalScorch4
+  tags: ["Duty", "СВО", "damage"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/scorch.rsi
+    state: scorch4
+
+- type: decal
+  id: DutySVODecalScorchSmall1
+  tags: ["Duty", "СВО", "damage"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/scorch.rsi
+    state: scorch_small1
+
+- type: decal
+  id: DutySVODecalScorchSmall2
+  tags: ["Duty", "СВО", "damage"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/scorch.rsi
+    state: scorch_small2
+
+- type: decal
+  id: DutySVODecalScorchSmall3
+  tags: ["Duty", "СВО", "damage"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/scorch.rsi
+    state: scorch_small3
+
+# === Масло и топливные пятна (oil_floor.rsi) ===
+
+- type: decal
+  id: DutySVODecalOil1
+  tags: ["Duty", "СВО", "industrial", "damage"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/oil_floor.rsi
+    state: mfloor1
+
+- type: decal
+  id: DutySVODecalOil2
+  tags: ["Duty", "СВО", "industrial", "damage"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/oil_floor.rsi
+    state: mfloor2
+
+- type: decal
+  id: DutySVODecalOil3
+  tags: ["Duty", "СВО", "industrial", "damage"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/oil_floor.rsi
+    state: mfloor3
+
+- type: decal
+  id: DutySVODecalFuelSpill
+  tags: ["Duty", "СВО", "industrial", "damage"]
+  defaultCleanable: true
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/oil_floor.rsi
+    state: fuel
+
+# === Большие пятна (64x64, large_stain.rsi) ===
+
+- type: decal
+  id: DutySVODecalStainLarge1
+  tags: ["Duty", "СВО", "damage"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/large_stain.rsi
+    state: "1"
+
+- type: decal
+  id: DutySVODecalStainLarge2
+  tags: ["Duty", "СВО", "damage"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/large_stain.rsi
+    state: "2"
+
+# === Камни и щебень (rocks.rsi) ===
+
+- type: decal
+  id: DutySVODecalRock1
+  tags: ["Duty", "СВО", "debris", "vegetation"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/rocks.rsi
+    state: rock_1
+
+- type: decal
+  id: DutySVODecalRock2
+  tags: ["Duty", "СВО", "debris", "vegetation"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/rocks.rsi
+    state: rock_2
+
+- type: decal
+  id: DutySVODecalRock3
+  tags: ["Duty", "СВО", "debris", "vegetation"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/rocks.rsi
+    state: rock_3
+
+- type: decal
+  id: DutySVODecalRock4
+  tags: ["Duty", "СВО", "debris", "vegetation"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/rocks.rsi
+    state: rock_4
+
+- type: decal
+  id: DutySVODecalRock5
+  tags: ["Duty", "СВО", "debris", "vegetation"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/rocks.rsi
+    state: rock_5
+
+- type: decal
+  id: DutySVODecalRock6
+  tags: ["Duty", "СВО", "debris", "vegetation"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/rocks.rsi
+    state: rock_6
+
+# === Кромки / бордюрные переходы (siding.rsi) ===
+
+- type: decal
+  id: DutySVODecalSidingN
+  tags: ["Duty", "СВО", "road", "markings"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/siding.rsi
+    state: siding1
+
+- type: decal
+  id: DutySVODecalSidingS
+  tags: ["Duty", "СВО", "road", "markings"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/siding.rsi
+    state: siding2
+
+- type: decal
+  id: DutySVODecalSidingE
+  tags: ["Duty", "СВО", "road", "markings"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/siding.rsi
+    state: siding4
+
+- type: decal
+  id: DutySVODecalSidingW
+  tags: ["Duty", "СВО", "road", "markings"]
+  sprite:
+    sprite: _Duty/SVO/Mapping/Decals/siding.rsi
+    state: siding8

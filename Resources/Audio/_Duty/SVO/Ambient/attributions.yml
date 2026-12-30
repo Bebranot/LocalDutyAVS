@@ -1,0 +1,39 @@
+- files: ["svo_wind_field_loop.ogg"]
+  license: "Custom"
+  copyright: "GHPC_Audio library (owner-authorized for LocalDutyAVS). Source: 07_Ambient/Trees_Wind/ghpc_amb_tree_test_2d_field_wind_loop_01.wav. Gain +6 dB, 1.0 s equal-power crossfade loop."
+  source: "GHPC_Audio (local owner-authorized library)"
+
+- files: ["svo_trees_day_loop.ogg"]
+  license: "Custom"
+  copyright: "GHPC_Audio library (owner-authorized for LocalDutyAVS). Source: 07_Ambient/Trees_Wind/amb_trees_day.wav. Silence-trimmed (spliced 16.0-30.5 s and 68.0-87.5 s), 2.0 s equal-power crossfade join and loop."
+  source: "GHPC_Audio (local owner-authorized library)"
+
+- files: ["svo_trees_night_loop.ogg"]
+  license: "Custom"
+  copyright: "GHPC_Audio library (owner-authorized for LocalDutyAVS). Source: 07_Ambient/Trees_Wind/amb_trees_night.wav. Soft-limited above -12 dB (ceiling -8.5 dB), 1.5 s equal-power crossfade loop."
+  source: "GHPC_Audio (local owner-authorized library)"
+
+- files: ["svo_trees_loop.ogg"]
+  license: "Custom"
+  copyright: "GHPC_Audio library (owner-authorized for LocalDutyAVS). Source: 07_Ambient/Trees_Wind/amb_trees.wav. Soft-limited above -13 dB (ceiling -9.0 dB), 1.5 s equal-power crossfade loop."
+  source: "GHPC_Audio (local owner-authorized library)"
+
+- files: ["svo_insects_loop.ogg"]
+  license: "Custom"
+  copyright: "GHPC_Audio library (owner-authorized for LocalDutyAVS). Source: 07_Ambient/Insects/amb_insects_night.wav. Gain -3 dB, 1.0 s equal-power crossfade loop."
+  source: "GHPC_Audio (local owner-authorized library)"
+
+- files: ["svo_rain_light_loop.ogg"]
+  license: "Custom"
+  copyright: "GHPC_Audio library (owner-authorized for LocalDutyAVS). Source: 07_Ambient/Rain/rain_amb_light_loop.wav. 0.8 s equal-power crossfade loop."
+  source: "GHPC_Audio (local owner-authorized library)"
+
+- files: ["svo_rain_leaves_loop.ogg"]
+  license: "Custom"
+  copyright: "GHPC_Audio library (owner-authorized for LocalDutyAVS). Source: 07_Ambient/Rain/rain_leaves_light.wav. Soft-limited above -13 dB (ceiling -9.0 dB), 0.8 s equal-power crossfade loop."
+  source: "GHPC_Audio (local owner-authorized library)"
+
+- files: ["svo_base_hum_loop.ogg"]
+  license: "Custom"
+  copyright: "GHPC_Audio library (owner-authorized for LocalDutyAVS). Source: 02_Vehicle/Engines/Leo2/veh_leo2_amb.wav. Zero-phase band-pass 35-1100 Hz, gain -14 dB, 1.0 s equal-power crossfade loop."
+  source: "GHPC_Audio (local owner-authorized library)"

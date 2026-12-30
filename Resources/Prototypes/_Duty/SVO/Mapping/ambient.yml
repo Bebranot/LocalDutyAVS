@@ -1,0 +1,142 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Пространственные источники эмбиента для карт СВО (GHPC_Audio, Resources/Audio/_Duty/SVO/Ambient/).
+# Наследуются от MarkerBase: в игре невидимы, в режиме маппинга видны через showmarkers.
+# Громкости откалиброваны по измеренному RMS (см. attributions.yml в папке Audio) для спокойного РП-фона.
+
+- type: entity
+  parent: MarkerBase
+  id: DutySVOAmbientWindField
+  name: эмбиент — ветер в поле
+  suffix: Duty, СВО, Эмбиент
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+    - ForceFixRotations
+  - type: AmbientSound
+    enabled: true
+    volume: -6
+    range: 10
+    sound:
+      path: /Audio/_Duty/SVO/Ambient/svo_wind_field_loop.ogg
+
+- type: entity
+  parent: MarkerBase
+  id: DutySVOAmbientTreesDay
+  name: эмбиент — лес (день)
+  suffix: Duty, СВО, Эмбиент
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+    - ForceFixRotations
+  - type: AmbientSound
+    enabled: true
+    volume: -7
+    range: 9
+    sound:
+      path: /Audio/_Duty/SVO/Ambient/svo_trees_day_loop.ogg
+
+- type: entity
+  parent: MarkerBase
+  id: DutySVOAmbientTreesNight
+  name: эмбиент — лес (ночь)
+  suffix: Duty, СВО, Эмбиент
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+    - ForceFixRotations
+  - type: AmbientSound
+    enabled: true
+    volume: -10
+    range: 9
+    sound:
+      path: /Audio/_Duty/SVO/Ambient/svo_trees_night_loop.ogg
+
+- type: entity
+  parent: MarkerBase
+  id: DutySVOAmbientTrees
+  name: эмбиент — шелест листвы
+  suffix: Duty, СВО, Эмбиент
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+    - ForceFixRotations
+  - type: AmbientSound
+    enabled: true
+    volume: -11
+    range: 8
+    sound:
+      path: /Audio/_Duty/SVO/Ambient/svo_trees_loop.ogg
+
+- type: entity
+  parent: MarkerBase
+  id: DutySVOAmbientInsects
+  name: эмбиент — насекомые / камыши
+  suffix: Duty, СВО, Эмбиент
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+    - ForceFixRotations
+  - type: AmbientSound
+    enabled: true
+    volume: -11
+    range: 8
+    sound:
+      path: /Audio/_Duty/SVO/Ambient/svo_insects_loop.ogg
+
+- type: entity
+  parent: MarkerBase
+  id: DutySVOAmbientRainLight
+  name: эмбиент — лёгкий дождь
+  suffix: Duty, СВО, Эмбиент
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+    - ForceFixRotations
+  - type: AmbientSound
+    enabled: true
+    volume: -12
+    range: 9
+    sound:
+      path: /Audio/_Duty/SVO/Ambient/svo_rain_light_loop.ogg
+
+- type: entity
+  parent: MarkerBase
+  id: DutySVOAmbientRainLeaves
+  name: эмбиент — дождь по листве
+  suffix: Duty, СВО, Эмбиент
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+    - ForceFixRotations
+  - type: AmbientSound
+    enabled: true
+    volume: -10
+    range: 8
+    sound:
+      path: /Audio/_Duty/SVO/Ambient/svo_rain_leaves_loop.ogg
+
+- type: entity
+  parent: MarkerBase
+  id: DutySVOAmbientBaseHum
+  name: эмбиент — гул генератора / базы
+  suffix: Duty, СВО, Эмбиент
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+    - ForceFixRotations
+  - type: AmbientSound
+    enabled: true
+    volume: -12
+    range: 7
+    sound:
+      path: /Audio/_Duty/SVO/Ambient/svo_base_hum_loop.ogg

@@ -1,0 +1,497 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Военные укрепления, КПП, палатки, вышки и снабжение для карт СВО.
+
+# === Мешки с песком, HESCO и баррикады ===
+
+- type: entity
+  parent: BaseStructure
+  id: DutySVOSandbag
+  name: мешки с песком
+  description: Укреплённая баррикада из мешков с песком. Можно перелезть.
+  suffix: Duty, СВО, Военное
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barricade.rsi
+    state: sandbag
+    drawdepth: WallTops
+  - type: Climbable
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+        density: 1000
+  - type: Damageable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 450
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Clickable
+  - type: InteractionOutline
+
+- type: entity
+  parent: DutySVOSandbag
+  id: DutySVOSandbagWire
+  name: мешки с песком (колючка)
+  suffix: Duty, СВО, Военное
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barricade.rsi
+    layers:
+    - state: sandbag
+    - state: sandbag_wire
+
+- type: entity
+  parent: DutySVOSandbag
+  id: DutySVOHesco
+  name: бастион HESCO
+  description: Тяжёлый контейнерный блок, заполненный грунтом и песком.
+  suffix: Duty, СВО, Военное
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barricade.rsi
+    state: hesco
+    color: "#a98c7c"
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 650
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+- type: entity
+  parent: DutySVOSandbag
+  id: DutySVOBarricadeWood
+  name: деревянная баррикада
+  suffix: Duty, СВО, Военное
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barricade.rsi
+    state: wooden
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 250
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WoodDestroy
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+- type: entity
+  parent: DutySVOSandbag
+  id: DutySVOBarricadeMetal
+  name: металлическая баррикада
+  suffix: Duty, СВО, Военное
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barricade.rsi
+    state: metal
+
+- type: entity
+  parent: DutySVOSandbag
+  id: DutySVOBarricadeMetalWire
+  name: металлическая баррикада (колючка)
+  suffix: Duty, СВО, Военное
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barricade.rsi
+    layers:
+    - state: metal
+    - state: metal_wire
+
+# === Дорожные блоки и заграждения ===
+
+- type: entity
+  parent: DutySVOSandbag
+  id: DutySVOBarrierConcrete
+  name: бетонный блок-барьер
+  suffix: Duty, СВО, Военное
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barrier.rsi
+    state: idle
+
+- type: entity
+  parent: DutySVOSandbag
+  id: DutySVOBarrierPlasticRed
+  name: пластиковый дорожный блок (красный)
+  suffix: Duty, СВО, Дорога
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barricade.rsi
+    state: plasticroadbarrierred
+
+- type: entity
+  parent: DutySVOSandbag
+  id: DutySVOBarrierPlasticBlue
+  name: пластиковый дорожный блок (синий)
+  suffix: Duty, СВО, Дорога
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barricade.rsi
+    state: plasticroadbarrierblue
+
+- type: entity
+  parent: DutySVOSandbag
+  id: DutySVOBarrierPlasticBlack
+  name: пластиковый дорожный блок (чёрный)
+  suffix: Duty, СВО, Дорога
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barricade.rsi
+    state: plasticroadbarrierblack
+
+- type: entity
+  parent: DutySVOSandbag
+  id: DutySVOBarrierRoadCenter1
+  name: дорожное ограждение (тип 1)
+  suffix: Duty, СВО, Дорога
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barricade.rsi
+    state: centerroadbarrier1
+
+- type: entity
+  parent: DutySVOSandbag
+  id: DutySVOBarrierRoadCenter2
+  name: дорожное ограждение (тип 2)
+  suffix: Duty, СВО, Дорога
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barricade.rsi
+    state: centerroadbarrier2
+
+# === Вышка, палатки, радиомачта ===
+
+- type: entity
+  parent: BaseStructure
+  id: DutySVOWatchtower
+  name: наблюдательная вышка
+  description: Металлическая вышка для наблюдения за периметром.
+  suffix: Duty, СВО, Военное
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+    noRot: true
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/watchtower.rsi
+    state: watchtower
+    offset: -0.5, 1
+  - type: Physics
+    bodyType: Static
+    fixedRotation: true
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-1.5,-0.5,0.5,1.5"
+        density: 190
+        layer:
+        - MobMask
+  - type: Damageable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 700
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Clickable
+  - type: InteractionOutline
+
+- type: entity
+  parent: BaseStructure
+  id: DutySVOTentSmall
+  name: полевая палатка (малая)
+  description: Брезентовая армейская палатка для размещения личного состава.
+  suffix: Duty, СВО, Военное
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+    noRot: true
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/tents.rsi
+    state: small_tent
+    drawdepth: WallTops
+  - type: SpriteFade
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Clickable
+  - type: InteractionOutline
+
+- type: entity
+  parent: DutySVOTentSmall
+  id: DutySVOTentCommand
+  name: штабная палатка
+  suffix: Duty, СВО, Военное
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/tents.rsi
+    state: command_tent
+    drawdepth: WallTops
+
+- type: entity
+  parent: DutySVOTentSmall
+  id: DutySVOTentMedical
+  name: медпункт (палатка)
+  suffix: Duty, СВО, Военное
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/tents.rsi
+    state: medical_tent
+    drawdepth: WallTops
+
+- type: entity
+  parent: DutySVOTentSmall
+  id: DutySVOTentSupply
+  name: складская палатка
+  suffix: Duty, СВО, Военное
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/tents.rsi
+    state: supply_tent
+    drawdepth: WallTops
+
+- type: entity
+  parent: BaseStructure
+  id: DutySVOCommsTower
+  name: радиомачта связи
+  description: Полевая ретрансляционная вышка связи.
+  suffix: Duty, СВО, Военное
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+    noRot: true
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/communications_tower.rsi
+    state: static1
+    offset: 0, 1.0
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        mask:
+        - FullTileMask
+        layer:
+        - HighImpassable
+        - MidImpassable
+        - LowImpassable
+        density: 1000
+  - type: Clickable
+  - type: InteractionOutline
+
+- type: entity
+  parent: DutySVOCommsTower
+  id: DutySVOCommsTowerOff
+  name: радиомачта связи (выключена)
+  suffix: Duty, СВО, Военное
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/communications_tower.rsi
+    state: static1_off
+    offset: 0, 1.0
+
+- type: entity
+  parent: BaseStructure
+  id: DutySVOStaticTurretProp
+  name: макет огневой точки
+  description: Декоративная стационарная турель/огневая точка.
+  suffix: Duty, СВО, Военное
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/static_defence_prop.rsi
+    state: turret
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+        density: 1000
+  - type: Clickable
+  - type: InteractionOutline
+
+# === Генератор и бочки ===
+
+- type: entity
+  parent: BaseStructure
+  id: DutySVOGenerator
+  name: полевой генератор
+  description: Портативный дизельный генератор для питания палаток и освещения.
+  suffix: Duty, СВО, Военное
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/prop_generator.rsi
+    state: tyrargo_gen
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+        density: 1000
+  - type: Clickable
+  - type: InteractionOutline
+
+- type: entity
+  parent: BaseStructure
+  id: DutySVOBarrelGreen
+  name: бочка (зелёная)
+  suffix: Duty, СВО, Склад
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barrels.rsi
+    state: barrel_green
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+        density: 400
+  - type: Clickable
+  - type: InteractionOutline
+
+- type: entity
+  parent: DutySVOBarrelGreen
+  id: DutySVOBarrelRed
+  name: бочка с топливом (красная)
+  suffix: Duty, СВО, Склад
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barrels.rsi
+    state: barrel_red
+
+- type: entity
+  parent: DutySVOBarrelGreen
+  id: DutySVOBarrelBlue
+  name: бочка (синяя)
+  suffix: Duty, СВО, Склад
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barrels.rsi
+    state: barrel_blue
+
+- type: entity
+  parent: DutySVOBarrelGreen
+  id: DutySVOBarrelYellow
+  name: бочка (жёлтая)
+  suffix: Duty, СВО, Склад
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barrels.rsi
+    state: barrel_yellow
+
+- type: entity
+  parent: DutySVOBarrelGreen
+  id: DutySVOBarrelBlack
+  name: бочка (чёрная)
+  suffix: Duty, СВО, Склад
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barrels.rsi
+    state: barrel_black
+
+- type: entity
+  parent: DutySVOBarrelGreen
+  id: DutySVOBarrelTan
+  name: бочка (песочная)
+  suffix: Duty, СВО, Склад
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/barrels.rsi
+    state: barrel_tan
+
+# === Ящики снабжения (переиспользуют ванильные контейнеры) ===
+
+- type: entity
+  parent: CrateGenericSteel
+  id: DutySVOCrateSupply
+  name: ящик снабжения
+  suffix: Duty, СВО, Склад
+
+- type: entity
+  parent: CrateSecgear
+  id: DutySVOCrateAmmo
+  name: ящик с боеприпасами
+  suffix: Duty, СВО, Склад
+
+- type: entity
+  parent: CrateMedical
+  id: DutySVOCrateMedicalProp
+  name: медицинский ящик
+  suffix: Duty, СВО, Склад

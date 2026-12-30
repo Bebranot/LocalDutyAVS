@@ -1,0 +1,139 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Гражданская инфраструктура, дорожные знаки, освещение и мебель для карт СВО.
+
+# === Дорожные знаки ===
+
+- type: entity
+  parent: BaseStructure
+  id: DutySVORoadSign1
+  name: дорожный знак 1
+  suffix: Duty, СВО, Дорога
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/roadsigns.rsi
+    state: roadsign_1
+    drawdepth: Effects
+    offset: 0.5, 1
+  - type: Icon
+    sprite: _Duty/SVO/Mapping/Structures/roadsigns.rsi
+    state: roadsign_1
+  - type: SpriteFade
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Clickable
+
+- type: entity
+  parent: DutySVORoadSign1
+  id: DutySVORoadSign2
+  name: дорожный знак 2
+  suffix: Duty, СВО, Дорога
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/roadsigns.rsi
+    state: roadsign_2
+    drawdepth: Effects
+    offset: 0.5, 1
+  - type: Icon
+    sprite: _Duty/SVO/Mapping/Structures/roadsigns.rsi
+    state: roadsign_2
+
+- type: entity
+  parent: DutySVORoadSign1
+  id: DutySVORoadSign3
+  name: дорожный знак 3
+  suffix: Duty, СВО, Дорога
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/roadsigns.rsi
+    state: roadsign_3
+    drawdepth: Effects
+    offset: 0.5, 1
+  - type: Icon
+    sprite: _Duty/SVO/Mapping/Structures/roadsigns.rsi
+    state: roadsign_3
+
+- type: entity
+  parent: DutySVORoadSign1
+  id: DutySVORoadSign4
+  name: дорожный знак 4
+  suffix: Duty, СВО, Дорога
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Mapping/Structures/roadsigns.rsi
+    state: roadsign_4
+    drawdepth: Effects
+    offset: 0.5, 1
+  - type: Icon
+    sprite: _Duty/SVO/Mapping/Structures/roadsigns.rsi
+    state: roadsign_4
+
+# === Уличное освещение (умеренный радиус, без перегруза тенями) ===
+
+- type: entity
+  parent: PoweredLightPostSmall
+  id: DutySVOLightPostWarm
+  name: уличный фонарь (тёплый)
+  suffix: Duty, СВО, Свет
+  components:
+  - type: PointLight
+    radius: 7.5
+    energy: 1.6
+    color: "#ffd6a0"
+    castShadows: false
+
+- type: entity
+  parent: PoweredLEDLightPostSmall
+  id: DutySVOLightPostCool
+  name: уличный фонарь (холодный)
+  suffix: Duty, СВО, Свет
+  components:
+  - type: PointLight
+    radius: 7.5
+    energy: 1.5
+    color: "#d4e6ff"
+    castShadows: false
+
+# === Двор и интерьеры (переиспользуют ванильную мебель) ===
+
+- type: entity
+  parent: WoodenBench
+  id: DutySVOBenchWood
+  name: деревянная скамейка
+  suffix: Duty, СВО, Гражданское
+
+- type: entity
+  parent: SteelBench
+  id: DutySVOBenchSteel
+  name: металлическая скамейка
+  suffix: Duty, СВО, Гражданское
+
+- type: entity
+  parent: Bed
+  id: DutySVOBed
+  name: кровать
+  suffix: Duty, СВО, Гражданское
+
+- type: entity
+  parent: Dresser
+  id: DutySVODresser
+  name: комод
+  suffix: Duty, СВО, Гражданское
+
+- type: entity
+  parent: Bookshelf
+  id: DutySVOBookshelf
+  name: книжный шкаф
+  suffix: Duty, СВО, Гражданское
+
+- type: entity
+  parent: ChairWood
+  id: DutySVOChairWood
+  name: деревянный стул
+  suffix: Duty, СВО, Гражданское

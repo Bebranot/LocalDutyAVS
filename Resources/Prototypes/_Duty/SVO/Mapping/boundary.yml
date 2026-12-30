@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Постоянный невидимый барьер границы карты СВО.
+# НЕ имеет TimedDespawn, НЕ разрушается, НЕ блокирует воздух (атмосфера непрерывна) и свет/обзор
+# (чтобы игроки видели лесной буфер за границей карты).
+# Блокирует мобов, технику, предметы и пули.
+# Наследуется от MarkerBase: в игре невидим, в режиме маппинга виден/переключается через showmarkers.
+
+- type: entity
+  parent: MarkerBase
+  id: DutySVOWallBoundary
+  name: граница карты (СВО)
+  description: Невидимая неразрушимая граница игровой зоны.
+  suffix: Duty, СВО, Барьер
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Vehicles/Markers/landmarks.rsi
+    state: invisible_wall
+    color: "#ff5533aa"
+  - type: Transform
+    anchored: true
+  - type: Physics
+    bodyType: Static
+  - type: Occluder
+    enabled: false
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        hard: true
+        mask:
+        - FullTileMask
+        - MobMask
+        layer:
+        - HighImpassable
+        - MidImpassable
+        - LowImpassable
+        - InteractImpassable
+        - BulletImpassable
+        density: 1000

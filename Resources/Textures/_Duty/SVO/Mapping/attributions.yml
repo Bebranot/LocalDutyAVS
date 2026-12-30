@@ -1,0 +1,94 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Clean imports from RMC-14 (https://github.com/RMC-14/RMC-14) / cmss13-devs/cmss13.
+
+- files: ["Tiles/asphalt.png", "Tiles/asphalt1.png", "Tiles/asphalt2.png", "Tiles/asphalt3.png", "Tiles/asphalt4.png", "Tiles/asphalt_old.png", "Tiles/sunbleached_asphalt.png", "Tiles/tile.png", "Tiles/cement1.png", "Tiles/cement2.png", "Tiles/cement3.png", "Tiles/cement4.png", "Tiles/cement_sunbleached1.png", "Tiles/cement_sunbleached2.png"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/09a5191fb11aab8ddffe3f9be94292b53e4d96f6/icons/turf/floors/asphalt.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Decals/large_stain.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from CMSS13 at https://github.com/cmss13-devs/cmss13/blob/c24d75b4b790fd98f3f79c138ac953113741a31a/icons/obj/structures/props/64x64_bodybag_pile.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Decals/oil_floor.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken/modified from cmss13 at https://github.com/cmss13-devs/cmss13/blob/c24d75b4b790fd98f3f79c138ac953113741a31a/icons/effects/blood.dmi, https://github.com/cmss13-devs/cmss13/blob/c24d75b4b790fd98f3f79c138ac953113741a31a/icons/effects/effects.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Decals/road.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/f7b9367cb5c083a8c052a40dece9417031e28ffe/icons/turf/floors/desertdam_map.dmi and https://github.com/cmss13-devs/cmss13/blob/master/icons/effects/hybrisa_decals.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Decals/rocks.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/master/icons/obj/structures/props/natural/rocks.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Decals/scorch.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/8e8d26bbb4f1617ea1b1ffc17ffffca552ce8c11/icons/turf/floors/prison.dmi, modified by github user @CyberTropic"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Decals/siding.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13-pve at https://github.com/cmss13-devs/cmss13-pve/blob/master/icons/turf/floors/floors.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Structures/barrels.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "https://github.com/cmss13-devs/cmss13/blob/7cb618c69b75873f3ce893022fe08d1233b3152d/icons/obj/structures/crates.dmi, @IceNoobXD on Github modified barrel_black and barrel_purewhite, barrel_yellow modified by drazamuffin"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Structures/barricade.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/2f4c415e5681333e6de474f1f027087101452d31/icons/obj/structures/barricades.dmi, https://github.com/cmss13-devs/cmss13/blob/6313cf13a9575bc8c52296d8644d9e9cc9644f4f/icons/obj/structures/handrail.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Structures/barrier.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/b5a595ce32f9bb4fc8abde0efe21196b3862d8bf/icons/obj/objects.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Structures/communications_tower.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/e77c994c8b3fcf97b13886de7c56c6b407108598/icons/obj/structures/machinery/comm_tower3.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Structures/fences.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/master/icons/obj/structures/props/fences/fence.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Structures/fences_overgrown.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/master/icons/obj/structures/props/fences/overgrown_fence.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Structures/prop_generator.rsi"]
+  license: "CC-BY-3.0"
+  copyright: "taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/2f4c415e5681333e6de474f1f027087101452d31/icons/obj/structures/props/tyrargo_props.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Structures/roadsigns.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/master/icons/obj/structures/props/industrial/hybrisa_lattice.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Structures/static_defence_prop.rsi"]
+  license: "CC-BY-3.0"
+  copyright: "taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/2f4c415e5681333e6de474f1f027087101452d31/icons/obj/structures/props/static_defence_prop.dmi"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Structures/tents.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/2f4c415e5681333e6de474f1f027087101452d31/icons/obj/structures/props/large_tent_props.dmi. command_tent modified by kleinerstation13 (Github)"
+  source: "https://github.com/RMC-14/RMC-14"
+
+- files: ["Structures/watchtower.rsi"]
+  license: "CC-BY-3.0"
+  copyright: "taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/2f4c415e5681333e6de474f1f027087101452d31/icons/obj/structures/props/industrial/watchtower.dmi"
+  source: "https://github.com/RMC-14/RMC-14"

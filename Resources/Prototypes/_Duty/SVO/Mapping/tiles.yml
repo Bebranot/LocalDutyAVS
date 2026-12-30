@@ -1,0 +1,422 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Неразрушимые тайлы для карт СВО (город, дороги, промзона, интерьеры, природа).
+# Все тайлы имеют indestructible: true, без deconstructTools, heatCapacity: 10000.
+
+# === Асфальт и дороги ===
+
+- type: tile
+  id: DutySVOFloorAsphalt
+  name: Асфальт (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/asphalt.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorAsphalt1
+  name: Асфальт, вариант 1 (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/asphalt1.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorAsphalt2
+  name: Асфальт, вариант 2 (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/asphalt2.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorAsphalt3
+  name: Асфальт, вариант 3 (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/asphalt3.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorAsphalt4
+  name: Асфальт, вариант 4 (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/asphalt4.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorAsphaltWorn
+  name: Асфальт старый (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/asphalt_old.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorAsphaltFaded
+  name: Асфальт выцветший (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/sunbleached_asphalt.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorAsphaltTile
+  name: Асфальтовая плитка (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/tile.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+# === Бетон, тротуары, дворы ===
+
+- type: tile
+  id: DutySVOFloorConcrete
+  name: Бетон (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/cement1.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorConcreteWorn
+  name: Бетон потёртый (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/cement2.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorConcreteCracked
+  name: Бетон треснувший (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/cement3.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorSidewalk
+  name: Тротуар бетонный (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/cement4.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorConcreteLight
+  name: Бетон светлый (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/cement_sunbleached1.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorCurb
+  name: Бордюр / светлая плита (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/cement_sunbleached2.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+# === Грунт, щебень, лес (неразрушимые варианты СВО) ===
+
+- type: tile
+  id: DutySVOFloorGravel
+  name: Щебень (СВО)
+  sprite: /Textures/_Stalker/Tiles/scheben.png
+  variants: 4
+  placementVariants:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorGravelDark
+  name: Щебень тёмный (СВО)
+  sprite: /Textures/_Stalker/Tiles/darkscheben.png
+  variants: 4
+  placementVariants:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorMud
+  name: Грязь / сырая земля (СВО)
+  sprite: /Textures/_Stalker/Tiles/dirt.png
+  variants: 4
+  placementVariants:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: true
+  footstepSounds:
+    collection: STFootstepDirt
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorDirtPath
+  name: Грунтовая дорога (СВО)
+  sprite: /Textures/_Stalker/Tiles/cavedrought.png
+  variants: 8
+  placementVariants:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: true
+  footstepSounds:
+    collection: STFootstepDirt
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorForestFloor
+  name: Лесная подстилка (СВО)
+  sprite: /Textures/_Stalker/Tiles/Planet/dirt.rsi/dirt.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: true
+  footstepSounds:
+    collection: STFootstepDirt
+  heatCapacity: 10000
+  weather: true
+  indestructible: true
+
+# === Интерьеры и промзона (weather: false) ===
+
+- type: tile
+  id: DutySVOFloorBar
+  name: Пол бара / кафе (СВО)
+  sprite: /Textures/_Duty/Ported/City/Tiles/stalker_bar.png
+  variants: 4
+  placementVariants:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: DutyCityFootstepTilePortedSlPc
+  heatCapacity: 10000
+  weather: false
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorLino
+  name: Линолеум (СВО)
+  sprite: /Textures/_Duty/Ported/City/Tiles/lino.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: DutyCityFootstepTilePortedSlPc
+  heatCapacity: 10000
+  weather: false
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorCheckerDark
+  name: Плитка шашка тёмная (СВО)
+  sprite: /Textures/_Duty/Ported/City/Tiles/checker_dark.png
+  variants: 4
+  placementVariants:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: DutyCityFootstepTilePortedSlPc
+  heatCapacity: 10000
+  weather: false
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorCafeteria
+  name: Плитка столовая (СВО)
+  sprite: /Textures/_Duty/Ported/City/Tiles/cafeteria.png
+  variants: 4
+  placementVariants:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: DutyCityFootstepTilePortedSlPc
+  heatCapacity: 10000
+  weather: false
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorWoodInterior
+  name: Деревянный пол (СВО)
+  sprite: /Textures/_Stalker/Tiles/wood.png
+  variants: 4
+  placementVariants:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepWood
+  heatCapacity: 10000
+  weather: false
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorWoodBroken
+  name: Сломанный деревянный пол (СВО)
+  sprite: /Textures/_Stalker/Tiles/wood_broken.png
+  variants: 7
+  placementVariants:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 1.0
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepWood
+  heatCapacity: 10000
+  weather: false
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorWoodBirch
+  name: Берёзовый пол (СВО)
+  sprite: /Textures/_Stalker/Tiles/Wood/birch.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepWood
+  heatCapacity: 10000
+  weather: false
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorIndustrial
+  name: Бетонные плиты, цех (СВО)
+  sprite: /Textures/_Stalker/Tiles/plates.rsi/floor_stalker.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: false
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorIndustrialWorn
+  name: Бетонные плиты, изношенные (СВО)
+  sprite: /Textures/_Stalker/Tiles/plates.rsi/floor_stalker1.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: false
+  indestructible: true
+
+- type: tile
+  id: DutySVOFloorConcreteIndoor
+  name: Бетонный пол внутри (СВО)
+  sprite: /Textures/_Duty/SVO/Mapping/Tiles/cement1.png
+  baseTurf: STFloorPlanetDirtDuty
+  isSubfloor: false
+  footstepSounds:
+    collection: STFootstepRock
+  heatCapacity: 10000
+  weather: false
+  indestructible: true
