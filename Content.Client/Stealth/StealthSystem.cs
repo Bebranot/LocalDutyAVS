@@ -43,6 +43,15 @@ public sealed partial class StealthSystem : SharedStealthSystem
         SetShader(uid, value, component);
     }
 
+    // _Duty: обновление шейдера скрытности при смене локальной сущности/роли наблюдателя (кусты маскировки СВО)
+    public void RefreshShader(EntityUid uid, StealthComponent? component = null)
+    {
+        if (!Resolve(uid, ref component, false))
+            return;
+
+        SetShader(uid, component.Enabled, component);
+    }
+
     private void SetShader(EntityUid uid, bool enabled, StealthComponent? component = null, SpriteComponent? sprite = null)
     {
         if (!Resolve(uid, ref component, ref sprite, false))

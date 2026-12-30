@@ -84,3 +84,170 @@
   - type: FootstepModifier
     footstepSoundCollection:
       collection: FootstepWater
+
+# === Густые кусты маскировки (мягкое укрытие для положения лёжа) ===
+# Проницаемы для игроков и пуль, не дают неуязвимости или снижения урона.
+# Неподвижный лежащий внутри боец скрывается от удалённых наблюдателей,
+# но проявляется при осмотре вплотную, движении, перетаскивании, выстреле или включённом фонаре.
+
+- type: entity
+  id: DutySVOBushConcealBase
+  abstract: true
+  name: густой куст
+  description: Плотный кустарник. Если лечь внутри и не двигаться с выключенным светом, можно укрыться от взгляда издалека.
+  suffix: Duty, СВО, Природа
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: SyncSprite
+  - type: Sprite
+    sprite: _Stalker/Decals/Flora/flora_bushes.rsi
+    drawdepth: OverMobs
+    noRot: true
+  - type: DutySVOBushConcealment
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      concealment:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.55,-0.48,0.55,0.48"
+        layer:
+        - SlipLayer
+        mask:
+        - ItemMask
+        density: 100
+        hard: false
+
+- type: entity
+  parent: DutySVOBushConcealBase
+  id: DutySVOBushConcealDense1
+  name: густой широколиственный куст
+  suffix: Duty, СВО, Природа
+  components:
+  - type: Sprite
+    scale: 1.25, 1.25
+    layers:
+    - state: bushb2
+      offset: -0.06, -0.08
+      color: "#a8b59c"
+    - state: bushb1
+      offset: 0.04, 0.02
+      color: "#d4e0c8"
+    - state: bushl2
+      offset: 0, 0.1
+      color: "#e6f0dc"
+
+- type: entity
+  parent: DutySVOBushConcealBase
+  id: DutySVOBushConcealDense2
+  name: густой лесной кустарник
+  suffix: Duty, СВО, Природа
+  components:
+  - type: Sprite
+    scale: 1.25, 1.25
+    layers:
+    - state: busha1
+      offset: -0.08, -0.06
+      color: "#a4b098"
+    - state: bushb3
+      offset: 0.05, 0.02
+      color: "#d0dcc4"
+    - state: bushf1
+      offset: 0, 0.1
+      color: "#e2ecd6"
+
+- type: entity
+  parent: DutySVOBushConcealBase
+  id: DutySVOBushConcealDense3
+  name: густой колючий куст
+  suffix: Duty, СВО, Природа
+  components:
+  - type: Sprite
+    scale: 1.25, 1.25
+    layers:
+    - state: bushc1
+      offset: -0.06, -0.06
+      color: "#aab59e"
+    - state: bushi1
+      offset: 0.04, 0.04
+      color: "#d8e4cc"
+    - state: bushi2
+      offset: -0.04, 0.1
+      color: "#ecf4e4"
+
+- type: entity
+  parent: DutySVOBushConcealBase
+  id: DutySVOBushConcealWide
+  name: широкий кустарник
+  description: Разросшийся широкий кустарник, в котором удобно залечь целиком.
+  suffix: Duty, СВО, Природа
+  components:
+  - type: Sprite
+    scale: 1.3, 1.25
+    layers:
+    - state: bushb2
+      offset: -0.24, -0.06
+      color: "#a6b29a"
+    - state: busha2
+      offset: 0.24, -0.04
+      color: "#b4c0a8"
+    - state: bushc2
+      offset: 0, 0.04
+      color: "#d4e0c8"
+    - state: bushl1
+      offset: -0.06, 0.12
+      color: "#e8f2de"
+  - type: Fixtures
+    fixtures:
+      concealment:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.78,-0.52,0.78,0.52"
+        layer:
+        - SlipLayer
+        mask:
+        - ItemMask
+        density: 100
+        hard: false
+
+- type: entity
+  parent: DutySVOBushConcealBase
+  id: DutySVOBushConcealDry
+  name: сухой густой куст
+  suffix: Duty, СВО, Природа
+  components:
+  - type: Sprite
+    scale: 1.25, 1.25
+    layers:
+    - state: busha3
+      offset: -0.06, -0.06
+      color: "#c0b49a"
+    - state: bushc3
+      offset: 0.04, 0.0
+      color: "#dfd0b4"
+    - state: bushn1
+      offset: 0, 0.1
+      color: "#f5e8cc"
+
+- type: entity
+  parent: DutySVOBushConcealBase
+  id: DutySVOBushConcealPine
+  name: густой ельник
+  suffix: Duty, СВО, Природа
+  components:
+  - type: Sprite
+    scale: 1.3, 1.3
+    layers:
+    - state: bushm1
+      offset: -0.2, -0.05
+      color: "#a4b89c"
+    - state: bushm2
+      offset: 0.2, -0.05
+      color: "#b2c6a8"
+    - state: bushm4
+      offset: 0, 0.06
+      color: "#dcead4"

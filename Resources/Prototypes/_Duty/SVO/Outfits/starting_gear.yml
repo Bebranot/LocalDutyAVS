@@ -31,7 +31,7 @@
     - Magazine556x30
     - Magazine556x30
     back:
-    # 2x2 (4) + 1x2 (2) + 1x1 (1) + 1x1 (1) + 1x2 (2) + 1x2 (2) + 1x2 (2) + 1x2 (2) = 16 / 40 кл. (8x5)
+    # 2x2 (4) + 1x2 (2) + 1x1 (1) + 1x1 (1) + 1x2 (2) + 1x2 (2) + 1x2 (2) + 1x2 (2) + 1x2 (2) = 18 / 40 кл. (8x5)
     - Binoculars
     - BoxFolderClipboard
     - Pen
@@ -40,6 +40,7 @@
     - DutySVOMREMolotoglavy
     - Tourniquet
     - Gauze
+    - FlashlightLantern
 
 - type: startingGear
   id: DutySVOMolotoglavyParamedic
@@ -71,7 +72,7 @@
     - DutySVOSyringeEpinephrine
     - DutySVOSyringeTranexamic
     back:
-    # 2x2 (4) + 6x 1x2 (12) + 2x 1x1 (2) = 18 / 50 кл. (10x5)
+    # 2x2 (4) + 7x 1x2 (14) + 2x 1x1 (2) = 20 / 50 кл. (10x5)
     - DutySVOMedkitField
     - BodyBagFolded
     - Bloodpack
@@ -81,6 +82,7 @@
     - DutySVOMREMolotoglavy
     - DutySVOSyringeDexalin
     - DutySVOSyringeCombatMix
+    - FlashlightLantern
 
 - type: startingGear
   id: DutySVOMolotoglavyEngineer
@@ -178,7 +180,7 @@
     - Magazine545x30
     - Magazine545x30
     back:
-    # 2x2 (4) + 1x2 (2) + 1x1 (1) + 1x1 (1) + 1x2 (2) + 1x2 (2) + 1x2 (2) + 1x2 (2) = 16 / 40 кл. (8x5)
+    # 2x2 (4) + 1x2 (2) + 1x1 (1) + 1x1 (1) + 1x2 (2) + 1x2 (2) + 1x2 (2) + 1x2 (2) + 1x2 (2) = 18 / 40 кл. (8x5)
     - Binoculars
     - BoxFolderClipboard
     - Pen
@@ -187,6 +189,7 @@
     - DutySVOMRESolntsepyok
     - Tourniquet
     - Gauze
+    - FlashlightLantern
 
 - type: startingGear
   id: DutySVOSolntsepyokParamedic
@@ -218,7 +221,7 @@
     - DutySVOSyringeEpinephrine
     - DutySVOSyringeTranexamic
     back:
-    # 2x2 (4) + 6x 1x2 (12) + 2x 1x1 (2) = 18 / 50 кл. (10x5)
+    # 2x2 (4) + 7x 1x2 (14) + 2x 1x1 (2) = 20 / 50 кл. (10x5)
     - DutySVOMedkitField
     - BodyBagFolded
     - Bloodpack
@@ -228,6 +231,7 @@
     - DutySVOMRESolntsepyok
     - DutySVOSyringeDexalin
     - DutySVOSyringeCombatMix
+    - FlashlightLantern
 
 - type: startingGear
   id: DutySVOSolntsepyokEngineer

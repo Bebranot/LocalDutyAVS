@@ -53,6 +53,11 @@
   copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/b5a595ce32f9bb4fc8abde0efe21196b3862d8bf/icons/obj/objects.dmi"
   source: "https://github.com/RMC-14/RMC-14"
 
+- files: ["Structures/concrete_barrier.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Created by Nzzy on discord for CMU (Content.CMU/Resources/Textures/CMU14/Structures/concretebarrier.rsi)"
+  source: "https://github.com/flex5hybrid/RussianCM"
+
 - files: ["Structures/communications_tower.rsi"]
   license: "CC-BY-SA-3.0"
   copyright: "Taken from cmss13 at https://github.com/cmss13-devs/cmss13/blob/e77c994c8b3fcf97b13886de7c56c6b407108598/icons/obj/structures/machinery/comm_tower3.dmi"

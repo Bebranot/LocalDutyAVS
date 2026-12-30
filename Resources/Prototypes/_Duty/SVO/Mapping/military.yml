@@ -133,11 +133,39 @@
   parent: DutySVOSandbag
   id: DutySVOBarrierConcrete
   name: бетонный блок-барьер
+  description: Тяжёлый железобетонный дорожный блок. Надёжное укрытие, можно перелезть.
   suffix: Duty, СВО, Военное
   components:
   - type: Sprite
-    sprite: _Duty/SVO/Mapping/Structures/barrier.rsi
-    state: idle
+    sprite: _Duty/SVO/Mapping/Structures/concrete_barrier.rsi
+    state: concrete
+    drawdepth: WallTops
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.47,-0.45,0.47,0.45"
+        mask:
+        - FullTileMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+        - BulletImpassable
+        density: 2400
+  - type: Damageable
+    damageModifierSet: Rock
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 1000
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          path: /Audio/Effects/break_stone.ogg
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
 
 - type: entity
   parent: DutySVOSandbag
@@ -253,7 +281,18 @@
   - type: SpriteFade
   - type: Physics
     bodyType: Static
-    canCollide: false
+  - type: Fixtures
+    fixtures:
+      body:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-1.37,-1.94,1.37,0.75"
+        mask:
+        - FullTileMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+        density: 400
   - type: Clickable
   - type: InteractionOutline
 
@@ -267,6 +306,18 @@
     sprite: _Duty/SVO/Mapping/Structures/tents.rsi
     state: command_tent
     drawdepth: WallTops
+  - type: Fixtures
+    fixtures:
+      body:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-1.37,-1.88,1.37,1.50"
+        mask:
+        - FullTileMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+        density: 400
 
 - type: entity
   parent: DutySVOTentSmall
@@ -278,6 +329,28 @@
     sprite: _Duty/SVO/Mapping/Structures/tents.rsi
     state: medical_tent
     drawdepth: WallTops
+  - type: Fixtures
+    fixtures:
+      body:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-1.37,-1.12,1.37,1.35"
+        mask:
+        - FullTileMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+        density: 400
+      apron:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.97,-1.88,1.25,-1.12"
+        mask:
+        - FullTileMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+        density: 400
 
 - type: entity
   parent: DutySVOTentSmall
@@ -289,6 +362,28 @@
     sprite: _Duty/SVO/Mapping/Structures/tents.rsi
     state: supply_tent
     drawdepth: WallTops
+  - type: Fixtures
+    fixtures:
+      body:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-1.37,-1.05,1.37,1.50"
+        mask:
+        - FullTileMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+        density: 400
+      apron:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-1.03,-1.94,1.44,-1.05"
+        mask:
+        - FullTileMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+        density: 400
 
 - type: entity
   parent: BaseStructure
