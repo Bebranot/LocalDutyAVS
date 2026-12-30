@@ -1,0 +1,232 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Миномётные выстрелы и осветительная мина для ивента «СВО».
+# RSI mortar.rsi взят из RMC-14 (CC-BY-SA-3.0).
+
+- type: Tag
+  id: DutySVOMortarShell
+
+- type: soundCollection
+  id: DutySVOMortarImpactClose
+  files:
+  - /Audio/_Duty/SVO/Artillery/mortar_impact_close_1.ogg
+  - /Audio/_Duty/SVO/Artillery/mortar_impact_close_2.ogg
+
+- type: soundCollection
+  id: DutySVOMortarImpactDistant
+  files:
+  - /Audio/_Duty/SVO/Artillery/mortar_impact_distant_1.ogg
+  - /Audio/_Duty/SVO/Artillery/mortar_impact_distant_2.ogg
+
+- type: soundCollection
+  id: DutySVOMortarSmokeImpact
+  files:
+  - /Audio/_Duty/SVO/Artillery/mortar_smoke_impact_1.ogg
+  - /Audio/_Duty/SVO/Artillery/mortar_smoke_impact_2.ogg
+
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: DutySVOMortarShellBase
+  name: миномётный выстрел
+  suffix: "Duty, СВО"
+  description: Штатный выстрел для полевого миномёта.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Artillery/mortar.rsi
+    state: mortar_ammo_he
+  - type: Item
+    size: Normal
+    sprite: _Duty/SVO/Artillery/mortar.rsi
+    inhandVisuals:
+      left:
+      - state: he-inhand-left
+      right:
+      - state: he-inhand-right
+  - type: Tag
+    tags:
+    - DutySVOMortarShell
+  - type: DutyMortarShell
+    travelSound:
+      collection: DutySVOMortarIncoming
+    impactSoundClose:
+      collection: DutySVOMortarImpactClose
+    impactSoundDistant:
+      collection: DutySVOMortarImpactDistant
+
+# ── Фугасный (HE) ────────────────────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOMortarShellBase
+  id: DutySVOMortarShellHE
+  name: осколочно-фугасная мина (HE)
+  suffix: "Duty, СВО"
+  description: Фугасный миномётный выстрел. Сбалансирован для разрушения укреплений и поражения лёгкой техники без разрушения покрытия карты.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Artillery/mortar.rsi
+    state: mortar_ammo_he
+  - type: Item
+    size: Normal
+    sprite: _Duty/SVO/Artillery/mortar.rsi
+    inhandVisuals:
+      left:
+      - state: he-inhand-left
+      right:
+      - state: he-inhand-right
+  - type: DutyMortarShell
+    shellType: HE
+    safetyRadius: 10
+    loadDelay: 1.5
+    travelDelay: 4.5
+    incomingWarningOffset: 2.0
+    impactCameraShakeIntensity: 2.6
+    impactCameraShakeRange: 28
+    explosionPrototype: DutySVOVehicleWreck
+    totalIntensity: 110
+    slope: 4.5
+    maxIntensity: 16
+    tileBreakScale: 0
+    maxTileBreak: 0
+    canCreateVacuum: false
+
+# ── Осколочный (Frag) ────────────────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOMortarShellBase
+  id: DutySVOMortarShellFrag
+  name: осколочная мина (Frag)
+  suffix: "Duty, СВО"
+  description: Выстрел с усиленным радиальным разлётом поражающих элементов против открытой пехоты.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Artillery/mortar.rsi
+    state: mortar_ammo_frag
+  - type: Item
+    size: Normal
+    sprite: _Duty/SVO/Artillery/mortar.rsi
+    inhandVisuals:
+      left:
+      - state: frag-inhand-left
+      right:
+      - state: frag-inhand-right
+  - type: DutyMortarShell
+    shellType: Frag
+    safetyRadius: 12
+    loadDelay: 1.5
+    travelDelay: 4.5
+    incomingWarningOffset: 2.0
+    impactCameraShakeIntensity: 2.2
+    impactCameraShakeRange: 24
+    explosionPrototype: DutySVOVehicleWreck
+    projectilePrototype: BulletHeavyRifle
+    projectileCount: 32
+    projectileSpeed: 32
+    spread: 360
+    fragExplosionIntensity: 30
+    fragExplosionSlope: 6
+    fragExplosionMaxIntensity: 7
+    tileBreakScale: 0
+    maxTileBreak: 0
+    canCreateVacuum: false
+
+# ── Дымовой (Smoke) ──────────────────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOMortarShellBase
+  id: DutySVOMortarShellSmoke
+  name: дымовая мина (Smoke)
+  suffix: "Duty, СВО"
+  description: Выстрел для постановки плотной дымовой завесы на открытой местности и прикрытия манёвра.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Artillery/mortar.rsi
+    state: mortar_ammo_smk
+  - type: Item
+    size: Normal
+    sprite: _Duty/SVO/Artillery/mortar.rsi
+    inhandVisuals:
+      left:
+      - state: mortar-inhand-left
+      right:
+      - state: mortar-inhand-right
+  - type: DutyMortarShell
+    shellType: Smoke
+    safetyRadius: 6
+    loadDelay: 1.5
+    travelDelay: 4.0
+    incomingWarningOffset: 1.8
+    impactCameraShakeIntensity: 0.9
+    impactCameraShakeRange: 14
+    smokePrototype: Smoke
+    smokeReagent: Ash
+    smokeSolutionVolume: 100
+    smokeDuration: 24
+    smokeSpread: 10
+    smokeColor: "#D1D6D1E6"
+    impactSoundClose:
+      collection: DutySVOMortarSmokeImpact
+    impactSoundDistant:
+      collection: DutySVOMortarImpactDistant
+
+# ── Осветительный (Flare) ────────────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOMortarShellBase
+  id: DutySVOMortarShellFlare
+  name: осветительная мина (Flare)
+  suffix: "Duty, СВО"
+  description: Выстрел с ярким осветительным зарядом тёплого спектра для подсветки сектора в сумерках.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Artillery/mortar.rsi
+    state: mortar_ammo_flr
+  - type: Item
+    size: Normal
+    sprite: _Duty/SVO/Artillery/mortar.rsi
+    inhandVisuals:
+      left:
+      - state: flr-inhand-left
+      right:
+      - state: flr-inhand-right
+  - type: DutyMortarShell
+    shellType: Flare
+    safetyRadius: 4
+    loadDelay: 1.5
+    travelDelay: 3.5
+    incomingWarningOffset: 1.5
+    impactCameraShakeIntensity: 0.4
+    impactCameraShakeRange: 8
+    flarePrototype: DutySVOMortarFlare
+    flareDuration: 120
+    flareLightColor: "#FFE0A3"
+    flareLightEnergy: 4.0
+    flareLightRadius: 18
+    impactSoundClose:
+      collection: DutySVOMortarSmokeImpact
+    impactSoundDistant:
+      collection: DutySVOMortarSmokeImpact
+
+# ── Временный осветительный заряд на местности ───────────────────────────────
+
+- type: entity
+  id: DutySVOMortarFlare
+  name: осветительный заряд
+  suffix: "Duty, СВО"
+  description: Ярко горящий осветительный элемент, сброшенный осветительной миной.
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _Duty/SVO/Artillery/mortar.rsi
+    state: mortar_ammo_flr
+    drawdepth: Effects
+  - type: PointLight
+    color: "#FFE0A3"
+    radius: 18
+    energy: 4.0
+    castShadows: true
+    enabled: true
+  - type: TimedDespawn
+    lifetime: 120

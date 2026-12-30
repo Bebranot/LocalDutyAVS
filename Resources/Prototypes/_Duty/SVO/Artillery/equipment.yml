@@ -1,0 +1,91 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Дальномер, лазерный целеуказатель, переносной короб для мин и маркер защищённой зоны.
+
+- type: entity
+  parent: Binoculars
+  id: DutySVORangefinder
+  name: полевой дальномер
+  suffix: "Duty, СВО"
+  description: Оптический прибор разведки для замера координат, дистанции и азимута до видимой цели (до 80 м) и передачи данных миномётному расчёту.
+  components:
+  - type: UserInterface
+    interfaces:
+      enum.DutyRangefinderUiKey.Key:
+        type: DutyRangefinderBoundUserInterface
+  - type: DutyRangefinder
+    mode: Rangefinder
+    canDesignate: false
+    maxRange: 80
+    measureDoAfter: 1.5
+    measureSound:
+      path: /Audio/Machines/beep.ogg
+    toggleSound:
+      path: /Audio/Items/pen_click.ogg
+
+- type: entity
+  parent: Binoculars
+  id: DutySVOLaserDesignator
+  name: лазерный целеуказатель (ЛЦУ)
+  suffix: "Duty, СВО"
+  description: Комбинированный дальномер и целеуказатель. Позволяет привязаться к миномёту и напрямую передавать координаты видимых целей (до 80 м).
+  components:
+  - type: Sprite
+    sprite: Objects/Tools/binoculars.rsi
+    state: icon
+    color: "#A8C6A0"
+  - type: UserInterface
+    interfaces:
+      enum.DutyRangefinderUiKey.Key:
+        type: DutyRangefinderBoundUserInterface
+  - type: DutyRangefinder
+    mode: Designator
+    canDesignate: true
+    maxRange: 80
+    measureDoAfter: 1.5
+    measureSound:
+      path: /Audio/Machines/beep.ogg
+    toggleSound:
+      path: /Audio/Items/pen_click.ogg
+
+- type: entity
+  parent: BaseStorageItem
+  id: DutySVOMortarShellBox
+  name: короб для миномётных мин
+  suffix: "Duty, СВО"
+  description: Прочный переносной контейнер для транспортировки до 4 миномётных выстрелов.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Artillery/mortar_crate.rsi
+    state: closed
+  - type: Icon
+    sprite: _Duty/SVO/Artillery/mortar_crate.rsi
+    state: closed
+  - type: Item
+    size: Huge
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,3,1
+    whitelist:
+      tags:
+      - DutySVOMortarShell
+
+- type: entity
+  parent: MarkerBase
+  id: DutySVOArtilleryProtectedZoneMarker
+  name: маркер защищённой зоны артиллерии
+  suffix: "Duty, СВО, Маркер"
+  description: Служебный невидимый маркер для организаторов и мапперов, запрещающий поражение артиллерией в заданном радиусе или прямоугольнике.
+  components:
+  - type: Sprite
+    layers:
+    - state: green
+    - sprite: _Duty/SVO/Artillery/mortar.rsi
+      state: mortar_ammo_he
+  - type: DutyArtilleryProtectedZone
+    zoneName: Защищённая зона
+    faction: ""
+    radius: 12
+    enabled: true

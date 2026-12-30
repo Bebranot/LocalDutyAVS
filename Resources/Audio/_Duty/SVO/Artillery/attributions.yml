@@ -1,0 +1,74 @@
+- files: ["mortar_debris_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Debris/S_Debris_ground_medium_1.wav"
+
+- files: ["mortar_debris_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Debris/S_Debris_ground_medium_2.wav"
+
+- files: ["mortar_deploy.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/breech_close.wav"
+
+- files: ["mortar_fire_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/Cannon_med_ext_body_1.wav"
+
+- files: ["mortar_fire_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/Cannon_med_ext_body_2.wav"
+
+- files: ["mortar_impact_close_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Mortars/S_Mortar_close_1.wav"
+
+- files: ["mortar_impact_close_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Mortars/S_Mortar_close_2.wav"
+
+- files: ["mortar_impact_distant_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Mortars/S_Mortar_distant_1.wav"
+
+- files: ["mortar_impact_distant_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Mortars/S_Mortar_distant_2.wav"
+
+- files: ["mortar_incoming_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Artillery/S_Artillery_inc_1.wav"
+
+- files: ["mortar_incoming_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Artillery/S_Artillery_inc_2.wav"
+
+- files: ["mortar_incoming_3.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Artillery/S_Artillery_inc_3.wav"
+
+- files: ["mortar_load.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/01_Weapons/Cannons_Tank/shell_insert.wav"
+
+- files: ["mortar_smoke_impact_1.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Artillery_Smoke/S_Artillery_Smoke_close_1.wav"
+
+- files: ["mortar_smoke_impact_2.ogg"]
+  license: "Custom"
+  copyright: "Gunner, HEAT, PC! (Radian Simulations, extracted for private use)"
+  source: "GHPC_Audio/03_Explosions/Artillery_Smoke/S_Artillery_Smoke_close_2.wav"

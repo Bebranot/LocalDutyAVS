@@ -1,0 +1,62 @@
+<!-- SPDX-FileCopyrightText: 2026 LocalDuty -->
+<!-- SPDX-License-Identifier: MIT -->
+
+<controls:FancyWindow
+    xmlns="https://spacestation14.io"
+    xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+    Title="ДАЛЬНОМЕР / ЛЦУ"
+    SetWidth="344"
+    MinWidth="320"
+    Resizable="False">
+    <BoxContainer Orientation="Vertical" Margin="6 4 6 6" SeparationOverride="6">
+        <!-- Режим работы -->
+        <PanelContainer Name="ModePanel">
+            <BoxContainer Orientation="Vertical" Margin="10 7" SeparationOverride="5">
+                <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+                    <Label Text="РЕЖИМ ПРИБОРА" StyleClasses="LabelSubHeading" HorizontalExpand="True"/>
+                    <Label Name="MaxRangeLabel" Text="до 80 м" StyleClasses="LabelMonospaceText"/>
+                </BoxContainer>
+                <BoxContainer Orientation="Horizontal" SeparationOverride="6">
+                    <Button Name="RangefinderModeButton" Text="Дальномер" HorizontalExpand="True" ToggleMode="True"/>
+                    <Button Name="DesignatorModeButton" Text="ЛЦУ" HorizontalExpand="True" ToggleMode="True"/>
+                </BoxContainer>
+            </BoxContainer>
+        </PanelContainer>
+
+        <!-- Последний замер для передачи по рации -->
+        <PanelContainer Name="MeasurementPanel">
+            <BoxContainer Orientation="Vertical" Margin="10 7" SeparationOverride="4">
+                <Label Text="ПОСЛЕДНИЙ ЗАМЕР" StyleClasses="LabelSubHeading"/>
+                <GridContainer Columns="2" HorizontalExpand="True" HSeparationOverride="10" VSeparationOverride="3">
+                    <Label Text="Координаты:" StyleClasses="LabelWeak"/>
+                    <Label Name="CoordsLabel" Text="нет замера" StyleClasses="LabelMonospaceText" HorizontalAlignment="Right"/>
+
+                    <Label Text="Дистанция:" StyleClasses="LabelWeak"/>
+                    <Label Name="DistanceLabel" Text="—" StyleClasses="LabelMonospaceText" HorizontalAlignment="Right"/>
+
+                    <Label Text="Азимут:" StyleClasses="LabelWeak"/>
+                    <Label Name="AzimuthLabel" Text="—" StyleClasses="LabelMonospaceText" HorizontalAlignment="Right"/>
+                </GridContainer>
+                <PanelContainer StyleClasses="LowDivider" Margin="0 3"/>
+                <Label Name="RadioReadoutLabel" Text="Для рации: нет данных" StyleClasses="LabelSubText"/>
+            </BoxContainer>
+        </PanelContainer>
+
+        <!-- Привязка к миномёту -->
+        <PanelContainer Name="LinkPanel">
+            <BoxContainer Orientation="Vertical" Margin="10 7" SeparationOverride="3">
+                <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+                    <Label Text="СВЯЗЬ С МИНОМЁТОМ" StyleClasses="LabelSubHeading" HorizontalExpand="True"/>
+                    <Label Name="LinkStatusLabel" Text="Нет связи" StyleClasses="LabelWeak"/>
+                </BoxContainer>
+                <Label Name="LinkCoordsLabel" Text="Позиция расчёта: —" StyleClasses="LabelMonospaceText"/>
+            </BoxContainer>
+        </PanelContainer>
+
+        <!-- Действия -->
+        <BoxContainer Orientation="Horizontal" SeparationOverride="6">
+            <Button Name="RelayButton" Text="Передать на миномёт" HorizontalExpand="True" MinHeight="32" Disabled="True"/>
+            <Button Name="ClearButton" Text="Сбросить" MinWidth="92" MinHeight="32" Disabled="True"/>
+        </BoxContainer>
+    </BoxContainer>
+</controls:FancyWindow>

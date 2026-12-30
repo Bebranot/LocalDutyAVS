@@ -414,4 +414,13 @@ public sealed class DutyCCVars
     /// </summary>
     public static readonly CVarDef<bool> AczStripPdb =
         CVarDef.Create("duty.acz_strip_pdb", true, CVar.ARCHIVE | CVar.SERVERONLY);
+
+    // ── Полевая артиллерия / миномёты СВО ─────────────────────────────────────
+
+    /// <summary>
+    /// Глобальный переключатель полевой артиллерии/миномётов на картах СВО (SVOPMC / SVOPMCV2).
+    /// Реплицируется, чтобы UI расчёта сразу видел текущую фазу ивента.
+    /// </summary>
+    public static readonly CVarDef<bool> SvopmcArtilleryEnabled =
+        CVarDef.Create("duty.svopmc_artillery_enabled", true, CVar.SERVER | CVar.REPLICATED);
 }

@@ -1,0 +1,249 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Переносные полевые миномёты расчётного типа для ивента «СВО».
+# RSI mortar_classic.rsi и mortar_desert.rsi взяты из RMC-14 (CC-BY-SA-3.0).
+
+- type: soundCollection
+  id: DutySVOMortarFire
+  files:
+  - /Audio/_Duty/SVO/Artillery/mortar_fire_1.ogg
+  - /Audio/_Duty/SVO/Artillery/mortar_fire_2.ogg
+
+- type: soundCollection
+  id: DutySVOMortarIncoming
+  files:
+  - /Audio/_Duty/SVO/Artillery/mortar_incoming_1.ogg
+  - /Audio/_Duty/SVO/Artillery/mortar_incoming_2.ogg
+  - /Audio/_Duty/SVO/Artillery/mortar_incoming_3.ogg
+
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: DutySVOMortarKitBase
+  name: переносной миномёт (в комплекте)
+  suffix: "Duty, СВО"
+  description: Сложенный расчётный полевой миномёт. Положите на открытую землю и разверните для ведения огня навесной траекторией.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Artillery/mortar_classic.rsi
+    layers:
+    - state: mortar_m402_carry
+      map: [ "enum.DutyMortarVisualLayers.State" ]
+  - type: Item
+    size: Huge
+    sprite: _Duty/SVO/Artillery/mortar_classic.rsi
+  - type: Appearance
+  - type: Physics
+    bodyType: Dynamic
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.35,-0.35,0.35,0.35"
+        density: 25
+        mask:
+        - ItemMask
+        restitution: 0.2
+        friction: 0.5
+  - type: ContainerContainer
+    containers:
+      duty_mortar_shell: !type:ContainerSlot
+  - type: UserInterface
+    interfaces:
+      enum.DutyMortarUiKey.Key:
+        type: DutyMortarBoundUserInterface
+  - type: DutyMortar
+    deployed: false
+    kitPrototype: DutySVOMortarKit
+    mortarPrototype: DutySVOMortar
+    containerId: duty_mortar_shell
+    fixtureId: mortar
+    allowedShellWhitelist:
+      tags:
+      - DutySVOMortarShell
+    deploySound:
+      path: /Audio/_Duty/SVO/Artillery/mortar_deploy.ogg
+    packSound:
+      path: /Audio/_Duty/SVO/Artillery/mortar_deploy.ogg
+    loadSound:
+      path: /Audio/_Duty/SVO/Artillery/mortar_load.ogg
+      params:
+        variation: 0.15
+    unloadSound:
+      path: /Audio/_Duty/SVO/Artillery/mortar_load.ogg
+      params:
+        variation: 0.15
+    fireSound:
+      collection: DutySVOMortarFire
+      params:
+        volume: 4
+    dialSound:
+      path: /Audio/Items/pen_click.ogg
+    targetSound:
+      path: /Audio/Items/pen_click.ogg
+    incomingSound:
+      collection: DutySVOMortarIncoming
+
+- type: entity
+  abstract: true
+  parent: BaseStructure
+  id: DutySVOMortarDeployedBase
+  name: полевой миномёт
+  suffix: "Duty, СВО"
+  description: Развёрнутый полевой миномёт. Зарядите подходящий снаряд и задайте координаты цели через панель наведения.
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Artillery/mortar_classic.rsi
+    noRot: true
+    drawdepth: Mobs
+    layers:
+    - state: mortar_m402
+      map: [ "enum.DutyMortarVisualLayers.State" ]
+  - type: Appearance
+  - type: Transform
+    anchored: true
+    noRot: true
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      mortar:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.4"
+        density: 200
+        mask:
+        - MachineMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+        hard: true
+  - type: Damageable
+    damageContainer: StructuralInorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 250
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: ContainerContainer
+    containers:
+      duty_mortar_shell: !type:ContainerSlot
+  - type: ActivatableUI
+    key: enum.DutyMortarUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.DutyMortarUiKey.Key:
+        type: DutyMortarBoundUserInterface
+  - type: DutyMortar
+    deployed: true
+    kitPrototype: DutySVOMortarKit
+    mortarPrototype: DutySVOMortar
+    containerId: duty_mortar_shell
+    fixtureId: mortar
+    allowedShellWhitelist:
+      tags:
+      - DutySVOMortarShell
+    deploySound:
+      path: /Audio/_Duty/SVO/Artillery/mortar_deploy.ogg
+    packSound:
+      path: /Audio/_Duty/SVO/Artillery/mortar_deploy.ogg
+    loadSound:
+      path: /Audio/_Duty/SVO/Artillery/mortar_load.ogg
+      params:
+        variation: 0.15
+    unloadSound:
+      path: /Audio/_Duty/SVO/Artillery/mortar_load.ogg
+      params:
+        variation: 0.15
+    fireSound:
+      collection: DutySVOMortarFire
+      params:
+        volume: 4
+    dialSound:
+      path: /Audio/Items/pen_click.ogg
+    targetSound:
+      path: /Audio/Items/pen_click.ogg
+    incomingSound:
+      collection: DutySVOMortarIncoming
+
+# ── Базовый (нейтральный) вариант ────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOMortarKitBase
+  id: DutySVOMortarKit
+  name: переносной миномёт (комплект)
+  suffix: "Duty, СВО"
+
+- type: entity
+  parent: DutySVOMortarDeployedBase
+  id: DutySVOMortar
+  name: полевой миномёт
+  suffix: "Duty, СВО"
+
+# ── Вариант «Молотоглавы» (classic) ──────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOMortarKitBase
+  id: DutySVOMortarKitMolotoglavy
+  name: переносной миномёт «Молотоглавы» (комплект)
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Сложенный полевой миномёт в тёмно-серой окраске отряда «Молотоглавы».
+  components:
+  - type: DutyMortar
+    kitPrototype: DutySVOMortarKitMolotoglavy
+    mortarPrototype: DutySVOMortarMolotoglavy
+
+- type: entity
+  parent: DutySVOMortarDeployedBase
+  id: DutySVOMortarMolotoglavy
+  name: полевой миномёт «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Развёрнутый полевой миномёт в тёмно-серой окраске отряда «Молотоглавы».
+  components:
+  - type: DutyMortar
+    kitPrototype: DutySVOMortarKitMolotoglavy
+    mortarPrototype: DutySVOMortarMolotoglavy
+
+# ── Вариант «Солнцепёк» (desert) ─────────────────────────────────────────────
+
+- type: entity
+  parent: DutySVOMortarKitBase
+  id: DutySVOMortarKitSolntsepyok
+  name: переносной миномёт «Солнцепёк» (комплект)
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Сложенный полевой миномёт в пустынной окраске отряда «Солнцепёк».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Artillery/mortar_desert.rsi
+    layers:
+    - state: mortar_m402_carry
+      map: [ "enum.DutyMortarVisualLayers.State" ]
+  - type: Item
+    size: Huge
+    sprite: _Duty/SVO/Artillery/mortar_desert.rsi
+  - type: DutyMortar
+    kitPrototype: DutySVOMortarKitSolntsepyok
+    mortarPrototype: DutySVOMortarSolntsepyok
+
+- type: entity
+  parent: DutySVOMortarDeployedBase
+  id: DutySVOMortarSolntsepyok
+  name: полевой миномёт «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Развёрнутый полевой миномёт в пустынной окраске отряда «Солнцепёк».
+  components:
+  - type: Sprite
+    sprite: _Duty/SVO/Artillery/mortar_desert.rsi
+    noRot: true
+    drawdepth: Mobs
+    layers:
+    - state: mortar_m402
+      map: [ "enum.DutyMortarVisualLayers.State" ]
+  - type: DutyMortar
+    kitPrototype: DutySVOMortarKitSolntsepyok
+    mortarPrototype: DutySVOMortarSolntsepyok

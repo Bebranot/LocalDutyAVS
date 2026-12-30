@@ -1,0 +1,24 @@
+- files: ["mortar.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "RMC-14 contributors (MIT repository); original sprites taken from cmss13"
+  source: "https://github.com/RMC-14/RMC-14/tree/4052a32419/Resources/Textures/_RMC14/Objects/Weapons/mortar.rsi"
+
+- files: ["mortar_classic.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "RMC-14 contributors (MIT repository); original sprites taken from cmss13"
+  source: "https://github.com/RMC-14/RMC-14/tree/4052a32419/Resources/Textures/_RMC14/Objects/Weapons/mortar/classic.rsi"
+
+- files: ["mortar_jungle.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "RMC-14 contributors (MIT repository); original sprites taken from cmss13"
+  source: "https://github.com/RMC-14/RMC-14/tree/4052a32419/Resources/Textures/_RMC14/Objects/Weapons/mortar/jungle.rsi"
+
+- files: ["mortar_desert.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "RMC-14 contributors (MIT repository); original sprites taken from cmss13"
+  source: "https://github.com/RMC-14/RMC-14/tree/4052a32419/Resources/Textures/_RMC14/Objects/Weapons/mortar/desert.rsi"
+
+- files: ["mortar_crate.rsi"]
+  license: "CC-BY-SA-3.0"
+  copyright: "RMC-14 contributors (MIT repository); original sprites taken from cmss13"
+  source: "https://github.com/RMC-14/RMC-14/tree/4052a32419/Resources/Textures/_RMC14/Structures/Storage/Crates/mortar_ammo.rsi"

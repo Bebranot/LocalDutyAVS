@@ -1,0 +1,131 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Ящики миномётного расчёта и боекомплекта для быстрого спавна организатором на ивенте «СВО».
+# RSI mortar_crate.rsi взят из RMC-14 (CC-BY-SA-3.0).
+
+- type: entity
+  abstract: true
+  parent: CrateGeneric
+  id: DutySVOCrateArtilleryBase
+  name: ящик артиллерийского снабжения
+  suffix: "Duty, СВО"
+  description: Усиленный армейский ящик для транспортировки миномёта и выстрелов к нему.
+  components:
+  - type: EntityStorage
+    capacity: 40
+  - type: Icon
+    sprite: _Duty/SVO/Artillery/mortar_crate.rsi
+    state: closed
+  - type: Sprite
+    sprite: _Duty/SVO/Artillery/mortar_crate.rsi
+    layers:
+    - state: base
+      map: [ "enum.StorageVisualLayers.Base" ]
+    - state: closed
+      map: [ "enum.StorageVisualLayers.Door" ]
+    - state: welded
+      visible: false
+      map: [ "enum.WeldableLayers.BaseWelded" ]
+
+- type: entity
+  parent: DutySVOCrateArtilleryBase
+  id: DutySVOCrateMortarMolotoglavy
+  name: ящик миномётного расчёта «Молотоглавы»
+  suffix: "Duty, СВО, Молотоглавы"
+  description: Полный стартовый комплект: миномёт «Молотоглавы», короб для переноски, дальномер и боекомплект (3 HE, 2 Frag, 2 Smoke, 2 Flare).
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: DutySVOMortarKitMolotoglavy
+        - id: DutySVOMortarShellBox
+        - id: DutySVORangefinder
+        - id: DutySVOMortarShellHE
+          amount: 3
+        - id: DutySVOMortarShellFrag
+          amount: 2
+        - id: DutySVOMortarShellSmoke
+          amount: 2
+        - id: DutySVOMortarShellFlare
+          amount: 2
+
+- type: entity
+  parent: DutySVOCrateArtilleryBase
+  id: DutySVOCrateMortarSolntsepyok
+  name: ящик миномётного расчёта «Солнцепёк»
+  suffix: "Duty, СВО, Солнцепёк"
+  description: Полный стартовый комплект: миномёт «Солнцепёк», короб для переноски, дальномер и боекомплект (3 HE, 2 Frag, 2 Smoke, 2 Flare).
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: DutySVOMortarKitSolntsepyok
+        - id: DutySVOMortarShellBox
+        - id: DutySVORangefinder
+        - id: DutySVOMortarShellHE
+          amount: 3
+        - id: DutySVOMortarShellFrag
+          amount: 2
+        - id: DutySVOMortarShellSmoke
+          amount: 2
+        - id: DutySVOMortarShellFlare
+          amount: 2
+
+- type: entity
+  parent: DutySVOCrateArtilleryBase
+  id: DutySVOCrateMortarHE
+  name: ящик фугасных мин (HE × 6)
+  suffix: "Duty, СВО"
+  description: Боекомплект из 6 осколочно-фугасных миномётных мин (HE).
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: DutySVOMortarShellHE
+          amount: 6
+
+- type: entity
+  parent: DutySVOCrateArtilleryBase
+  id: DutySVOCrateMortarFrag
+  name: ящик осколочных мин (Frag × 6)
+  suffix: "Duty, СВО"
+  description: Боекомплект из 6 осколочных миномётных мин (Frag).
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: DutySVOMortarShellFrag
+          amount: 6
+
+- type: entity
+  parent: DutySVOCrateArtilleryBase
+  id: DutySVOCrateMortarSmoke
+  name: ящик дымовых мин (Smoke × 6)
+  suffix: "Duty, СВО"
+  description: Боекомплект из 6 дымовых миномётных мин (Smoke).
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: DutySVOMortarShellSmoke
+          amount: 6
+
+- type: entity
+  parent: DutySVOCrateArtilleryBase
+  id: DutySVOCrateMortarFlare
+  name: ящик осветительных мин (Flare × 6)
+  suffix: "Duty, СВО"
+  description: Боекомплект из 6 осветительных миномётных мин (Flare).
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: DutySVOMortarShellFlare
+          amount: 6
