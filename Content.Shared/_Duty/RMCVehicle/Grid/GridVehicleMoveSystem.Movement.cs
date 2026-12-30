@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Content.Shared._Duty.SVO.Vehicle;
 using Content.Shared._Duty.Tank.Drive;
 using Content.Shared.Vehicle;
 using Content.Shared.Vehicle.Components;
@@ -84,6 +85,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             {
                 StopMover(mover);
                 DutyIdleDrive(uid, frameTime); // _Duty: дизель тарахтит и без хода
+                DutyIdleVehicleDrive(uid, frameTime); // _Duty: двигатель транспорта работает на холостых
                 SetGridPosition(uid, grid, mover.Position);
                 DirtyMoverIfChanged(uid, mover, netBefore); // _Duty: было безусловное Dirty
                 return;
@@ -100,13 +102,16 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             mover.PushDirection = Vector2i.Zero;
         }
 
-        // _Duty: у танка свой ход — плавный курс и трансмиссия вместо сеточной езды
+        // _Duty: у танка и транспорта СВО свой плавный ход с инерцией и коробкой передач вместо сеточной езды
         var dutyDrive = CompOrNull<DutyTankDriveComponent>(uid);
+        var dutyVehicleDrive = CompOrNull<DutyVehicleDriveComponent>(uid);
         var moved = pushing
             ? UpdatePushMovement(uid, mover, grid, gridComp, inputDir, frameTime)
             : dutyDrive != null
                 ? DutyUpdateDrive(uid, dutyDrive, mover, vehicle, grid, gridComp, frameTime)
-                : UpdateDriveMovement(uid, mover, grid, gridComp, inputDir, frameTime);
+                : dutyVehicleDrive != null
+                    ? DutyUpdateVehicleDrive(uid, dutyVehicleDrive, mover, vehicle, grid, gridComp, frameTime)
+                    : UpdateDriveMovement(uid, mover, grid, gridComp, inputDir, frameTime);
 
         UpdateDerivedTileState(grid, gridComp, mover);
         mover.IsMoving = MathF.Abs(mover.CurrentSpeed) > MinVehicleSpeed;

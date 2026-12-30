@@ -213,6 +213,7 @@
   parent: ClothingHeadset
   id: DutySVOHeadsetBase
   components:
+  - type: TelecomExempt # _Duty: связь ЧВК работает без телеком-серверов всегда и везде
   - type: Sprite
     sprite: _Duty/SVO/Equipment/headsets.rsi
     state: generic_headset

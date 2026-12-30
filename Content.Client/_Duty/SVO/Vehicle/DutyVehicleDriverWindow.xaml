@@ -1,0 +1,12 @@
+<!--
+SPDX-FileCopyrightText: 2026 LocalDuty
+SPDX-License-Identifier: MIT
+-->
+
+<ui:FancyWindow xmlns="https://spacestation14.io"
+                xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls"
+                Title="{Loc 'duty-svo-vehicle-ui-title'}"
+                SetSize="560 360"
+                MinSize="540 340">
+    <BoxContainer Name="Root" Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True"/>
+</ui:FancyWindow>

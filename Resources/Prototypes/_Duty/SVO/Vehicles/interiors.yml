@@ -33,6 +33,19 @@
     mode: PlaceFree
   components:
   - type: VehicleDriverSeat
+  - type: DutyVehicleDriverSeat
+    actions:
+    - DutyActionSVOVehicleEngine
+    - DutyActionSVOVehicleParkingBrake
+    - DutyActionSVOVehicleHeadlights
+    - DutyActionSVOVehiclePanel
+    - DutyActionSVOVehicleGearbox
+    - DutyActionSVOVehicleGearUp
+    - DutyActionSVOVehicleGearDown
+  - type: UserInterface
+    interfaces:
+      enum.DutyVehicleDriverUiKey.Key:
+        type: DutyVehicleDriverBoundUserInterface
 
 - type: entity
   parent: DutySVOSeatBase

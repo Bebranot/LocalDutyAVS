@@ -1,0 +1,137 @@
+# SPDX-FileCopyrightText: 2026 LocalDuty
+# SPDX-License-Identifier: MIT
+
+# Действия водителя транспорта СВО на хотбаре (выдаются сиденьем DutySVOSeatDriver).
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionSVOVehicleEngine
+  name: Зажигание / Двигатель
+  description: Завести двигатель стартёром или заглушить его.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 0
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: engine
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyVehicleDriverActionEvent
+      button: ToggleEngine
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionSVOVehicleParkingBrake
+  name: Ручной тормоз
+  description: Поставить или снять машину с ручника.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 1
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: parking_brake
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyVehicleDriverActionEvent
+      button: ToggleParkingBrake
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionSVOVehicleHeadlights
+  name: Фары
+  description: Включить или выключить головной свет.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 2
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: panel
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyVehicleDriverActionEvent
+      button: ToggleHeadlights
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionSVOVehiclePanel
+  name: Приборная панель
+  description: Открыть приборную панель водителя.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 3
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: panel
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyVehicleDriverActionEvent
+      button: OpenPanel
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionSVOVehicleGearbox
+  name: АКПП / МКПП
+  description: Переключить автоматическую и ручную коробку передач.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 4
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: gearbox
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyVehicleDriverActionEvent
+      button: ToggleGearbox
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionSVOVehicleGearUp
+  name: Передача +
+  description: Повысить передачу в ручном режиме.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 5
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: gear_up
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyVehicleDriverActionEvent
+      button: GearUp
+
+- type: entity
+  parent: BaseAction
+  id: DutyActionSVOVehicleGearDown
+  name: Передача -
+  description: Понизить передачу в ручном режиме.
+  components:
+  - type: Action
+    raiseOnUser: true
+    itemIconStyle: BigAction
+    priority: 6
+  - type: Sprite
+    sprite: _Duty/Tank/driver_actions.rsi
+    layers:
+    - state: gear_down
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:DutyVehicleDriverActionEvent
+      button: GearDown

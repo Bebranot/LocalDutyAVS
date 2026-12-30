@@ -97,20 +97,49 @@
     follow: true
     location: duty-svo-vehicle-solntsepyok-warp
   - type: GridVehicleMover
-    maxSpeed: 5.5
-    acceleration: 4.5
-    deceleration: 11
+    maxSpeed: 6.2
+    acceleration: 4.2
+    deceleration: 8
     turnDelay: 0.25
     pushCooldown: 2
     weightClass: Light
+  - type: DutyVehicleDrive
+    gearSpeeds: [ 1.1, 2.2, 3.5, 5.0, 6.6 ]
+    reverseSpeed: 1.4
+    wheelbase: 2.35
+    maxSteerAngle: 0.54
+    steerRate: 2.2
+    steerReturnRate: 3.0
+    accelCap: 1.8
+    powerScale: 3.9
+    rollingResistance: 0.22
+    engineBrake: 0.58
+    serviceBrake: 3.8
+    parkingBrakeForce: 5.5
+  - type: DutyVehicleEngine
+    fuel: 140
+    fuelMax: 140
+    crankTime: 1.25
+  - type: DutyVehicleAudio
+    basePitch: 1.08
+    volumeOffset: -3
+  - type: Solution
+    id: fuel
+    solution:
+      maxVol: 140
+      canReact: false
+  - type: RefillableSolution
+    solution: fuel
+    refillTime: 1
+  - type: ExaminableSolution
+    solution: fuel
   - type: VehicleOvercharge
-    speedMultiplier: 1.5
-    duration: 3
-    cooldown: 15
+    speedMultiplier: 1.35
+    duration: 4
+    cooldown: 16
     overchargeSound: /Audio/_Duty/SVO/Vehicles/box_van_overdrive.ogg
   - type: VehicleSound
-    runningSound: /Audio/_Duty/SVO/Vehicles/box_van_driving.ogg
-    runningSoundCooldown: 2
+    runningSound: null
     hornSound: /Audio/_Duty/SVO/Vehicles/box_van_horn.ogg
     hornCooldown: 1
     collisionSound: /Audio/Effects/metal_crunch.ogg
@@ -216,20 +245,49 @@
     follow: true
     location: duty-svo-vehicle-molotoglavy-warp
   - type: GridVehicleMover
-    maxSpeed: 6.5
-    acceleration: 5.5
-    deceleration: 12
+    maxSpeed: 7.4
+    acceleration: 5.2
+    deceleration: 9
     turnDelay: 0.22
     pushCooldown: 2
     weightClass: Light
+  - type: DutyVehicleDrive
+    gearSpeeds: [ 1.4, 2.7, 4.3, 6.0, 8.0 ]
+    reverseSpeed: 1.7
+    wheelbase: 2.0
+    maxSteerAngle: 0.62
+    steerRate: 2.7
+    steerReturnRate: 3.5
+    accelCap: 2.35
+    powerScale: 4.9
+    rollingResistance: 0.24
+    engineBrake: 0.65
+    serviceBrake: 4.4
+    parkingBrakeForce: 5.8
+  - type: DutyVehicleEngine
+    fuel: 100
+    fuelMax: 100
+    crankTime: 1.0
+  - type: DutyVehicleAudio
+    basePitch: 1.32
+    volumeOffset: -4
+  - type: Solution
+    id: fuel
+    solution:
+      maxVol: 100
+      canReact: false
+  - type: RefillableSolution
+    solution: fuel
+    refillTime: 1
+  - type: ExaminableSolution
+    solution: fuel
   - type: VehicleOvercharge
-    speedMultiplier: 1.5
-    duration: 3
-    cooldown: 15
+    speedMultiplier: 1.35
+    duration: 4
+    cooldown: 16
     overchargeSound: /Audio/_Duty/SVO/Vehicles/overdrive_activate.ogg
   - type: VehicleSound
-    runningSound: /Audio/_Duty/SVO/Vehicles/sound_vehicles_humvee_driving.ogg
-    runningSoundCooldown: 2
+    runningSound: null
     hornSound: /Audio/_Duty/SVO/Vehicles/sound_vehicles_humvee_horn.ogg
     hornCooldown: 1
     collisionSound: /Audio/Effects/metal_crunch.ogg

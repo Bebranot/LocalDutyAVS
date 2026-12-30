@@ -193,6 +193,13 @@
   name: ПП-19-01 «Витязь»
   suffix: "Duty, СВО, Солнцепёк"
   description: Компактный пистолет-пулемёт под патрон 9x19 мм для парамедика (магазин на 30 патронов).
+  components:
+  - type: Wieldable
+    unwieldOnUse: false
+  - type: GunWieldBonus
+    minAngle: -20
+    maxAngle: -30
+  - type: Aimable # _Duty: двуручный хват и прицеливание для ПП-19-01
 
 - type: entity
   parent: WeaponPistolGSH18

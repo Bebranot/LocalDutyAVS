@@ -511,6 +511,12 @@
     sprite: _Duty/SVO/Clothing/Molotoglavy/Shoes/black.rsi
   - type: Clothing
     sprite: _Duty/SVO/Clothing/Molotoglavy/Shoes/black.rsi
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: FootstepBoots
+      params:
+        volume: -2
+        variation: 0.08
 
 - type: entity
   parent: ClothingShoesMilitaryBase
@@ -523,3 +529,9 @@
     sprite: _Duty/SVO/Clothing/Molotoglavy/Shoes/brown.rsi
   - type: Clothing
     sprite: _Duty/SVO/Clothing/Molotoglavy/Shoes/brown.rsi
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: FootstepBoots
+      params:
+        volume: -2
+        variation: 0.08

@@ -466,6 +466,12 @@
     sprite: _Duty/SVO/Clothing/Solntsepyok/Shoes/jackboots.rsi
   - type: Clothing
     sprite: _Duty/SVO/Clothing/Solntsepyok/Shoes/jackboots.rsi
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: FootstepBoots
+      params:
+        volume: -2
+        variation: 0.08
 
 - type: entity
   parent: ClothingShoesMilitaryBase
@@ -478,3 +484,9 @@
     sprite: _Duty/SVO/Clothing/Solntsepyok/Shoes/swat.rsi
   - type: Clothing
     sprite: _Duty/SVO/Clothing/Solntsepyok/Shoes/swat.rsi
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: FootstepBoots
+      params:
+        volume: -1
+        variation: 0.07

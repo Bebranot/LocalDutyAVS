@@ -2,6 +2,7 @@ using Content.Shared._Duty.Tank;
 using System;
 using System.Numerics;
 using System.Collections.Generic;
+using Content.Shared._Duty.SVO.Vehicle;
 using Content.Shared._Duty.Tank.Drive;
 using Content.Shared.Damage;
 using Content.Shared.Doors.Components;
@@ -91,9 +92,9 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
 
         var movementAabb = GetMovementAabb(aabb, mover);
 
-        // _Duty: корпус танка поворачивается плавно — нужен точный повёрнутый прямоугольник
+        // _Duty: корпус танка и транспорта поворачивается плавно — нужен точный повёрнутый прямоугольник
         Box2? dutyHull = null;
-        if (HasComp<DutyTankDriveComponent>(uid) && TryGetFixtureLocalAabb(fixtures, out var dutyLocal))
+        if ((HasComp<DutyTankDriveComponent>(uid) || HasComp<DutyVehicleDriveComponent>(uid)) && TryGetFixtureLocalAabb(fixtures, out var dutyLocal))
             dutyHull = GetMovementAabb(dutyLocal, mover);
 
         _intersecting.Clear();
